@@ -1,11 +1,11 @@
 #pragma once
-#define GIT_COMMIT_HASH    "efb50993780079460b0cbed1363e2166a2de1d9f"
-#define GIT_BRANCH         "v0.56.2"
-#define GIT_COMMIT_MESSAGE "[gha] Nix: update inputs"
-#define GIT_COMMIT_DATE    "Wed Aug 5 14:13:21 2026"
+#define GIT_COMMIT_HASH    "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947"
+#define GIT_BRANCH         "v0.57.2"
+#define GIT_COMMIT_MESSAGE "VERSION: bump to 0.57.2"
+#define GIT_COMMIT_DATE    "Mon Nov 9 11:05:46 2026"
 #define GIT_DIRTY          "clean"
-#define GIT_TAG            "v0.56.2"
-#define GIT_COMMITS        "7661"
+#define GIT_TAG            "v0.57.2"
+#define GIT_COMMITS        "8015"
 
 #define AQUAMARINE_VERSION "@AQUAMARINE_VERSION@"
 // clang-format off

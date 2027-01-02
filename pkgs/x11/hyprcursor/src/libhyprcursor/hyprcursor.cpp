@@ -467,6 +467,9 @@ bool CHyprcursorManager::loadThemeStyle(const SCursorStyleInfo& info) {
             SLoadedCursorImage* leader    = nullptr;
             int                 leaderVal = 1000000;
             for (auto& image : impl->loadedShapes[shape.get()].images) {
+                if (image->artificial)
+                    continue;
+
                 if (image->side < IDEALSIDE)
                     continue;
 
@@ -479,6 +482,9 @@ bool CHyprcursorManager::loadThemeStyle(const SCursorStyleInfo& info) {
 
             if (!leader) {
                 for (auto& image : impl->loadedShapes[shape.get()].images) {
+                    if (image->artificial)
+                        continue;
+
                     if (std::abs((int)(image->side - IDEALSIDE)) > leaderVal)
                         continue;
 
@@ -524,9 +530,7 @@ bool CHyprcursorManager::loadThemeStyle(const SCursorStyleInfo& info) {
                 cairo_pattern_set_filter(PTN, shape->resizeAlgo == HC_RESIZE_BILINEAR ? CAIRO_FILTER_GOOD : CAIRO_FILTER_NEAREST);
                 cairo_set_source(PCAIRO, PTN);
 
-                cairo_rectangle(PCAIRO, 0, 0, PIXELSIDE, PIXELSIDE);
-
-                cairo_fill(PCAIRO);
+                cairo_paint(PCAIRO);
                 cairo_surface_flush(newImage->cairoSurface);
 
                 cairo_pattern_destroy(PTN);

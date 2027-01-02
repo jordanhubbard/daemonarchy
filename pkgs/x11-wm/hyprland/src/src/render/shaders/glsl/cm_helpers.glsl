@@ -12,7 +12,7 @@
 vec4 saturate(vec4 color, mat3 primaries, float saturation) {
     if (saturation == 1.0)
         return color;
-    vec3  brightness = vec3(primaries[1][0], primaries[1][1], primaries[1][2]);
+    vec3  brightness = vec3(primaries[0][1], primaries[1][1], primaries[2][1]);
     float Y          = dot(color.rgb, brightness);
     return vec4(mix(vec3(Y), color.rgb, saturation), color[3]);
 }
@@ -209,7 +209,7 @@ vec4[2]
 #else
 vec4
 #endif
-    doColorManagement(vec4 pixColor, float additionalAlpha, int srcTF, int dstTF, mat3 convertMatrix, vec2 srcTFRange, vec2 dstTFRange
+    doColorManagement(vec4 pixColor, float additionalAlpha, int srcTF, int dstTF, mat3 convertMatrix, vec2 srcTFRange, vec2 dstTFRange, float linearNoise
 #if USE_ICC
                       ,
                       highp sampler3D iccLut3D, float iccLutSize
@@ -233,6 +233,7 @@ vec4
 
     pixColor.rgb /= max(sourceAlpha, 0.001);
     pixColor.rgb = toLinearRGB(pixColor.rgb, srcTF);
+    pixColor.rgb += linearNoise;
     
 #if USE_ICC
     pixColor.rgb = applyIcc3DLut(pixColor.rgb, iccLut3D, iccLutSize);

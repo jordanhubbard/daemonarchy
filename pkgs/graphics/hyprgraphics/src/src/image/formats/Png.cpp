@@ -1,4 +1,5 @@
 #include "Png.hpp"
+#include "../../helpers/Memory.hpp"
 #include <cstddef>
 #include <vector>
 #include <filesystem>
@@ -8,10 +9,11 @@
 #include <png.h>
 #include <hyprutils/utils/ScopeGuard.hpp>
 using namespace Hyprutils::Utils;
+using namespace Hyprgraphics;
 
-static std::expected<cairo_surface_t*, std::string> loadPNG(png_structp, png_infop);
+static std::expected<SP<CPixelBuffer>, std::string> loadPNG(png_structp, png_infop);
 
-std::expected<cairo_surface_t*, std::string>        PNG::createSurfaceFromPNG(const std::string& path) {
+std::expected<SP<CPixelBuffer>, std::string>        PNG::decode(const std::string& path) {
     if (!std::filesystem::exists(path))
         return std::unexpected("loading png: file doesn't exist");
 
@@ -53,7 +55,7 @@ static void customReadFunction(png_structp png, png_bytep data, png_size_t lengt
     state->offset += length;
 }
 
-std::expected<cairo_surface_t*, std::string> PNG::createSurfaceFromPNG(const std::span<const uint8_t> data) {
+std::expected<SP<CPixelBuffer>, std::string> PNG::decode(const std::span<const uint8_t> data) {
     png_structp png  = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
     png_infop   info = png_create_info_struct(png);
     if (!png || !info)
@@ -72,7 +74,7 @@ std::expected<cairo_surface_t*, std::string> PNG::createSurfaceFromPNG(const std
     return loadPNG(png, info);
 }
 
-static std::expected<cairo_surface_t*, std::string> loadPNG(png_structp png, png_infop info) {
+static std::expected<SP<CPixelBuffer>, std::string> loadPNG(png_structp png, png_infop info) {
     png_read_info(png, info);
 
     const size_t W          = png_get_image_width(png, info);
@@ -118,13 +120,78 @@ static std::expected<cairo_surface_t*, std::string> loadPNG(png_structp png, png
         *(uint32_t*)&rawData[i] = (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    auto CAIROSURFACE = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, W, H);
+    return CPixelBuffer::create(std::move(rawData), {sc<double>(W), sc<double>(H)}, PIXEL_FORMAT_ARGB8888);
+}
 
-    if (!CAIROSURFACE)
-        return std::unexpected("loading png: cairo failed");
+struct SWriteState {
+    const SPixelView&    view;
+    const EncodeSink&    sink;
+    std::vector<uint8_t> row;
+    png_structp          png  = nullptr;
+    png_infop            info = nullptr;
+};
 
-    memcpy(cairo_image_surface_get_data(CAIROSURFACE), rawData.data(), rawData.size());
-    cairo_surface_mark_dirty(CAIROSURFACE);
+static void customWriteFunction(png_structp png, png_bytep data, png_size_t length) {
+    const auto STATE = sc<SWriteState*>(png_get_io_ptr(png));
 
-    return CAIROSURFACE;
+    if (!STATE->sink({data, length}))
+        png_error(png, "write error");
+}
+
+static void customFlushFunction(png_structp png) {
+    ;
+}
+
+// png_error() jumps back here: don't keep anything with a destructor on the stack.
+static bool writePNG(SWriteState& state) {
+    const auto& VIEW = state.view;
+
+    if (setjmp(png_jmpbuf(state.png)))
+        return false;
+
+    png_set_write_fn(state.png, &state, customWriteFunction, customFlushFunction);
+    png_set_IHDR(state.png, state.info, VIEW.width, VIEW.height, 8, VIEW.hasAlpha ? PNG_COLOR_TYPE_RGB_ALPHA : PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT,
+                 PNG_FILTER_TYPE_DEFAULT);
+    png_write_info(state.png, state.info);
+
+    if (!VIEW.hasAlpha) {
+        png_set_filler(state.png, 0, PNG_FILLER_AFTER);
+
+        if (VIEW.order == CHANNEL_ORDER_BGR)
+            png_set_bgr(state.png);
+    }
+
+    for (size_t y = 0; y < VIEW.height; ++y) {
+        if (VIEW.hasAlpha) {
+            unpackPixels(VIEW, 0, y, state.row, 4, CHANNEL_ORDER_RGB);
+            png_write_row(state.png, state.row.data());
+        } else
+            png_write_row(state.png, VIEW.at(0, y));
+    }
+
+    png_write_end(state.png, state.info);
+
+    return true;
+}
+
+std::expected<void, std::string> PNG::encode(const SPixelView& view, const SImageEncodeOptions& options, const EncodeSink& sink) {
+    SWriteState state = {.view = view, .sink = sink};
+
+    state.png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    if (!state.png)
+        return std::unexpected("saving png: couldn't init libpng");
+
+    CScopeGuard x([&state] { png_destroy_write_struct(&state.png, &state.info); });
+
+    state.info = png_create_info_struct(state.png);
+    if (!state.info)
+        return std::unexpected("saving png: couldn't init libpng");
+
+    if (view.hasAlpha)
+        state.row.resize(view.width * 4);
+
+    if (!writePNG(state))
+        return std::unexpected("saving png: failed to encode or write");
+
+    return {};
 }

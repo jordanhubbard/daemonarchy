@@ -1,21 +1,21 @@
 {
  "kind": "tarball",
- "url": "https://github.com/hyprwm/Hyprland/releases/download/v0.56.2/source-v0.56.2.tar.gz",
- "sha256": "03ad3f5ef152ff44116ffd56fcf808486211ecabf4f0ba567108ee746ba5cd2e",
+ "url": "https://github.com/hyprwm/Hyprland/releases/download/v0.57.2/source-v0.57.2.tar.gz",
+ "sha256": "34dbec0738ab88c8228caf89385662688ab1601ea58fbe5c60a6b6ab383db46d",
  "strip_prefix": "hyprland-source",
- "version": "0.56.2",
+ "version": "0.57.2",
  "license": "BSD-3-Clause",
  "origin": "x11-wm/hyprland",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [
   "patches/patch-CMakeLists.txt",
-  "patches/patch-hyprpm_src_core_PluginManager.cpp",
   "patches/patch-hyprtester_src_tests_clients_keyboard-modifiers.cpp",
   "patches/patch-hyprtester_src_tests_clients_shortcut-inhibitor.cpp",
-  "patches/patch-src_init_initHelpers.cpp",
-  "patches/patch-src_managers_input_Eis.cpp"
+  "patches/patch-hyprtester_clients_fullscreen-with-monitor.cpp",
+  "patches/patch-hyprtester_src_tests_clients_fullscreen-with-monitor.cpp",
+  "patches/patch-src_ipc_s1_S1.cpp"
  ],
  "dropped_build_files": [],
- "result_digest": "ba95384a54eecf9d8d1bb34d0e87f74fbd5a800b83f1d87cb5c20b628aae8bde"
+ "result_digest": "e57d98c18af61181e5ace4f74a94700c1c333e548b668f5c2d4516f5c9521d5b"
 }

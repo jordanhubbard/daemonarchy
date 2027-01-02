@@ -1,15 +1,15 @@
 {
- "url": "https://codeload.github.com/hyprwm/aquamarine/tar.gz/v0.15.1",
- "version": "0.15.1",
+ "url": "https://codeload.github.com/hyprwm/aquamarine/tar.gz/v0.16.0",
+ "version": "0.16.0",
  "license": "BSD-3-Clause",
  "origin": "x11-toolkits/aquamarine",
  "package": "//pkgs/x11-toolkits/aquamarine",
- "tarball_sha256": "2f9de98c0bd1b7b1b09c576e390a2fef436449762fb334163c414f0c300296f2",
+ "tarball_sha256": "42339c3096c9de6582c0d71bc86b7e63334a3faf6a2b917d385ad093caf66c3c",
  "imported_patches": [
   "patches/patch-include_aquamarine_backend_DRM.hpp",
   "patches/patch-src_backend_Backend.cpp",
   "patches/patch-src_backend_drm_DRM.cpp"
  ],
- "result_digest": "94cedfb5386fb4c8fd790aaab645d90570e9384b5d157e6af912469075bedfd6",
+ "result_digest": "74bec2b3b10bc79a884eb7ead37e0d5a67fced5312acfbdacf47a55ad69c7d8b",
  "dropped_build_files": []
 }

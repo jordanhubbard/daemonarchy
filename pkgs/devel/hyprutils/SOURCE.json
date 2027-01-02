@@ -1,15 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/hyprwm/hyprutils/tar.gz/v0.14.2",
- "sha256": "2061b7b08c8104fb02a609553b28f6c8580e5ec38633015845f1c4553980175b",
- "strip_prefix": "hyprutils-0.14.2",
- "version": "0.14.2",
+ "url": "https://codeload.github.com/hyprwm/hyprutils/tar.gz/v0.14.5",
+ "sha256": "99003c2402a7be3a1bc0895e2b19cd9d177a5d995e42f649343245a4c49373cb",
+ "strip_prefix": "hyprutils-0.14.5",
+ "version": "0.14.5",
  "license": "BSD-3-Clause",
  "origin": "devel/hyprutils",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [
-  "patches/patch-CMakeLists.txt"
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-tests_cli_ArgumentParser.cpp"
  ],
- "result_digest": "6f3178e449d2c6eb9da6d52fc2cfda2ee6a32955e72c840d73074ec443136d20"
+ "result_digest": "6a407bdfb8459e1061d1c56ecf7ce4bdc9a6907a79fa9e9a18094cba54b1b4fe"
 }
