@@ -639,6 +639,48 @@ TEST(a_ledger_of_another_commit_is_not_taken_as_built) {
   CHECK(g.env.n > static_cast<int>(before));
 }
 
+// Regression (gate run of 2026-12-31): 4091 of 4092 targets were built, and every resume walked some 2,500 dependency nodes again, over an hour, because
+// only the manifests' targets were taken from the ledger.
+TEST(a_resumed_graph_build_does_not_walk_the_dependencies_the_ledger_has_built) {
+  GraphRig g;
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/devel/git:git_nix") != std::string::npos ? std::string("ERROR: /w/pkgs/devel/git/BUILD.bazel:1:1: Building //pkgs/devel/git:git_nix failed\n") : std::string("INFO: ok");
+  };
+  std::string rep = g.td.path + "/r.json", led = g.td.path + "/r.ledger.jsonl";
+  CHECK_EQ(g.go("world", "--report " + rep), 1);
+  g.env.log_fn = nullptr;
+  size_t before = g.env.n;
+  CHECK_EQ(g.go("world", "--resume " + led), 0);
+  CHECK_EQ(g.env.n, static_cast<int>(before) + 1);                 // one chunk: the failed node
+  CHECK((g.labels_of(g.env.tasks.at("t" + std::to_string(g.env.n)).script) == std::vector<std::string>{"//pkgs/devel/git:git_nix"}));
+  for (const char* l : {"//pkgs/devel/curl:curl", "//pkgs/libc/libc:libc"}) CHECK_MSG(g.times_built(l) == 1, l);   // dependencies outside the manifests
+  std::ifstream f(led); std::string line; size_t curl = 0;        // and they are not recorded a second time
+  while (std::getline(f, line)) if (line.find("node_built") != std::string::npos && line.find("//pkgs/devel/curl:curl\"") != std::string::npos) curl++;
+  CHECK_EQ(curl, size_t(1));
+}
+
+TEST(a_resume_with_another_remote_cache_takes_nothing_as_built) {
+  GraphRig g;
+  std::string rep = g.td.path + "/r.json", led = g.td.path + "/r.ledger.jsonl";
+  auto cache = [&](const std::string& url) {
+    std::ifstream in(g.farm); std::stringstream s; s << in.rdbuf(); std::string t = s.str();
+    const size_t at = t.find("\"cache_url\"");
+    if (at != std::string::npos) t.erase(1, t.find("\"workers\"") - 1);
+    t.insert(1, "\"cache_url\":\"" + url + "\",");
+    std::ofstream(g.farm) << t;
+  };
+  cache("http://one:9200");
+  CHECK_EQ(g.go("world", "--report " + rep), 0);
+  size_t before = g.env.n;
+  CHECK_EQ(g.go("world", "--resume " + led), 0);
+  CHECK_EQ(g.env.n, static_cast<int>(before));                     // the same cache: nothing left to do
+  cache("http://two:9200");
+  CHECK_EQ(g.go("world", "--resume " + led), 0);
+  CHECK_EQ(g.times_built("//pkgs/libc/libc:libc"), size_t(2));
+}
+
 TEST(a_dependency_cycle_is_refused_before_anything_is_built) {
   GraphRig g;
   g.edges.push_back({"//pkgs/devel/curl:curl", "//pkgs/devel/git:git"});   // git -> curl -> git

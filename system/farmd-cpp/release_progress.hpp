@@ -23,9 +23,11 @@
 //   failed_roots [{abi, label, worker, task, blocks, examples, note}]    (a failed node and how many dependents it blocks)
 //   exit_status   at the end
 #pragma once
+#include <condition_variable>
 #include <map>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "json.hpp"
@@ -83,6 +85,22 @@ class Progress {
   Json j_ = Json::object();
   std::string fleet_url_, fleet_token_file_, fleet_stage_;
   double fleet_last_ = 0;
+};
+
+// Rewrites the snapshot every `every_s` seconds for as long as it lives, so that a driver busy with something that reports nothing (a disk clean-up on a
+// slow worker) is not shown as "not heard from".
+class Heartbeat {
+ public:
+  explicit Heartbeat(Progress& p, double every_s = 15);
+  ~Heartbeat();
+  Heartbeat(const Heartbeat&) = delete;
+  Heartbeat& operator=(const Heartbeat&) = delete;
+
+ private:
+  std::mutex mu_;
+  std::condition_variable cv_;
+  bool stop_ = false;
+  std::thread th_;
 };
 
 // ---- reading ------------------------------------------------------------------------------------------------------------------------------

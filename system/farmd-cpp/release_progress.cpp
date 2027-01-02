@@ -143,6 +143,19 @@ void Progress::merge(const Json& fields) {
   write_locked();
 }
 
+Heartbeat::Heartbeat(Progress& p, double every_s) {
+  th_ = std::thread([this, &p, every_s] {
+    std::unique_lock<std::mutex> l(mu_);
+    while (!cv_.wait_for(l, std::chrono::duration<double>(every_s), [this] { return stop_; })) p.merge(Json::object());
+  });
+}
+
+Heartbeat::~Heartbeat() {
+  { std::lock_guard<std::mutex> l(mu_); stop_ = true; }
+  cv_.notify_all();
+  th_.join();
+}
+
 Json Progress::snapshot() const {
   std::lock_guard<std::mutex> l(mu_);
   return j_;

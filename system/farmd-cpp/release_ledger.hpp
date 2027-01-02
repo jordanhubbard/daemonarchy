@@ -41,6 +41,7 @@ struct LedgerState {
   std::string commit, command;                                                       // of the last run_start
   std::vector<Manifest> manifests;                                                    // of the last run_start
   std::map<std::string, std::map<std::string, std::set<std::string>>> built;          // commit -> ABI -> labels
+  std::map<std::string, std::set<std::string>> caches;                                // commit -> the remote caches its runs filled (run_start)
   size_t runs = 0, events = 0, torn = 0;                                              // run_starts, lines read, lines that were not a complete JSON object
   bool ended = false;                                                                 // the last run has a run_end
   std::set<std::string> built_for(const std::string& commit, const std::string& abi) const;
