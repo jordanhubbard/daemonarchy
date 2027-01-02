@@ -102,6 +102,7 @@ exports_files([
 
 # --- test programs (tests/sys/*) that compile against the kernel source tree with -I sys ---
 exports_files(["dev/random/hash.c"], visibility = ["//visibility:public"])
+exports_files(["net/toeplitz.c", "net/toeplitz.h"], visibility = ["//visibility:public"])
 
 filegroup(
     name = "random_hdrs",

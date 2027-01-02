@@ -618,6 +618,10 @@ int invlpgb_works;
 SYSCTL_INT(_vm_pmap, OID_AUTO, invlpgb_works, CTLFLAG_RD, &invlpgb_works, 0,
     "Is the invlpgb instruction available?");
 int invlpgb_maxcnt;
+int invlpgb_tlbsync2;
+SYSCTL_INT(_vm_pmap, OID_AUTO, invlpgb_tlbsync2,
+    CTLFLAG_RDTUN | CTLFLAG_NOFETCH, &invlpgb_tlbsync2, 0,
+    "Issue TLBSYNC twice (AMD erratum 1718)");
 int pmap_pcid_invlpg_workaround = 0;
 SYSCTL_INT(_vm_pmap, OID_AUTO, pcid_invlpg_workaround,
     CTLFLAG_RDTUN | CTLFLAG_NOFETCH,
@@ -1343,10 +1347,8 @@ static void	pmap_pv_demote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 		    struct rwlock **lockp);
 static bool	pmap_pv_insert_pde(pmap_t pmap, vm_offset_t va, pd_entry_t pde,
 		    u_int flags, struct rwlock **lockp);
-#if VM_NRESERVLEVEL > 0
 static void	pmap_pv_promote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 		    struct rwlock **lockp);
-#endif
 static void	pmap_pvh_free(struct md_page *pvh, pmap_t pmap, vm_offset_t va);
 static pv_entry_t pmap_pvh_remove(struct md_page *pvh, pmap_t pmap,
 		    vm_offset_t va);
@@ -1380,10 +1382,8 @@ static void pmap_kenter_attr(vm_offset_t va, vm_paddr_t pa, int mode);
 static vm_page_t pmap_large_map_getptp_unlocked(void);
 static vm_paddr_t pmap_large_map_kextract(vm_offset_t va);
 static bool pmap_page_is_mapped_locked(vm_page_t m);
-#if VM_NRESERVLEVEL > 0
 static bool pmap_promote_pde(pmap_t pmap, pd_entry_t *pde, vm_offset_t va,
     vm_page_t mpte, struct rwlock **lockp);
-#endif
 static bool pmap_protect_pde(pmap_t pmap, pd_entry_t *pde, vm_offset_t sva,
     vm_prot_t prot);
 static void pmap_pte_props(pt_entry_t *pte, u_long bits, u_long mask);
@@ -3530,11 +3530,7 @@ pmap_update_pde(pmap_t pmap, vm_offset_t va, pd_entry_t *pde, pd_entry_t newpde)
 	cpuid = PCPU_GET(cpuid);
 	other_cpus = all_cpus;
 	CPU_CLR(cpuid, &other_cpus);
-	if (pmap == kernel_pmap || pmap_type_guest(pmap))
-		active = all_cpus;
-	else {
-		active = pmap->pm_active;
-	}
+	active = pmap_type_guest(pmap) ? all_cpus : pmap->pm_active;
 	if (CPU_OVERLAP(&active, &other_cpus)) {
 		act.store = cpuid;
 		act.invalidate = active;
@@ -3974,8 +3970,8 @@ pmap_qenter(void *va, vm_page_t *ma, int count)
 		pte++;
 	}
 	if (__predict_false((oldpte & X86_PG_V) != 0))
-		pmap_invalidate_range(kernel_pmap, sva, sva + count *
-		    PAGE_SIZE);
+		pmap_invalidate_range(kernel_pmap, sva,
+		    sva + ptoa((vm_offset_t)count));
 }
 
 /*
@@ -5717,6 +5713,7 @@ pmap_pv_demote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 	pv_entry_t pv;
 	vm_offset_t va_last;
 	vm_page_t m;
+	uint64_t map;
 	int bit, field;
 
 	PMAP_LOCK_ASSERT(pmap, MA_OWNED);
@@ -5743,9 +5740,10 @@ pmap_pv_demote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 		pc = TAILQ_FIRST(&pmap->pm_pvchunk);
 		KASSERT(!pc_is_full(pc), ("pmap_pv_demote_pde: missing spare"));
 		for (field = 0; field < _NPCM; field++) {
-			while (pc->pc_map[field]) {
-				bit = bsfq(pc->pc_map[field]);
-				pc->pc_map[field] &= ~(1ul << bit);
+			map = pc->pc_map[field];
+			while (map != 0) {
+				bit = bsfq(map);
+				map &= map - 1;
 				pv = &pc->pc_pventry[field * 64 + bit];
 				va += PAGE_SIZE;
 				pv->pv_va = va;
@@ -5754,9 +5752,12 @@ pmap_pv_demote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 			    ("pmap_pv_demote_pde: page %p is not managed", m));
 				TAILQ_INSERT_TAIL(&m->md.pv_list, pv, pv_next);
 				m->md.pv_gen++;
-				if (va == va_last)
+				if (va == va_last) {
+					pc->pc_map[field] = map;
 					goto out;
+				}
 			}
+			pc->pc_map[field] = 0;
 		}
 		TAILQ_REMOVE(&pmap->pm_pvchunk, pc, pc_list);
 		TAILQ_INSERT_TAIL(&pmap->pm_pvchunk, pc, pc_list);
@@ -5770,7 +5771,6 @@ out:
 	PV_STAT(counter_u64_add(pv_entry_spare, -(NPTEPG - 1)));
 }
 
-#if VM_NRESERVLEVEL > 0
 /*
  * After promotion from 512 4KB page mappings to a single 2MB page mapping,
  * replace the many pv entries for the 4KB page mappings by a single pv entry
@@ -5811,7 +5811,6 @@ pmap_pv_promote_pde(pmap_t pmap, vm_offset_t va, vm_paddr_t pa,
 		pmap_pvh_free(&m->md, pmap, va);
 	} while (va < va_last);
 }
-#endif /* VM_NRESERVLEVEL > 0 */
 
 /*
  * First find and then destroy the pv entry for the specified pmap and virtual
@@ -6820,7 +6819,6 @@ pmap_pde_ept_executable(pmap_t pmap, pd_entry_t pde)
 	return ((pde & EPT_PG_EXECUTE) != 0);
 }
 
-#if VM_NRESERVLEVEL > 0
 /*
  * Tries to promote the 512, contiguous 4KB page mappings that are within a
  * single page table page (PTP) to a single 2MB page mapping.  For promotion
@@ -6994,7 +6992,24 @@ setpte:
 	    " in pmap %p", va, pmap);
 	return (true);
 }
-#endif /* VM_NRESERVLEVEL > 0 */
+
+/*
+ * Returns a reservation level if the given page belongs to a fully populated
+ * reservation and -1 otherwise.  An unmanaged fictitious page, which cannot
+ * have an underlying reservation, is treated as if it belongs to a fully
+ * populated level 0 reservation.
+ */
+static inline int
+pmap_level_iffullpop(vm_page_t m)
+{
+	if (__predict_true((m->flags & PG_FICTITIOUS) == 0)) {
+#if VM_NRESERVLEVEL > 0
+		return (vm_reserv_level_iffullpop(m));
+#endif
+	} else if ((m->oflags & VPO_UNMANAGED) != 0)
+		return (0);
+	return (-1);
+}
 
 static int
 pmap_enter_largepage(pmap_t pmap, vm_offset_t va, pt_entry_t newpte, int flags,
@@ -7360,16 +7375,13 @@ validate:
 
 unchanged:
 
-#if VM_NRESERVLEVEL > 0
 	/*
 	 * If both the page table page and the reservation are fully
 	 * populated, then attempt promotion.
 	 */
 	if ((mpte == NULL || mpte->ref_count == NPTEPG) &&
-	    (m->flags & PG_FICTITIOUS) == 0 &&
-	    vm_reserv_level_iffullpop(m) == 0)
+	    pmap_level_iffullpop(m) == 0)
 		(void)pmap_promote_pde(pmap, pde, va, mpte, &lock);
-#endif
 
 	rv = KERN_SUCCESS;
 out:
@@ -7398,6 +7410,8 @@ pmap_enter_2mpage(pmap_t pmap, vm_offset_t va, vm_page_t m, vm_prot_t prot,
 	    pmap_cache_bits(pmap, m->md.pat_mode, true) | PG_PS | PG_V;
 	if ((m->oflags & VPO_UNMANAGED) == 0)
 		newpde |= PG_MANAGED;
+	else
+		newpde |= pmap_accessed_bit(pmap);
 	if ((prot & VM_PROT_EXECUTE) == 0)
 		newpde |= pg_nx;
 	if (va < VM_MAXUSER_ADDRESS)
@@ -7793,21 +7807,21 @@ pmap_enter_quick_locked(pmap_t pmap, vm_offset_t va, vm_page_t m,
 	    pmap_cache_bits(pmap, m->md.pat_mode, false);
 	if ((m->oflags & VPO_UNMANAGED) == 0)
 		newpte |= PG_MANAGED;
+	else
+		newpte |= pmap_accessed_bit(pmap);
 	if ((prot & VM_PROT_EXECUTE) == 0)
 		newpte |= pg_nx;
 	if (va < VM_MAXUSER_ADDRESS)
 		newpte |= PG_U | pmap_pkru_get(pmap, va);
 	pte_store(pte, newpte);
 
-#if VM_NRESERVLEVEL > 0
 	/*
 	 * If both the PTP and the reservation are fully populated, then
 	 * attempt promotion.
 	 */
 	if ((prot & VM_PROT_NO_PROMOTE) == 0 &&
 	    (mpte == NULL || mpte->ref_count == NPTEPG) &&
-	    (m->flags & PG_FICTITIOUS) == 0 &&
-	    vm_reserv_level_iffullpop(m) == 0) {
+	    pmap_level_iffullpop(m) == 0) {
 		if (pde == NULL)
 			pde = pmap_pde(pmap, va);
 
@@ -7818,7 +7832,6 @@ pmap_enter_quick_locked(pmap_t pmap, vm_offset_t va, vm_page_t m,
 		if (pmap_promote_pde(pmap, pde, va, mpte, lockp))
 			mpte = NULL;
 	}
-#endif
 
 	return (mpte);
 }
