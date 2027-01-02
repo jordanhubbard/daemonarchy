@@ -17,6 +17,7 @@ struct Limits {
 struct Task {
   std::string id, client, kind, state = "queued", error, request_id;
   std::vector<std::string> args;
+  std::vector<std::string> host_packages;   // "requires": what the host must have installed before this may start (package_gate.hpp)
   int priority = 0;
   std::map<std::string, std::string> labels;
   Limits res;

@@ -165,6 +165,7 @@ if grep -nE '^(Name|Comment|GenericName)=.*(Omarchy|FreeBSD)' "$O$P"/share/wayla
 # Keep scripts (hooks, first-run steps, shell helpers) executable.
 find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 "$f" | grep -q "^#!" && chmod 755 "$f"; done; true' sh {} +
 """,
+    host_packages = ["ImageMagick7", "bash", "librsvg2-rust", "perl5", "python3", "python312"],
     origin = "x11-wm/omarchy",
     owner = "desktop",
     pname = "omarchy",

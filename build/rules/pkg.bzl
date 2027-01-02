@@ -244,6 +244,7 @@ _UPSTREAM_ATTRS = {
         "links": attr.string_list(),
         "symlinks": attr.string_list(),
         "modes": attr.string_list(doc = "dest:mode[:owner:group] for a staged file, e.g. usr/bin/sudo:4111:root:wheel. Written to the package manifest (install.list) because the stage and the Nix store cannot carry setuid or ownership; the installer applies it."),
+        "host_packages": attr.string_list(doc = "Worker packages (pkg names) this recipe takes from the host at build time. Read from the graph by farmctl and required of the worker before the job starts (docs/farm-usage.md, \"Host requirements\")."),
         "rdeps": attr.string_list(),
         "compiled_deps": attr.string_list(),
         "sbom_deps": attr.label_list(providers = [SbomInfo]),

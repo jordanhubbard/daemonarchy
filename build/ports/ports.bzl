@@ -6,7 +6,7 @@ port()       the macro a generated per-port BUILD.bazel calls: port_build + port
 """
 
 load("//build/rules:providers.bzl", "PkgOutputInfo")
-load(":toolchain.bzl", "BASE_ENV", "hermetic", "toolchain_for")
+load(":toolchain.bzl", "HOST_PACKAGES", "BASE_ENV", "hermetic", "toolchain_for")
 
 PortInfo = provider(doc = "The package contents of a port.", fields = {"root": "tree artifact with usr/local/...", "plist": "file listing the package", "closure": "depset of the roots of the port and of all the ports it depends on"})
 
@@ -161,6 +161,7 @@ port_build = rule(
         "files": attr.label_list(allow_files = True),
         "deps": attr.label_list(providers = [PortInfo]),
         "tools": attr.label_list(providers = [PortInfo], doc = "ports whose programs run during the build (the toolchain); they are put on PATH, never mixed into the include and library paths"),
+        "host_packages": attr.string_list(doc = "Worker packages (pkg names) the build takes from the host; see upstream_build."),
         "host_tools_off": attr.bool(default = False, doc = "the action sees the FreeBSD base PATH only (all tools are toolchain ports)"),
         "host_tools": attr.bool(default = False, doc = "transition only: allow a build tool that is not among the tools to come from the host PATH"),
         "configure_args": attr.string_list(),
@@ -347,7 +348,7 @@ port_install = rule(
     },
 )
 
-def port(name, portname, system, src, plist = None, plist_files = [], plist_sub = {}, autoplist = False, auto_files = [], auto_dirs = [], perl_packlist = False, info = [], docsdir = "", docs = [], examplesdir = "", examples = [], tolerate_unlisted = [], deps = [], patches = [], files = [], target_compatible_with = [], tools = None, extra_tools = [], **kwargs):
+def port(name, portname, system, src, plist = None, plist_files = [], plist_sub = {}, autoplist = False, auto_files = [], auto_dirs = [], perl_packlist = False, info = [], docsdir = "", docs = [], examplesdir = "", examples = [], tolerate_unlisted = [], deps = [], patches = [], files = [], target_compatible_with = [], tools = None, extra_tools = [], host_packages = [], **kwargs):
     """One port: `:<name>_stage` is the DESTDIR tree and `:<name>` the checked package contents.
 
     `tools` are the ports whose programs the build runs; by default the toolchain of the build system
@@ -369,6 +370,7 @@ def port(name, portname, system, src, plist = None, plist_files = [], plist_sub 
         info = info,
         deps = deps,
         tools = tools,
+        host_packages = host_packages + [p for p in HOST_PACKAGES.get(system, []) if p not in host_packages],
         host_tools = not hermetic(system),
         host_tools_off = hermetic(system),
         target_compatible_with = target_compatible_with,
