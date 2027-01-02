@@ -271,6 +271,8 @@ std::vector<std::string> failed_labels(const std::string& log, const std::vector
 std::string first_error(const std::string& log);
 // The labels that complete lines of a Bazel --build_event_json_file report as built, and how many bytes those complete lines take.
 std::set<std::string> built_targets(const std::string& events, long long* consumed);
+// The targets a --build_event_json_file (or lines of one) reports as skipped: incompatible with the platform, so not built.
+std::vector<std::string> skipped_targets(const std::string& events);
 // The first line a chunk writes into its steps.events: what tells its own records from those left by the chunk that used the output base before.
 std::string steps_token(const std::string& label, const std::string& abi, int idx);
 // The most chunks of this process on a worker at once: see fanout.cpp.
@@ -278,7 +280,7 @@ long long slot_limit(const Worker& w, double mem_utilization);
 // The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
 double chunk_memory_gib(const Worker& w);
 long long slots(const Worker& w, double gib_per_server = 6);
-std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2400);
+std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2200);
 // base empty: the chunk's own output base `<label><idx>`, removed whole when the chunk ends. base set: that directory under out_root, kept (but its
 // execroot and install trimmed when it is larger than budget_mib).
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
@@ -298,6 +300,7 @@ struct Chunk {
   std::vector<std::string> failed;
   std::string error;                        // the first error of a failed build, from its log
   std::set<std::string> done_labels;        // targets Bazel has reported built while the chunk is still running (its build event file)
+  std::vector<std::string> skipped;         // of `targets`, those Bazel skipped as incompatible with the ABI: not built
   long long bep_off = 0;                    // how much of that file has been read
   long long steps_off = 0, out_off = 0;     // how much of its steps.events and steps.out has been read
   long long quiet_s = -1;                   // seconds without output, when the task has stalled (-1: not stalled)

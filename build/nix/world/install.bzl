@@ -123,6 +123,16 @@ def _nix_install_impl(ctx):
         mnemonic = "NixStage",
         progress_message = "Staging Nix package %s" % ctx.attr.pname,
         command = """set -e
+command -v readelf >/dev/null || { echo "nix_install: no readelf: the needed libraries and file modes would be wrong" >&2; exit 1; }
+# needed FILE LIST: append the DT_NEEDED sonames of an ELF file. What is not ELF has none; an ELF file readelf cannot read is reported.
+needed() {
+  [ "$(od -A n -t x1 -N 4 "$1" | tr -d ' \\n')" = 7f454c46 ] || return 0
+  if _dyn=$(readelf -d "$1"); then
+    printf '%s\\n' "$_dyn" | awk '/\\(NEEDED\\)/ { gsub(/[][]/, "", $NF); print $NF }' >> "$2"
+  else
+    echo "WARNING: nix_install: readelf cannot read $1: its needed libraries are not recorded" >&2
+  fi
+}
 T="$1"; mkdir -p "$T"; : > "$2"
 M="$5"; [ -z "$M" ] || cat "$6" > "$M"
 while IFS="$(printf '\\t')" read -r kind src dest mode; do
@@ -139,7 +149,7 @@ while IFS="$(printf '\\t')" read -r kind src dest mode; do
         case "$tg" in /*) ;; *) ln -s "$tg" "$T/${D:+$D/}$f"; echo "s ${D:+$D/}$f $tg" >> "$M"; continue ;; esac
       fi
       cp -L "$src/$f" "$T/${D:+$D/}$f"; chmod u+w "$T/${D:+$D/}$f"
-      readelf -d "$T/${D:+$D/}$f" 2>/dev/null | awk '/\\(NEEDED\\)/ { gsub(/[][]/, "", $NF); print $NF }' >> "$2" || true
+      needed "$T/${D:+$D/}$f" "$2"
       m=$(stat -L -f %Lp "$src/$f" 2>/dev/null || stat -L -c %a "$src/$f")
       # Bazel makes every output 0555: what is neither an ELF file nor a script is data (bsd.test.mk: 0444)
       if ! readelf -h "$src/$f" >/dev/null 2>&1 && [ "$(head -c 2 "$src/$f")" != "#!" ]; then m=444; fi
@@ -152,7 +162,7 @@ while IFS="$(printf '\\t')" read -r kind src dest mode; do
   mkdir -p "$T/$(dirname "$dest")"
   if [ "$kind" = gz ]; then gzip -cn9 "$src" > "$T/$dest"; else cp "$src" "$T/$dest"; fi
   chmod u+w "$T/$dest"
-  readelf -d "$T/$dest" 2>/dev/null | awk '/\\(NEEDED\\)/ { gsub(/[][]/, "", $NF); print $NF }' >> "$2" || true
+  needed "$T/$dest" "$2"
   chmod "$mode" "$T/$dest"
 done < "$3"
 sort -u "$2" > "$2.t" && mv "$2.t" "$2"
@@ -240,6 +250,10 @@ done < "$L"
 echo '}; in self' >> "$O"
 sort -u "$U" -o "$U"
 rm -f "$O.prov"
+if [ -s "$U" ]; then
+  echo "WARNING: nix_world_index: $(wc -l < "$U" | tr -d ' ') needed libraries that no package provides (package, soname):" >&2
+  head -20 "$U" >&2
+fi
 """,
         arguments = [list_file.path, out.path, unres.path],
     )

@@ -121,7 +121,7 @@ AUTOTOOLS = [
 
 # How many compiles a recipe's make or ninja runs at once (JOBS): the host's CPUs, no more than its memory holds, shared with the other recipes
 # running on it. Worked out inside the action, so that a host with more cores does not change the action's cache key. A caller's JOBS wins.
-_JOBS = """if [ -z "${JOBS:-}" ]; then
+JOBS_SH = """if [ -z "${JOBS:-}" ]; then
   _cpu=$(sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
   _mem=$(sysctl -n hw.physmem 2>/dev/null || awk '/^MemTotal:/ {printf "%.0f", $2 * 1024}' /proc/meminfo 2>/dev/null || echo 0)
   _run="/tmp/recipe-jobs.$(id -u)"; _n=0
@@ -149,7 +149,7 @@ done
 IFS=$_ifs
 PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/usr/local/sbin"; LD_LIBRARY_PATH="${_tl#:}"
 """
-    p += _JOBS.replace("@MEM@", str(ctx.attr.job_mem_gib))
+    p += JOBS_SH.replace("@MEM@", str(ctx.attr.job_mem_gib))
     p += """for _r in $_roots; do
   _u="$_r/$PREFIX"
   [ -x "$_u/bin/autom4te" ] && { AUTOCONF="$_u/bin/autoconf"; AUTOHEADER="$_u/bin/autoheader"; AUTOM4TE="$_u/bin/autom4te"; AUTORECONF="$_u/bin/autoreconf"
@@ -216,7 +216,7 @@ def _upstream_build_impl(ctx):
         progress_message = "Building upstream package %s (%s)" % (ctx.attr.pname, ctx.attr.build_system),
         command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ". " + ctx.file._steps.path + "\n" + ctx.attr.cmd + "\n_step_done\n",
         env = env,
-        execution_requirements = {"requires-network": "0"},
+        execution_requirements = {"block-network": "1"},  # "requires-network", whatever its value, allows it
     )
 
     compiled = depset(

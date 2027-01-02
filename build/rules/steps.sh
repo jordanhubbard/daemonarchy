@@ -22,8 +22,16 @@ _step_emit() {
     printf '%s\t%s\t%s\n' "$(date +%s)" "$_step_label" "$1" >>"$_step_events" 2>/dev/null || true
 }
 
-# Called by the rule after the recipe: the package is done (a recipe that fails never gets here).
-_step_done() { [ -z "$_step_now" ] || _step_emit done; }
+# Called by the rule after the recipe: the package is done (a recipe that fails never gets here). A recipe that installed no file or link
+# has failed, whatever its exit status: Bazel would cache the empty package. The path is fixed now, before the recipe changes directory.
+_step_stage=${STAGE_OUT:+$PWD/$STAGE_OUT}
+_step_done() {
+    if [ -n "$_step_stage" ] && [ -z "$(find "$_step_stage/" \( -type f -o -type l \) 2>/dev/null | head -n 1)" ]; then
+        echo "upstream_build: ${_step_label}: the recipe installed nothing under \$STAGE_OUT" >&2
+        exit 1
+    fi
+    [ -z "$_step_now" ] || _step_emit done
+}
 
 # The step a command begins, from the program it runs (not from words elsewhere in it: `GM=gmake` builds nothing).
 _step_watch() {
