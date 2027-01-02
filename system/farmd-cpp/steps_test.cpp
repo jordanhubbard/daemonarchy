@@ -75,4 +75,21 @@ TEST(steps_sh_records_the_steps_and_leaves_the_recipe_alone) {
   CHECK(out.find("//a:b| tool -j4") != std::string::npos);                    // from a private log the recipe then removed
 }
 
+TEST(steps_sh_fails_a_recipe_that_installs_nothing) {
+  if (access("/bin/bash", X_OK) != 0 && access("/usr/local/bin/bash", X_OK) != 0) return;
+  TmpDir td;
+  const char* srcdir = getenv("TEST_SRCDIR");
+  const std::string steps_sh = std::string(srcdir ? srcdir : ".") + "/_main/build/rules/steps.sh";
+  auto run = [&](const std::string& recipe) {
+    std::ofstream(td.path + "/recipe.sh") << "set -eu\nmkdir -p \"$STAGE_OUT\"\n. " << steps_sh << "\n" << recipe << "\n_step_done\n";
+    const int rc = system(("cd " + td.path + " && rm -rf out && STAGE_OUT=out bash recipe.sh >log 2>&1").c_str());
+    return rc == 0;
+  };
+  CHECK(!run(":"));
+  CHECK(slurp(td.path + "/log").find("installed nothing") != std::string::npos);
+  CHECK(!run("mkdir -p \"$STAGE_OUT/usr/lib\""));            // directories only
+  CHECK(run("echo x >\"$STAGE_OUT/file\"; cd /"));           // the recipe may leave its directory
+  CHECK(run("ln -s elsewhere \"$STAGE_OUT/link\""));
+}
+
 TEST_MAIN()

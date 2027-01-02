@@ -174,7 +174,8 @@ _cpt() {
 }
 export PREFIX LOCALBASE STAGEDIR WRKDIR WRKSRC DISTDIR FILESDIR DOCSDIR EXAMPLESDIR DATADIR ETCDIR
 
-JOBS=${PORT_JOBS:-4}
+# JOBS: PORT_JOBS, else what the env file worked out for this host (JOBS_SH of build/rules/pkg.bzl).
+JOBS=${PORT_JOBS:-$JOBS}
 # need TOOL [PORT]: the tool must come from a toolchain port. With host_tools set (transition) the host PATH may
 # provide it; otherwise a missing tool is an error that names the toolchain port to add.
 need() {

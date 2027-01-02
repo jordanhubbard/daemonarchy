@@ -15,8 +15,10 @@ group/other-writable files, so the real mode stays in $out/nix-support/install-m
 nix_ports_index reads those files of all packages and writes ports.nix, an attribute set with every package, each given
 its run-time closure: the declared dependencies plus the packages that provide the sonames its ELF files need.
 nix_ports() makes the packages and the index from the generated tables (nix/tables/*.bzl): see Tools/bazel/nixports.py.
+Only origins with a :pkg port_install get a package (port_origins.bzl, written by port_origins.lua).
 """
 
+load("//build/nix/ports:port_origins.bzl", "PORT_ORIGINS")
 load("//build/ports:origins.bzl", "EXCLUDED_ORIGIN_PREFIXES", "ORIGIN_PKG")
 load("//build/ports:ports.bzl", "PortInfo")
 
@@ -40,7 +42,7 @@ def _nix_port_impl(ctx):
         outputs = [tarball, manifest, needs, provides, plist_copy],
         mnemonic = "NixPortStage",
         progress_message = "Staging Nix package %s" % ctx.attr.pname,
-        execution_requirements = {"requires-network": "0"},
+        execution_requirements = {"block-network": "1"},  # "requires-network", whatever its value, allows it
     )
     builder = ctx.actions.declare_file(d + "/builder.sh")
     ctx.actions.expand_template(template = ctx.file._builder, output = builder, substitutions = {})
@@ -123,10 +125,10 @@ def pname_of(origin):
 
 def names_of(rows):
     """The labels (in this package) of the packages of the table rows."""
-    return [":" + target_of(r.split("|")[0]) for r in rows if r.split("|")[0] in ORIGIN_PKG or not _check_excluded(r.split("|")[0])]
+    return [":" + target_of(r.split("|")[0]) for r in rows if r.split("|")[0] in PORT_ORIGINS or (r.split("|")[0] not in ORIGIN_PKG and not _check_excluded(r.split("|")[0]))]
 
 def nix_ports(rows):
-    """One nix_port per row `origin|version|rdep-origins` (comma separated); the names of the targets, in row order."""
+    """One nix_port per row `origin|version|rdep-origins` (comma separated) whose origin has a port package (PORT_ORIGINS); the names of the targets, in row order."""
     names = []
     for row in rows:
         f = row.split("|")
@@ -135,6 +137,8 @@ def nix_ports(rows):
             if not _excluded(origin):
                 fail("%s has no package: not in ORIGIN_PKG and not in EXCLUDED_ORIGIN_PREFIXES (build/ports/origins.bzl)" % origin)
             continue
+        if origin not in PORT_ORIGINS:
+            continue  # a native package, or a port that is not in the tree: there is no port_install to wrap
         nix_port(
             name = target_of(origin),
             pname = pname_of(origin),

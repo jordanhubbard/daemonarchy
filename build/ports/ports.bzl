@@ -5,6 +5,7 @@ port_install verify the stage against the port's pkg-plist and produce the packa
 port()       the macro a generated per-port BUILD.bazel calls: port_build + port_install
 """
 
+load("//build/rules:pkg.bzl", "JOBS_SH")
 load("//build/rules:providers.bzl", "PkgOutputInfo")
 load(":toolchain.bzl", "HOST_PACKAGES", "BASE_ENV", "hermetic", "toolchain_for")
 
@@ -113,6 +114,7 @@ def _port_build_impl(ctx):
     s += _var("GO_BUILDFLAGS", _qlist(ctx.attr.go_buildflags))
     s += _var("GEM_NAME", ctx.attr.gem_name)
     s += _var("GEM_DOCS", "yes" if ctx.attr.gem_docs else "")
+    s += JOBS_SH.replace("@MEM@", str(ctx.attr.job_mem_gib))  # JOBS for this host, as upstream_build recipes get it
     exports = ["export %s=%s" % (k, _dq_env(v)) for k, v in ctx.attr.env.items()]
     s += _var("ENV_EXPORTS", "\n".join(exports) if exports else ":")
     for hook in ["do_extract", "post_extract", "pre_patch", "post_patch", "pre_configure", "do_configure", "post_configure", "pre_build", "do_build", "post_build", "pre_install", "do_install", "post_install", "post_install_options", "post_stage"]:
@@ -144,7 +146,7 @@ def _port_build_impl(ctx):
         # see the PATH of --action_env (the prefix the host's /usr/local/bin is on).
         use_default_shell_env = not ctx.attr.host_tools_off,
         env = BASE_ENV if ctx.attr.host_tools_off else {},
-        execution_requirements = {"requires-network": "0"},
+        execution_requirements = {"block-network": "1"},  # "requires-network", whatever its value, allows it
     )
     return [DefaultInfo(files = depset([stage]))]
 
@@ -175,6 +177,7 @@ port_build = rule(
         "cppflags": attr.string_list(),
         "ldflags": attr.string_list(),
         "env": attr.string_dict(),
+        "job_mem_gib": attr.int(default = 2, doc = "Memory one compile job of this port needs; limits JOBS."),
         "go_version": attr.string(default = "1.27", doc = "USES=go: the Go version (go126, go127 ...)"),
         "go_target": attr.string_list(doc = "GO_TARGET: package[:install name] of each program"),
         "go_buildflags": attr.string_list(doc = "GO_BUILDFLAGS with the flags Mk/Uses/go.mk adds"),

@@ -139,7 +139,7 @@ TEST(chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit) {
   for (const auto& ck : chunks) {
     size_t bytes = 0;
     for (size_t i = 0; i < ck.size(); i++) bytes += ck[i].size() + (i ? 1 : 0);
-    small = small && bytes <= 2400;
+    small = small && bytes <= 2200;
     few = few && ck.size() <= 100;
     flat.insert(flat.end(), ck.begin(), ck.end());
   }
@@ -289,7 +289,7 @@ TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   size_t labels = 0;
   for (const auto& l : biggest) labels += l.size() + 1;
   printf("script %zu labels %zu\n", all, labels);
-  CHECK(all - labels + 2400 <= 4096);   // farmd refuses an argument over 4096 bytes: the labels cut() allows plus the script must fit
+  CHECK(all - labels + 2200 <= 4096);   // farmd refuses an argument over 4096 bytes: the labels cut() allows plus the script must fit
   CHECK(has("--skip_incompatible_explicit_targets"));      // without it --keep_going exits 1 with "not all targets were analyzed"
   CHECK(has("cd $HOME/bz/farm/cccccccccccc"));
   CHECK(has("--output_user_root=$HOME/bz/farm-out/fo3 "));
@@ -553,6 +553,25 @@ TEST(build_events_name_the_built_targets_from_complete_lines_only) {
   CHECK_EQ(got.size(), 1u);
   CHECK(got.count("//a:a") == 1);
   CHECK_EQ(used, static_cast<long long>(events.rfind('\n') + 1));
+}
+
+TEST(an_incompatible_target_is_reported_skipped_not_counted_built) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.tick = 40;
+  env.state_fn = [](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = "succeeded";
+    return ti;
+  };
+  env.skipped =
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//b:b\",\"configuration\":{\"id\":\"1\"}}},\"aborted\":{\"reason\":\"SKIPPED\"}}\n"
+      "{\"id\":{\"testSummary\":{\"label\":\"//a:a\"}},\"testSummary\":{\"overallStatus\":\"SKIPPED\"}}\n";
+  fanout::RunResult rr = fanout::run(env, c, make_profile(24), std::string(12, 'c'), {"//a:a", "//b:b"}, {"amd64"}, 100, 0, "fo", 1, 0, nullptr);
+  const Json s = fanout::summarize(rr.chunks, {"amd64"}, 2).get("amd64");
+  CHECK_EQ(s.get("targets_built").as_int(), 1);
+  CHECK_EQ(s.get("targets_skipped").as_int(), 1);
 }
 
 TEST(a_running_chunk_reports_the_targets_it_has_already_built) {
