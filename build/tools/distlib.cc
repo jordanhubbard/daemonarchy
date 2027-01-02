@@ -15,6 +15,7 @@
 #include "build/tools/util.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
+#include "system/common/posix.hpp"
 
 namespace bt {
 namespace {
@@ -170,20 +171,11 @@ bool ChunkStore::put(const std::string &rel, const std::string &data) {
   std::string path = join(root_, rel);
   if (exists(path)) return false;
   mkdir_p(dir_name(path));
-  std::string tmpl = join(dir_name(path), ".tmp-XXXXXX");
-  std::vector<char> t(tmpl.begin(), tmpl.end());
-  t.push_back('\0');
-  int fd = mkstemp(t.data());
-  if (fd < 0) throw Fail(tmpl + ": " + strerror(errno));
-  size_t off = 0;
-  while (off < data.size()) {
-    ssize_t n = write(fd, data.data() + off, data.size() - off);
-    if (n < 0) { close(fd); unlink(t.data()); throw Fail(std::string(t.data()) + ": " + strerror(errno)); }
-    off += (size_t)n;
-  }
-  fchmod(fd, 0644);
-  close(fd);
-  if (rename(t.data(), path.c_str()) != 0) { unlink(t.data()); throw Fail(path + ": " + strerror(errno)); }
+  dposix::WriteOptions opt;
+  opt.mode = 0644;
+  opt.fsync_file = false;
+  std::string err;
+  if (!dposix::write_file_atomic(path, data, opt, &err)) throw Fail(path + ": " + err);
   return true;
 }
 
