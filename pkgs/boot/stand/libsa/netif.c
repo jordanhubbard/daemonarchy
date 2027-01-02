@@ -369,6 +369,7 @@ netif_open(void *machdep_hint)
 	selected = netif_select(machdep_hint);
 	if (selected == NULL) {
 		netif_discard_unused();
+		errno = ENXIO;
 		return (-1);
 	}
 	TAILQ_FOREACH(existing, &sockets, io_link) {

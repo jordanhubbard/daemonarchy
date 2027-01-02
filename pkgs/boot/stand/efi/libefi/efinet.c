@@ -790,6 +790,8 @@ efinet_end(struct netif *nif)
 		}
 	}
 	status = net->Shutdown(net);
+	if (status == EFI_SUCCESS)
+		net->Stop(net);
 	if (console_io.nif == nif) {
 		if (status != EFI_SUCCESS)
 			console_io.quarantined = true;
@@ -926,6 +928,8 @@ efinet_dev_init(void)
 	efinet_dev.dv_open = netdev.dv_open;
 	efinet_dev.dv_close = netdev.dv_close;
 	efinet_dev.dv_strategy = netdev.dv_strategy;
+	efinet_dev.dv_match = netdev.dv_match;
+	efinet_dev.dv_parsedev = netdev.dv_parsedev;
 #endif
 
 done:
