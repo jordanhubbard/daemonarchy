@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeberg.org/dnkl/foot/archive/1.28.0.tar.gz",
+ "sha256": "4296be402b5684d049534598e69db92b918f92beac9dab76b585207045f0b037",
+ "strip_prefix": "foot",
+ "version": "1.28.0",
+ "license": "MIT",
+ "origin": "x11/foot",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "19c36acfbc21c4d1f2c73332f6ee24374d9a2c62ce20ad98229bcd60a4a37bd4"
+}

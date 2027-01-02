@@ -7,11 +7,12 @@
 neither packed nor named in `DESKTOP_GAPS`. The amd64 set has no desktop packages yet; `DESKTOP_GAPS["amd64"]` names each missing root.
 
 Not in the aarch64 set, because no package exists in the monorepo (omarchy and daemonarchy declare no run-time dependencies, so the check above
-does not catch these): a display manager (x11/sddm), a terminal emulator, WirePlumber, xdg-desktop-portal and its backends, UPower,
-ConsoleKit2, xdg-utils, xdg-terminal-exec, xdg-user-dirs, the GNU userland (coreutils, findutils, getopt), gnugrep (ignored in `.bazelignore`),
-flock, setsid, inotify-tools, gum, gnome-keyring, hyprpicker, hyprsunset, slurp, wtype, and the Nerd and Font Awesome fonts.
+does not catch these): a display manager (x11/sddm), WirePlumber, xdg-desktop-portal and its backends, UPower,
+ConsoleKit2, xdg-utils, xdg-user-dirs, the GNU userland (coreutils, findutils, getopt), gnugrep (ignored in `.bazelignore`),
+flock, inotify-tools, gum, gnome-keyring, hyprpicker, hyprsunset, slurp, wtype, and the Nerd and Font Awesome fonts.
 
-The session starts from a console login (`pkgs/x11-wm/daemonarchy-session`). On a Pi booted by UEFI/ACPI the display is the firmware framebuffer
+The terminal is foot (`pkgs/x11/foot`), Omarchy's first preference; `xdg-terminal-exec` and `setsid`, which the Super+Return binding needs, are small
+stand-ins in `pkgs/x11-wm/daemonarchy-session`. The session starts from a console login (same package). On a Pi booted by UEFI/ACPI the display is the firmware framebuffer
 (`efifb_drm`, software rendering). The VideoCore modules are in the set but nothing loads them: ACPI gives them no device to probe, and there is no
 userland loader for Linux modules. The sections below are the 2026-12-29 analysis.
 

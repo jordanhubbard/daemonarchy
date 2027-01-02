@@ -100,6 +100,14 @@
       "default": true
     },
     {
+      "ref": "port:x11/foot",
+      "arch": [
+        "aarch64"
+      ],
+      "note": "the terminal; Omarchy's first preference",
+      "default": true
+    },
+    {
       "ref": "port:sysutils/seatd",
       "arch": [
         "aarch64"
