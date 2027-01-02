@@ -1,0 +1,268 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "sparky",
+  "repository": "jordanhubbard/daemonarchy",
+  "bundle_sha256": "d4f9c8f0b23aa1319f21c3637c5d2910e335edc530ad4b3cbb29febf54d5a41e",
+  "contexts": [
+    {
+      "identity": "fb7d41f9569f",
+      "head": "b58d46edc163d203b00a027b113f8cae4e4456a4",
+      "index_sha256": "6a49428d99d43cb869fce7a561c66175e0b9cbb6a764a99ff8277be1df02d0a6",
+      "index_tree": "befe54826492997a64292a0a26980beade8e0978",
+      "working_tree": "befe54826492997a64292a0a26980beade8e0978",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "67b47b827584f423c94ac0aa585aacf47987b223",
+      "working_public_commit": "67b47b827584f423c94ac0aa585aacf47987b223",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "85678eee06a0",
+      "head": "0be6724a8b14a2595ab592061594384e8642262f",
+      "index_sha256": "5cbe72ca715f1b173eba4715839be1a36e35a75711c7ca6a0b665e971b4f8718",
+      "index_tree": "e7ad6eb86dc16db59d2f1d1ff085e2047e064d27",
+      "working_tree": "e7ad6eb86dc16db59d2f1d1ff085e2047e064d27",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "27e77a8f33221ffd14f2a4e81e61cb917c3f0aee",
+      "working_recovery_commit": "27e77a8f33221ffd14f2a4e81e61cb917c3f0aee"
+    },
+    {
+      "identity": "b0a2f09da324",
+      "head": "17a8d06d3d8f68dce944a059310c915b90689646",
+      "index_sha256": "3b51bd8b2dc4e7e97e33f9aa71d6fb3e7030e188852b7606afbf6d4fe0bf24c1",
+      "index_tree": "b925f90b29091516157df6c0bf51710b840a74ff",
+      "working_tree": "b925f90b29091516157df6c0bf51710b840a74ff",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "17a8d06d3d8f68dce944a059310c915b90689646",
+      "working_public_commit": "17a8d06d3d8f68dce944a059310c915b90689646",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "f9385cd2026b",
+      "head": "1ba696f0e5ce6ba2192351c795a4d7e48cdda5c1",
+      "index_sha256": "88e74f7f386d6041f0940c14b00ffa2eef59d19b4b54ee81a251f9e014620e2e",
+      "index_tree": "41a40d259f7f9fb1976b91488ce621e015366bed",
+      "working_tree": "41a40d259f7f9fb1976b91488ce621e015366bed",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "7f6563efb87733832bad02c4f9769f526fde75f0",
+      "working_recovery_commit": "7f6563efb87733832bad02c4f9769f526fde75f0"
+    },
+    {
+      "identity": "3e71d99e26f7",
+      "head": "980219a71854fead504f558ff59888fe621ce333",
+      "index_sha256": "7925616905a5be7ae44bcde708b9d9fc2a57b662ced8d397f98913fc3d478b4b",
+      "index_tree": "1973422536bc6a9a82a8df19aeb19a7eeed1074e",
+      "working_tree": "1973422536bc6a9a82a8df19aeb19a7eeed1074e",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "718b8d11a7ed9c0d3f945331fdad25bd52958a2f",
+      "working_public_commit": "718b8d11a7ed9c0d3f945331fdad25bd52958a2f",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "109d9305af75",
+      "head": "56af74a9f8ca6911cdfb59dccce02d1aff3a4754",
+      "index_sha256": "b2f697212191967be5c7c9e2862d6d0a12e284ba94e2a9da7be80da794c89b0c",
+      "index_tree": "60097da3c390ee9035d5070efa838287c3645fb6",
+      "working_tree": "60097da3c390ee9035d5070efa838287c3645fb6",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "56af74a9f8ca6911cdfb59dccce02d1aff3a4754",
+      "working_public_commit": "56af74a9f8ca6911cdfb59dccce02d1aff3a4754",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/sparky/85678eee06a0/original-head",
+    "refs/recovery/sparky/85678eee06a0/index",
+    "refs/recovery/sparky/f9385cd2026b/original-head",
+    "refs/recovery/sparky/f9385cd2026b/index"
+  ],
+  "reviewed_nonsecret_blobs": [
+    {
+      "oid": "d1c26421d4f9ed12ffeb149ee124d238ec1f1179",
+      "path": "pkgs/multimedia/librist/src/contrib/mbedtls/library/pk_internal.h",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/Mbed-TLS/mbedtls/git/blobs/d1c26421d4f9ed12ffeb149ee124d238ec1f1179"
+    },
+    {
+      "oid": "b3bd14cbab9a36062a11c6ac52c0e83ef95ac47d",
+      "path": "pkgs/security/libssh2/src/NEWS",
+      "reason": "PEM encoding template with literal <MD5-hex> and <base64> placeholders",
+      "provenance": "Local exact-blob review recorded in morning.NEWS.redacted-marker-review.json"
+    },
+    {
+      "oid": "b92ec7c97d85f23db2da84b05309dca886efa18f",
+      "path": "pkgs/security/libssh2/src/src/libgcrypt.c",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/b92ec7c97d85f23db2da84b05309dca886efa18f"
+    },
+    {
+      "oid": "9ec9b0360326b07358f3e8f79fbcd661e2b5bc61",
+      "path": "pkgs/security/libssh2/src/src/os400qc3.c",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/9ec9b0360326b07358f3e8f79fbcd661e2b5bc61"
+    },
+    {
+      "oid": "c9ab774690739a08cf8e82cb358e2d26d5cbd489",
+      "path": "pkgs/security/libssh2/src/src/pem.c",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/c9ab774690739a08cf8e82cb358e2d26d5cbd489"
+    },
+    {
+      "oid": "5d4b36b70b1292ca041784cd1e05e9b0ab1a955a",
+      "path": "pkgs/security/libssh2/src/src/wincng.c",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/5d4b36b70b1292ca041784cd1e05e9b0ab1a955a"
+    },
+    {
+      "oid": "6ed60773fb8c93a397af537872a441618421da45",
+      "path": "pkgs/security/libssh2/src/tests/key_ecdsa",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/6ed60773fb8c93a397af537872a441618421da45"
+    },
+    {
+      "oid": "1e08cfd751457d670a430c486b06fe3713b6551a",
+      "path": "pkgs/security/libssh2/src/tests/key_ecdsa_signed",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/1e08cfd751457d670a430c486b06fe3713b6551a"
+    },
+    {
+      "oid": "bdf07a8ee5892f466b993ab1df80811494d6a0f7",
+      "path": "pkgs/security/libssh2/src/tests/key_ed25519",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/bdf07a8ee5892f466b993ab1df80811494d6a0f7"
+    },
+    {
+      "oid": "109de444892ee6f0f63ef158924da4e06c90352c",
+      "path": "pkgs/security/libssh2/src/tests/key_ed25519_encrypted",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/109de444892ee6f0f63ef158924da4e06c90352c"
+    },
+    {
+      "oid": "d9643c44dfd4f18107d03e53a20cf154e52cd7e8",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/d9643c44dfd4f18107d03e53a20cf154e52cd7e8"
+    },
+    {
+      "oid": "021d7b3acc3c0ccf17bd4f8803fa17518f51e8e9",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa_aes256gcm",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/021d7b3acc3c0ccf17bd4f8803fa17518f51e8e9"
+    },
+    {
+      "oid": "2f5e0575215a0629f19bfa5a9714174d17ec7d46",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa_encrypted",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/2f5e0575215a0629f19bfa5a9714174d17ec7d46"
+    },
+    {
+      "oid": "3562a16366c780b9fa10cd711636797a32e8856e",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa_openssh",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/3562a16366c780b9fa10cd711636797a32e8856e"
+    },
+    {
+      "oid": "4d1c38b0fcec899ef59e4e75d00f2a8a13be8754",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa_sha2_256_signed",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/4d1c38b0fcec899ef59e4e75d00f2a8a13be8754"
+    },
+    {
+      "oid": "6ece64b88c1d0cf2c54f48aeb165a95fcd2a4baf",
+      "path": "pkgs/security/libssh2/src/tests/key_rsa_signed",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/6ece64b88c1d0cf2c54f48aeb165a95fcd2a4baf"
+    },
+    {
+      "oid": "d6b670c585c7d4b283a02f74a3fe0ae131ef2018",
+      "path": "pkgs/security/libssh2/src/tests/openssh_server/ca_ecdsa",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/d6b670c585c7d4b283a02f74a3fe0ae131ef2018"
+    },
+    {
+      "oid": "8b5aa57c942443670938918b630f61e9d4c02475",
+      "path": "pkgs/security/libssh2/src/tests/openssh_server/ca_rsa",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/8b5aa57c942443670938918b630f61e9d4c02475"
+    },
+    {
+      "oid": "0164b523ef826a746a30693b814d95ca4ca79def",
+      "path": "pkgs/security/libssh2/src/tests/openssh_server/ssh_host_ecdsa_key",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/0164b523ef826a746a30693b814d95ca4ca79def"
+    },
+    {
+      "oid": "bfb1ad566dc446e316e6b35e9955e41a79d8449e",
+      "path": "pkgs/security/libssh2/src/tests/openssh_server/ssh_host_ed25519_key",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/bfb1ad566dc446e316e6b35e9955e41a79d8449e"
+    },
+    {
+      "oid": "ba0088c4ecc08aab3f29ea17a4583f263ff991d5",
+      "path": "pkgs/security/libssh2/src/tests/openssh_server/ssh_host_rsa_key",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/libssh2/libssh2/git/blobs/ba0088c4ecc08aab3f29ea17a4583f263ff991d5"
+    },
+    {
+      "oid": "b9ff5c17d0f1c849ba6c6827d481311d8ea8d277",
+      "path": "pkgs/www/neon/src/test/nulsrv.key",
+      "reason": "Exact published upstream source/test-fixture blob",
+      "provenance": "https://api.github.com/repos/notroj/neon/git/blobs/b9ff5c17d0f1c849ba6c6827d481311d8ea8d277"
+    }
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle.part-000",
+      "bytes": 67108864,
+      "sha256": "72672fa6b0d269fbb692c04f24668f3ed14d911c93368215afc5edc43ced9bdf"
+    },
+    {
+      "name": "recovered.bundle.part-001",
+      "bytes": 67108864,
+      "sha256": "9fb651a124561f59f5c77ef220fcfe8b6c90727b40a1e4e2c735ea20d97c592b"
+    },
+    {
+      "name": "recovered.bundle.part-002",
+      "bytes": 67108864,
+      "sha256": "acda29530004144e845017347c894ff95204b33f4f844fb0ede8613715f453f8"
+    },
+    {
+      "name": "recovered.bundle.part-003",
+      "bytes": 67108864,
+      "sha256": "cc3eaf9214525f1280792de96d32328feae11ec19f7999497382c6214a4307af"
+    },
+    {
+      "name": "recovered.bundle.part-004",
+      "bytes": 67108864,
+      "sha256": "cbb4ec57747207148622930a7852c682a6240a5869790be9148c0e69dcee26a5"
+    },
+    {
+      "name": "recovered.bundle.part-005",
+      "bytes": 67108864,
+      "sha256": "10ebd02260e0b0a9c5a97ca3a6cc09deb29019eab884bcd302f39a32829fa67c"
+    },
+    {
+      "name": "recovered.bundle.part-006",
+      "bytes": 20622291,
+      "sha256": "fb7197714de30ccb1010cbcb238615ccb5eace76e451d5f048cf58272e7953a9"
+    }
+  ]
+}
