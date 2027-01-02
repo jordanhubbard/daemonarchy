@@ -447,6 +447,26 @@ def _kmod_impl(ctx):
             continue
         compiles.append((base.rsplit(".", 1)[0] + ".o", path, f, base))
 
+    # A sandbox holds only the directories of declared files, but a source path may climb out of a module directory
+    # (modules/sdio/../../dev/sdio/sdio_subr.c) and an include directory may hold no header: both have to exist.
+    sdirs = {}
+    for s in ctx.attr.srcs:
+        if s[:2] in ("s:", "d:") and ".." in s:
+            sdirs[s[2:].partition("=")[0].rpartition("/")[0]] = True
+    flags = ctx.attr.incs + ctx.attr.copts + ctx.attr.copts_pre
+    for v in ctx.attr.file_copts.values():
+        flags = flags + v
+    for f in flags:
+        if "$S/" in f and f.startswith("-I"):
+            sdirs[f.partition("$S/")[2]] = True
+    for text in ctx.attr.gen_rules.values() + ctx.attr.firmw_paths.values() + ["$S/" + x for x in ctx.attr.export_syms]:
+        for part in text.split("$S/")[1:]:
+            for stop in (" ", "\n", "\t", "'", '"', ";", "|", ")", "<", ">"):
+                part = part.partition(stop)[0]
+            if ".." in part:
+                sdirs[part.rpartition("/")[0]] = True
+    mkdirs = ['mkdir -p %s' % " ".join(['"$S/%s"' % d for d in sorted(sdirs)])] if sdirs else []
+
     # Shell common to the actions: the tools, sys/ ($S), the kernel build directory ($K) and an object directory ($W) of the
     # action's own with the machine/x86/i386 links of kmod.mk's _ILINKS.
     def prelude(out, ilinks = True):
@@ -461,7 +481,7 @@ def _kmod_impl(ctx):
             'trap \'rm -rf "$W" "$T" "$B"\' EXIT',
             "export LC_ALL=C",
             'LINKS="%s"' % " ".join(["%s=%s" % kv for kv in sorted(a.links.items())]),
-        ] + (['ln -s "$S/%s" "$W/%s"' % (v, k) for k, v in sorted(a.links.items())] if ilinks else [])
+        ] + mkdirs + (['ln -s "$S/%s" "$W/%s"' % (v, k) for k, v in sorted(a.links.items())] if ilinks else [])
 
     # ---- the generated files
     early = [g for g in gencmds if g.startswith("opt_")]
