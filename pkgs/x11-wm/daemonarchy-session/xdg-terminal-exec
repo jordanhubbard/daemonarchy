@@ -1,0 +1,19 @@
+#!/bin/sh
+# xdg-terminal-exec as far as Omarchy calls it, with foot as the terminal: --dir=, --app-id=, --title=, --print-id and `-e command ...`.
+# devel/xdg-terminal-exec (which picks among installed terminals) is not packaged yet.
+dir=
+app=
+title=
+while [ $# -gt 0 ]; do
+	case $1 in
+	--dir=*) dir=${1#--dir=} ;;
+	--app-id=*) app=${1#--app-id=} ;;
+	--title=*) title=${1#--title=} ;;
+	--print-id) echo foot.desktop; exit 0 ;;
+	-e | --) shift; break ;;
+	-*) ;;
+	*) break ;;
+	esac
+	shift
+done
+exec foot ${dir:+"--working-directory=$dir"} ${app:+"--app-id=$app"} ${title:+"--title=$title"} "$@"

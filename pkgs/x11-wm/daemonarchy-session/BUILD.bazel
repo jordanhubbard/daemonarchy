@@ -1,0 +1,29 @@
+load("//build/rules:pkg.bzl", "daemonarchy_pkg", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# How an installed desktop system starts its desktop: the rc.d service (display device, seatd), the session command and the login hook.
+# There is no display manager package (x11/sddm is not converted), so the session starts from a console login.
+daemonarchy_pkg(
+    name = "daemonarchy-session",
+    files = {
+        "rc.d/daemonarchy_desktop": "etc/rc.d:0555",
+        "session.sh": "usr/bin:0555",
+        "profile": "etc:0444",
+        "xdg-terminal-exec": "usr/bin:0555",
+    },
+    renames = {"session.sh": "daemonarchy-session"},
+    owner = "desktop",
+    pname = "daemonarchy-session",
+    rdeps = ["foot", "setsid"],
+    version = "1.7.0",
+)
+
+upstream_build(
+    name = "setsid",
+    cmd = 'mkdir -p "$STAGE_OUT/usr/bin" && cc -O2 -Wall -o "$STAGE_OUT/usr/bin/setsid" pkgs/x11-wm/daemonarchy-session/setsid.c',
+    owner = "desktop",
+    pname = "setsid",
+    srcs = ["setsid.c"],
+    version = "1.7.0",
+)

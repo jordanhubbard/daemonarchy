@@ -1,0 +1,42 @@
+# fcft, foot's font loading and glyph rasterization (port x11-fonts/fcft, without HarfBuzz shaping). Source unpacked in src/ (SOURCE.json).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "fcft",
+    build_system = "meson",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/fcft-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+cp -RL pkgs/x11-fonts/fcft/src "$W/src"
+chmod -R u+w "$W/src"
+cd "$W/src"
+meson setup "$W/b" . --prefix=/usr --sysconfdir=/usr/etc --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddocs=disabled -Dgrapheme-shaping=disabled -Drun-shaping=disabled >meson.log 2>&1 || { tail -40 meson.log; exit 1; }
+ninja -C "$W/b" -j "${JOBS:-4}" >build.log 2>&1 || { tail -60 build.log; exit 1; }
+DESTDIR="$OUT" meson install -C "$W/b" --no-rebuild >install.log 2>&1 || { tail -40 install.log; exit 1; }
+find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
+  rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"
+  case "$rp" in *bazel-out/*) chmod u+w "$f"; patchelf --remove-rpath "$f" ;; esac
+done
+if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
+""",
+    deps = [
+        "//pkgs/x11/pixman",
+        "//pkgs/devel/tllist",
+        "//pkgs/x11-fonts/fontconfig",
+        "//pkgs/print/freetype2",
+        "//pkgs/textproc/expat2:expat2",
+        "//pkgs/graphics/png",
+    ],
+    origin = "x11-fonts/fcft",
+    owner = "desktop",
+    pname = "fcft",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "3.3.3",
+)

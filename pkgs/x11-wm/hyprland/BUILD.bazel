@@ -18,6 +18,13 @@ S="$PWD/pkgs/x11-wm/hyprland/src"
 cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DCMAKE_C_FLAGS="${CPPFLAGS:-}" -DCMAKE_CXX_FLAGS="${CPPFLAGS:-}" -DNO_SYSTEMD=ON -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON -DNO_HYPRPM=OFF
 cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# no build-tree RUNPATH in the staged binaries (nix_pkg refuses them)
+if command -v patchelf >/dev/null 2>&1; then
+  find "$STAGE_OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
+    rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"
+    case "$rp" in *bazel-out/*) new="$(printf "%s" "$rp" | tr ":" "\\n" | grep -v "bazel-out/" | paste -sd: - || true)"; chmod u+w "$f"; if [ -n "$new" ]; then patchelf --set-rpath "$new" "$f"; else patchelf --remove-rpath "$f"; fi ;; esac
+  done
+fi
 # the install step links hyprland to the absolute /usr/bin/Hyprland, dangling inside the stage; make it relative
 ln -sf Hyprland "$STAGE_OUT/usr/bin/hyprland"
 # FreeBSD keeps .pc files in libdata/pkgconfig

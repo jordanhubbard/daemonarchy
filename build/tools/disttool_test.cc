@@ -447,6 +447,19 @@ TEST(mkdist_closure_follows_requires_and_world_and_missing_is_an_error_unless_pa
   CHECK_EQ(pkgs.size(), 3u);
 }
 
+TEST(mkdist_a_port_root_is_met_by_the_package_converted_from_it) {
+  MkFixture f;
+  Json res = Json::parse(R"({"roots":[{"ref":"port:x11-wm/hyprland"},{"ref":"port:x11/none"}]})");
+  Json index = Json::parse(R"({"packages":{"bazel://pkgs/x11-wm/hyprland:hyprland":{"store":"/s/h","requires":[]}}})");
+  std::vector<ClosurePkg> pkgs;
+  std::vector<std::string> missing;
+  closure_of(res, index, true, &pkgs, &missing);
+  CHECK_EQ(pkgs.size(), 1u);
+  CHECK_EQ(pkgs[0].ref, std::string("bazel://pkgs/x11-wm/hyprland:hyprland"));
+  CHECK(pkgs[0].root);
+  CHECK(missing == std::vector<std::string>{"port:x11/none"});
+}
+
 TEST(mkdist_set_records_the_manifest_unpacks_and_is_reproducible) {
   MkFixture f;
   std::string out = f.tmp + "/store";

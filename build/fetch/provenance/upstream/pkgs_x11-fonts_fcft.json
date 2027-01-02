@@ -1,0 +1,11 @@
+{
+ "url": "https://codeberg.org/dnkl/fcft/archive/3.3.3.tar.gz",
+ "version": "3.3.3",
+ "license": "MIT",
+ "origin": "x11-fonts/fcft",
+ "package": "//pkgs/x11-fonts/fcft",
+ "tarball_sha256": "b0c0f4a599f43723736c8565b8b84337c4195077f07f1bb8bb3252bb13a2306a",
+ "imported_patches": [],
+ "result_digest": "656a78b1c4e105bfbd25b98ec521efa7416dd6125b3e7f7756f02335c0acbb89",
+ "dropped_build_files": []
+}

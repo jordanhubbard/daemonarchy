@@ -8,7 +8,7 @@
  "origin": "graphics/drm-612-kmod (daemonarchy-ports)",
  "result_digest": {
   "amd64": "ce4e97a5290e32e5018e0b676e8c6aa4b22b443a952bade55ab593c755f63086",
-  "aarch64": "e10bb7185e9fd59700ab32e6070a7641a51bd97f2482a76408e2dc11f840a835"
+  "aarch64": "37f206d9951d9f625332eee260251a099dbb1559d23b89b166b931ea3547d08f"
  },
  "patches": [
   "patches/patch-amdgpu-efifb-reservation",
@@ -17,7 +17,8 @@
  "patch_strip": 0,
  "arch_patches": {
   "aarch64": [
-   "patches/extra-patch-drm-ioctl-dumb-render"
+   "patches/extra-patch-drm-ioctl-dumb-render",
+   "patches/extra-patch-efifb-drm"
   ]
  }
 }
