@@ -45,6 +45,11 @@ freebsd_sysroot(
 )
 
 # Distfiles of the converted ports (MONO-001): one repository per port, aliased by the hub; see build/ports/extensions.bzl.
+# //profiles/graph: every release manifest as a node of the build graph, generated from profiles/*.manifest.json.
+manifest_graph_repo = use_repo_rule("//build/manifest:graph.bzl", "manifest_graph_repo")
+
+manifest_graph_repo(name = "manifest_graph")
+
 ports = use_extension("//build/ports:extensions.bzl", "ports")
 use_repo(ports, "ports_hub")
 

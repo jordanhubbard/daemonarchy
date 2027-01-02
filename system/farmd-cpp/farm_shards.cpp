@@ -216,6 +216,8 @@ std::set<std::string> workspace_repo_shards(const srcsync::ShardMap& map, const 
   }
   // what the rule reads by name
   for (const char* p : {"pkgs/kernel/core/sys/param.h", "licenses/freebsd/COPYRIGHT", "pkgs/core/share/examples/etc/bsd-style-copyright", "build/sysroot/manifest.txt"}) out.insert(map.shard_of(p));
+  // what @manifest_graph (//profiles/graph) reads: the manifests and the ports index
+  for (const char* p : {"profiles/base.manifest.json", "build/ports/ports_index.json"}) out.insert(map.shard_of(p));
   // its `extras = [...]` in MODULE.bazel
   size_t r = module_bazel.find("freebsd_sysroot(");
   size_t e = r == std::string::npos ? r : module_bazel.find("extras", r);

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Each manifest of profiles/ as a node of the build graph, one per ABI: //profiles/graph:<name>-<abi>. Nothing is listed here: the
+# contents come from profiles/<name>.manifest.json (//build/manifest:graph.bzl).
+load("@manifest_graph//:manifests.bzl", "MANIFESTS")
+load("//build:world_members.bzl", "WORLD_MEMBERS", "WORLD_MEMBERS_AARCH64", "WORLD_MEMBERS_AMD64")
+load("//build/manifest:graph.bzl", "manifest_nodes")
+
+package(default_visibility = ["//visibility:public"])
+
+manifest_nodes(
+    MANIFESTS,
+    {
+        "aarch64": WORLD_MEMBERS + WORLD_MEMBERS_AARCH64,
+        "amd64": WORLD_MEMBERS + WORLD_MEMBERS_AMD64,
+    },
+)

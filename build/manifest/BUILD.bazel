@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Release manifests as nodes of the build graph (graph.bzl).
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":graph.bzl", "release_manifest")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["graph.bzl"])
+
+# A manifest of two small members, one of them in an included manifest: building the node must build both.
+genrule(
+    name = "example_base_member",
+    testonly = True,
+    outs = ["example_base_member.txt"],
+    cmd = "echo base > $@",
+)
+
+genrule(
+    name = "example_member",
+    testonly = True,
+    outs = ["example_member.txt"],
+    cmd = "echo member > $@",
+)
+
+release_manifest(
+    name = "example_base",
+    testonly = True,
+    abi = "amd64",
+    manifest = "example_base",
+    deps = [":example_base_member"],
+)
+
+release_manifest(
+    name = "example",
+    testonly = True,
+    abi = "amd64",
+    manifest = "example",
+    unbuilt = ["port:lang/missing"],
+    deps = [
+        ":example_base",
+        ":example_member",
+    ],
+)
+
+sh_test(
+    name = "graph_test",
+    size = "small",
+    srcs = ["graph_test.sh"],
+    data = [":example"],
+)

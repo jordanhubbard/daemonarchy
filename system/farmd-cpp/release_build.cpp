@@ -735,6 +735,12 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         p.targets[abi] = t.labels;
         for (const auto& u : t.unbuilt) if (std::find(p.unbuilt.begin(), p.unbuilt.end(), u) == p.unbuilt.end()) p.unbuilt.push_back(u);
       }
+      // A manifest of the commit is itself a node of the graph, above everything it names (//build/manifest:graph.bzl): it is built like any node,
+      // after its members, and its output is the release index. A manifest file of the user's own has no node.
+      const bool by_name = list_specs[i].find('/') == std::string::npos && list_specs[i] == name;
+      std::string node_text;
+      if (by_name && show(env, commit, "profiles/graph/BUILD.bazel", &node_text) && show(env, commit, "profiles/" + name + ".manifest.json", &node_text))
+        for (auto& kv : p.targets) if (!kv.second.empty()) kv.second.push_back(kManifestNodePrefix + name + "-" + kv.first);
       plans.push_back(p);
     }
   }
@@ -1125,6 +1131,19 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         }
         return kOk;
       }
+    }
+  }
+
+  if (!gfeed) {   // without the graph nothing orders a manifest's node after its members: it would be one chunk holding the whole manifest
+    auto is_node = [](const std::string& l) { return l.rfind(kManifestNodePrefix, 0) == 0; };
+    size_t dropped = 0;
+    for (auto& p : plans) {
+      if (p.name == "targets") continue;
+      for (auto& kv : p.targets) { auto e = std::remove_if(kv.second.begin(), kv.second.end(), is_node); dropped += kv.second.end() - e; kv.second.erase(e, kv.second.end()); }
+    }
+    if (dropped) {
+      for (auto* m : {&fg, &bg}) for (auto& kv : *m) if (!a.has("targets")) kv.second.erase(std::remove_if(kv.second.begin(), kv.second.end(), is_node), kv.second.end());
+      env.log(fmt("graph: without it the %zu manifest nodes (release indexes) are not built", dropped));
     }
   }
 

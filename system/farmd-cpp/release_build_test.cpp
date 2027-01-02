@@ -757,3 +757,44 @@ TEST(detach_forwards_all_boolean_flags_without_bogus_values) {
 }
 
 TEST_MAIN()
+
+// A manifest of the commit is a node of the graph above its members: built after them, blocked by them, like any node.
+TEST(a_manifest_is_a_graph_node_built_after_everything_it_names) {
+  GraphRig g;
+  const std::string node = "//profiles/graph:base-amd64";
+  g.repo.files["profiles/graph/BUILD.bazel"] = "";
+  for (const char* m : {"//pkgs/core/ls:ls", "//pkgs/boot/amd:amd", "//pkgs/devel/git:git", "//pkgs/devel/git:git_nix"}) g.edges.push_back({node, m});
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--report " + rep), 0);
+  CHECK_EQ(g.times_built(node), size_t(1));
+  auto ch = g.chunks();
+  CHECK(std::count(ch.back().begin(), ch.back().end(), node) == 1);   // last: it depends on the rest
+  Json j = g.report(rep);
+  CHECK_EQ(g.manifest_of(j, "base").get("abis").get("amd64").get("built").as_int(), 5);
+}
+
+TEST(a_manifest_node_is_blocked_by_a_failed_member) {
+  GraphRig g;
+  const std::string node = "//profiles/graph:base-amd64";
+  g.repo.files["profiles/graph/BUILD.bazel"] = "";
+  for (const char* m : {"//pkgs/core/ls:ls", "//pkgs/boot/amd:amd", "//pkgs/devel/git:git", "//pkgs/devel/git:git_nix"}) g.edges.push_back({node, m});
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/devel/curl:curl") != std::string::npos ? std::string("ERROR: /w/pkgs/devel/curl/BUILD.bazel:1:1: Building //pkgs/devel/curl:curl failed\n") : std::string("INFO: ok");
+  };
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--report " + rep), 1);
+  CHECK_EQ(g.times_built(node), size_t(0));
+  Json j = g.report(rep);
+  CHECK_EQ(g.manifest_of(j, "base").get("abis").get("amd64").get("blocked").arr().size(), size_t(3));   // git, git_nix and the release itself
+}
+
+TEST(without_the_graph_the_manifest_node_is_left_out) {
+  Rig g;
+  g.repo.files["profiles/graph/BUILD.bazel"] = "";
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--chunk 100 --report " + rep), 0);
+  for (const auto& kv : g.env.tasks) CHECK(kv.second.script.find("//profiles/graph:") == std::string::npos);
+  CHECK_EQ(g.manifest_of(g.report(rep), "base").get("abis").get("amd64").get("targets").as_int(), 4);
+}
