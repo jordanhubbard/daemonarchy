@@ -119,6 +119,24 @@ AUTOTOOLS = [
     "//pkgs/lang/perl542:perl542",
 ]
 
+# How many compiles a recipe's make or ninja runs at once (JOBS): the host's CPUs, no more than its memory holds, shared with the other recipes
+# running on it. Worked out inside the action, so that a host with more cores does not change the action's cache key. A caller's JOBS wins.
+_JOBS = """if [ -z "${JOBS:-}" ]; then
+  _cpu=$(sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+  _mem=$(sysctl -n hw.physmem 2>/dev/null || awk '/^MemTotal:/ {printf "%.0f", $2 * 1024}' /proc/meminfo 2>/dev/null || echo 0)
+  _run="/tmp/recipe-jobs.$(id -u)"; _n=0
+  if mkdir -p "$_run" 2>/dev/null && : 2>/dev/null >"$_run/$$"; then
+    for _f in "$_run"/*; do if kill -0 "${_f##*/}" 2>/dev/null; then _n=$((_n + 1)); else rm -f "$_f"; fi; done
+  fi
+  [ "$_n" -ge 1 ] || _n=1
+  _fit=$((_mem / 1073741824 / @MEM@)); [ "$_fit" -ge 1 ] && [ "$_fit" -le "$_cpu" ] || _fit=$_cpu
+  JOBS=$((_fit / _n))
+  _min=4; [ "$_cpu" -ge 4 ] || _min=$_cpu
+  [ "$JOBS" -ge "$_min" ] || JOBS=$_min
+fi
+export JOBS
+"""
+
 def _tool_prologue(ctx):
     """Shell that starts every recipe: PATH = declared tool roots, the worker's base system and then its /usr/local (perl, bison, gperf, flex ... that no package provides; build/rules policy 2026-12-28), and the environment that points autoconf, automake, libtool and m4 at the tool root they run from."""
     p = """_tp=""; _tl=""; _roots=""
@@ -131,6 +149,7 @@ done
 IFS=$_ifs
 PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/usr/local/sbin"; LD_LIBRARY_PATH="${_tl#:}"
 """
+    p += _JOBS.replace("@MEM@", str(ctx.attr.job_mem_gib))
     p += """for _r in $_roots; do
   _u="$_r/$PREFIX"
   [ -x "$_u/bin/autom4te" ] && { AUTOCONF="$_u/bin/autoconf"; AUTOHEADER="$_u/bin/autoheader"; AUTOM4TE="$_u/bin/autom4te"; AUTORECONF="$_u/bin/autoreconf"
@@ -240,6 +259,7 @@ _UPSTREAM_ATTRS = {
         "deps": attr.label_list(providers = [PkgOutputInfo]),
         "tools": attr.label_list(providers = [PkgOutputInfo], cfg = "exec", doc = "Packages whose bin directories lead PATH (and lib directories LD_LIBRARY_PATH) in the action: build tools run on the worker, so they are built for the exec platform."),
         "env": attr.string_dict(),
+        "job_mem_gib": attr.int(default = 2, doc = "Memory one compile job of this package needs; limits JOBS."),
         "cmd": attr.string(mandatory = True, doc = "Shell recipe writing installed files under $STAGE_OUT."),
         "links": attr.string_list(),
         "symlinks": attr.string_list(),
