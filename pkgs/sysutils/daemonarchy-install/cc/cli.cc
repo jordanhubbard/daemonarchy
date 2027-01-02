@@ -1,7 +1,7 @@
 #include "cli.h"
+#include "system/common/posix.hpp"
 
 #include <cstdio>
-#include <algorithm>
 #include <algorithm>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -69,15 +69,22 @@ Dashboard start_dashboard(const std::string &events, const std::string &status) 
 // last view (a failure waits for a key). A dashboard that died is not waited for.
 void finish_dashboard(Dashboard &d, int rc) {
   if (d.pid <= 0) return;
-  std::string tmp = d.status + ".tmp";
-  if (FILE *f = fopen(tmp.c_str(), "w")) {
-    fprintf(f, "%d\n", rc < 0 ? 1 : (rc > 255 ? 255 : rc));
-    fclose(f);
-    rename(tmp.c_str(), d.status.c_str());
-  }
+  int clamped = rc < 0 ? 1 : (rc > 255 ? 255 : rc);
+  dposix::WriteOptions opt;
+  opt.fsync_file = false;
+  (void)dposix::write_file_atomic(d.status, std::to_string(clamped) + "\n", opt);
   int st = 0;
   while (waitpid(d.pid, &st, 0) < 0 && errno == EINTR) {}
   d.pid = -1;
+}
+
+void write_private_config(const std::string &path, const std::string &text) {
+  dposix::WriteOptions opt;
+  opt.mode = 0600;
+  opt.fsync_file = false;
+  std::string err;
+  if (!dposix::write_file_atomic(path, text, opt, &err))
+    throw std::runtime_error("cannot write " + path + ": " + err);
 }
 
 Json load_json(const std::string &path) {
@@ -187,248 +194,266 @@ struct Args {
     return a[i++];
   }
 };
-}  // namespace
-
-static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *err, bool interactive) {
-  const char *verb = interactive ? "interactive" : "install";
-  std::vector<std::string> sources, trusted_keys;
-  std::string save_config;
-  bool screens = false, charm = false;
-  std::string answers_spec;   // interactive: the unattended answers (cidata, a path or a URL; auto: the drive when there is one)
-  std::string log_file = "/var/log/daemonarchy-install.log", config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
-  int64_t ram_mib = 0;
-  bool dry_run = false, resume = false, keep = false, rollback = false;
-  bool allow_unsigned_dev = false;   // interactive: install an unsigned development set (a development medium; the plan says so)
+struct InstallCliOpts {
+  std::vector<std::string> sources, trusted_keys, forward;
+  std::string save_config, answers_spec;
+  std::string log_file = "/var/log/daemonarchy-install.log";
+  std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot;
+  std::string events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   std::string job_key = "install", job_endpoint = default_job_endpoint(), job_token_file = default_job_token_file();
-  std::vector<std::string> forward;   // what the job's install verb is given besides --config
+  int64_t ram_mib = 0;
+  bool screens = false, charm = false, dry_run = false, resume = false, keep = false, rollback = false;
+  bool allow_unsigned_dev = false;
+};
+
+int parse_install_args(const std::vector<std::string> &args, bool interactive, FILE *err, InstallCliOpts *opts) {
+  const char *verb = interactive ? "interactive" : "install";
   Args p{args};
   try {
     while (!p.done()) {
       std::string f = p.next();
-      if (f == "--config" && !interactive) config_path = p.value(f);
-      else if (interactive && f == "--source") sources.push_back(p.value(f));
-      else if (interactive && f == "--trusted-key") trusted_keys.push_back(p.value(f));
-      else if (interactive && f == "--screens") screens = true;
-      else if (interactive && f == "--charm") charm = true;
-      else if (interactive && f == "--answers") answers_spec = p.value(f);
-      else if (interactive && f == "--allow-unsigned-dev") allow_unsigned_dev = true;
-      else if (interactive && f == "--save-config") save_config = p.value(f);
-      else if (f == "--dry-run") dry_run = true;
-      else if (f == "--resume") resume = true;
-      else if (f == "--rollback") rollback = true;
-      else if (interactive && f == "--job") job_key = p.value(f);
-      else if (interactive && f == "--endpoint") job_endpoint = p.value(f);
-      else if (interactive && f == "--token-file") job_token_file = p.value(f);
-      else if (f == "--catalog") { catalog = p.value(f); forward.insert(forward.end(), {f, catalog}); }
-      else if (f == "--manifest") { manifest = p.value(f); forward.insert(forward.end(), {f, manifest}); }
-      else if (f == "--disks") { disks_path = p.value(f); forward.insert(forward.end(), {f, disks_path}); }
-      else if (f == "--arch") { arch = p.value(f); forward.insert(forward.end(), {f, arch}); }
-      else if (f == "--ram-mib") { std::string v = p.value(f); ram_mib = std::stoll(v); forward.insert(forward.end(), {f, v}); }
-      else if (f == "--altroot") { altroot = p.value(f); forward.insert(forward.end(), {f, altroot}); }
-      else if (f == "--events") events = p.value(f);
-      else if (f == "--log") { log_file = p.value(f); forward.insert(forward.end(), {f, log_file}); }
-      else if (f == "--medium") { medium = p.value(f); forward.insert(forward.end(), {f, medium}); }
-      else if (f == "--state") { state = p.value(f); forward.insert(forward.end(), {f, state}); }
-      else if (f == "--keep-on-failure") { keep = true; forward.push_back(f); }
+      if (f == "--config" && !interactive) opts->config_path = p.value(f);
+      else if (interactive && f == "--source") opts->sources.push_back(p.value(f));
+      else if (interactive && f == "--trusted-key") opts->trusted_keys.push_back(p.value(f));
+      else if (interactive && f == "--screens") opts->screens = true;
+      else if (interactive && f == "--charm") opts->charm = true;
+      else if (interactive && f == "--answers") opts->answers_spec = p.value(f);
+      else if (interactive && f == "--allow-unsigned-dev") opts->allow_unsigned_dev = true;
+      else if (interactive && f == "--save-config") opts->save_config = p.value(f);
+      else if (f == "--dry-run") opts->dry_run = true;
+      else if (f == "--resume") opts->resume = true;
+      else if (f == "--rollback") opts->rollback = true;
+      else if (interactive && f == "--job") opts->job_key = p.value(f);
+      else if (interactive && f == "--endpoint") opts->job_endpoint = p.value(f);
+      else if (interactive && f == "--token-file") opts->job_token_file = p.value(f);
+      else if (f == "--catalog") { opts->catalog = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->catalog}); }
+      else if (f == "--manifest") { opts->manifest = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->manifest}); }
+      else if (f == "--disks") { opts->disks_path = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->disks_path}); }
+      else if (f == "--arch") { opts->arch = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->arch}); }
+      else if (f == "--ram-mib") { std::string v = p.value(f); opts->ram_mib = std::stoll(v); opts->forward.insert(opts->forward.end(), {f, v}); }
+      else if (f == "--altroot") { opts->altroot = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->altroot}); }
+      else if (f == "--events") opts->events = p.value(f);
+      else if (f == "--log") { opts->log_file = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->log_file}); }
+      else if (f == "--medium") { opts->medium = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->medium}); }
+      else if (f == "--state") { opts->state = p.value(f); opts->forward.insert(opts->forward.end(), {f, opts->state}); }
+      else if (f == "--keep-on-failure") { opts->keep = true; opts->forward.push_back(f); }
       else { fprintf(err, "%s: unknown argument %s\n", verb, f.c_str()); return 64; }
     }
   } catch (const std::exception &e) {
     fprintf(err, "%s: %s\n", verb, e.what());
     return 64;
   }
-  if (!interactive && config_path.empty()) { fputs("install: --config is required\n", err); return 64; }
-  if (arch != "amd64" && arch != "aarch64") { fprintf(err, "%s: --arch must be amd64 or aarch64\n", verb); return 64; }
+  if (!interactive && opts->config_path.empty()) { fputs("install: --config is required\n", err); return 64; }
+  if (opts->arch != "amd64" && opts->arch != "aarch64") { fprintf(err, "%s: --arch must be amd64 or aarch64\n", verb); return 64; }
+  return 0;
+}
+
+std::vector<Disk> load_install_disks(const InstallCliOpts &opts, bool interactive, FILE *err) {
+  std::vector<Disk> disks;
+  if (!opts.disks_path.empty()) {
+    Json dj = load_json(opts.disks_path);
+    for (auto &d : dj.at("disks").a) disks.push_back(disk_from_json(d));
+    return disks;
+  }
+  auto inv = inventory_from_system();
+  if (interactive && !inv.second.empty()) {
+    std::string l;
+    for (size_t i = 0; i < inv.second.size(); i++) l += (i ? ", " : "") + inv.second[i];
+    fprintf(err, "warning: mounted devices that match no disk: %s\n", l.c_str());
+  }
+  return inv.first;
+}
+
+InstallConfig prepare_interactive_config(const InstallCliOpts &opts, const std::vector<Disk> &disks, FILE *err,
+                                         std::vector<Profile> *profiles, std::unique_ptr<Prompter> *prompter,
+                                         std::unique_ptr<Prompter> *kept_base, std::string *answers_text) {
+  // Unattended: the answers file, not the screens, says everything; nothing is asked and a question that would have been ends the install.
+  bool unattended = false;
+  Json file_answers;
+  std::string answers_disk;      // the drive the answers came from: never the install target
+  if (!opts.answers_spec.empty()) {
+    std::string text;
+    if (load_answers_text(opts.answers_spec, &text, CidataEnv(), http_get, &answers_disk)) {
+      std::vector<std::string> notes;
+      file_answers = parse_answers(text, &notes);
+      for (auto &n : notes) fprintf(err, "answers: %s is read and ignored\n", n.c_str());
+      unattended = true;
+    }
+  }
+  std::unique_ptr<Prompter> base;
+  if (unattended) base = std::make_unique<UnattendedPrompter>();
+  else if (opts.screens) base = std::make_unique<ScreenPrompter>();
+  else base = std::make_unique<PlainPrompter>();
+  if (opts.charm && !unattended) {
+    *prompter = std::make_unique<CharmPrompter>(*base);
+    *kept_base = std::move(base);
+  } else {
+    *prompter = std::move(base);
+  }
+  Media media(opts.medium, opts.trusted_keys);
+  const Profile *chosen = nullptr;
+  Profile chosen_copy;
+  if (unattended) {
+    *profiles = !media.profiles.empty() && opts.catalog.empty() ? media.profiles : load_catalog(opts.sources, opts.catalog);
+    if (!opts.manifest.empty()) {
+      Manifest m = manifest_from_spec(opts.manifest, media, opts.sources, opts.trusted_keys);
+      chosen_copy = profile_for(*profiles, opts.arch, &m);
+      file_answers.set("profile", jstr(chosen_copy.id));
+    }
+    if (!opts.sources.empty() && !file_answers.find("sources")) file_answers.set("sources", jarr(opts.sources));
+    if (!opts.trusted_keys.empty() && !file_answers.find("trusted_keys")) file_answers.set("trusted_keys", jarr(opts.trusted_keys));
+    Resolved r = resolve_answers(file_answers, disks, *profiles, opts.arch,
+                                 answers_disk.empty() ? std::vector<std::string>{} : std::vector<std::string>{answers_disk});
+    file_answers = r.config;
+    if (!r.profile.id.empty()) { chosen_copy = r.profile; chosen = &chosen_copy; }
+  } else if (!opts.catalog.empty() || !opts.manifest.empty()) {  // an explicit catalog file, or a named manifest, replaces the menu
+    *profiles = !media.profiles.empty() && opts.catalog.empty() ? media.profiles : load_catalog(opts.sources, opts.catalog);
+    if (!opts.manifest.empty()) {
+      Manifest m = manifest_from_spec(opts.manifest, media, opts.sources, opts.trusted_keys);
+      chosen_copy = profile_for(*profiles, opts.arch, &m);
+      chosen = &chosen_copy;
+    }
+  } else {
+    auto r = choose_profile(**prompter, media, opts.arch, opts.sources, opts.trusted_keys);
+    chosen_copy = r.first;
+    *profiles = r.second;
+    chosen = &chosen_copy;
+  }
+  if (chosen && !chosen->manifest.empty())
+    (*prompter)->say(fetch_manifest(chosen->manifest, media, opts.sources, opts.trusted_keys).summary());
+  InterviewEnv iv_env;
+  if (opts.ram_mib) iv_env.ram = opts.ram_mib << 20;
+  Json answers = unattended ? file_answers : interview(**prompter, disks, *profiles, opts.arch, opts.sources, opts.trusted_keys, chosen, nullptr, iv_env);
+  if (opts.allow_unsigned_dev) {   // the operator chose a development medium: the unsigned set and its unsigned manifest are accepted, and the install job is told so
+    answers.set("allow_unsigned_dev", jbool(true));
+    answers.set("confirm_unverified_manifest", jbool(true));
+  }
+  InstallConfig cfg = parse_config(answers);
+  *answers_text = answers.pretty() + "\n";
+  if (!opts.save_config.empty()) write_private_config(opts.save_config, *answers_text);
+  return cfg;
+}
+
+int run_interactive_install_job(InstallCliOpts &opts, const Plan &plan, const std::string &answers_text, Prompter &prompter, FILE *out, FILE *err) {
+  // Installing is a farmd job, here as everywhere (docs/roadmap/nix-installer.md): the answers go to a file only root reads, and the
+  // install verb runs from it as a task that can be cancelled, detached from and resumed with the same --job.
+  if (opts.save_config.empty()) {
+    std::string dir = "/var/db/daemonarchy-install";
+    if (mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) throw std::runtime_error("cannot create " + dir);
+    opts.save_config = dir + "/config-" + opts.job_key + ".json";
+    write_private_config(opts.save_config, answers_text);
+  }
+  if (!valid_job_key(opts.job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
+  {   // the whole plan goes to the log; the console gets one line, then the stage-by-stage summary
+    std::string t = plan_text(plan);
+    if (FILE *lf = fopen(opts.log_file.c_str(), "a")) { fwrite(t.data(), 1, t.size(), lf); fclose(lf); }
+  }
+  fprintf(out, "Installing %s on %s (the whole disk is erased). The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), opts.log_file.c_str());
+  JobSpec js;
+  js.verb = "install";
+  js.job = opts.job_key;
+  js.rollback = opts.rollback;
+  js.args = {"--config", opts.save_config, "--events", opts.log_file + ".events"};   // the stage events go to a file beside the log; the console gets the summary
+  js.args.insert(js.args.end(), opts.forward.begin(), opts.forward.end());
+  auto backend = open_backend(opts.job_endpoint, opts.job_token_file);
+  std::string events_file = opts.log_file + ".events";
+  Dashboard dash;
+  FILE *job_log = nullptr;
+  if (dashboard_wanted(out)) {
+    job_log = fopen(opts.log_file.c_str(), "a");   // the job's own lines go to the log while the screen is up
+    if (job_log) dash = start_dashboard(events_file, opts.log_file + ".status");
+  }
+  int rc = job_log ? run_job(*backend, js, job_log, job_log) : run_job(*backend, js, out, err);
+  if (job_log) { fclose(job_log); finish_dashboard(dash, rc); }
+  // The outcome is always shown as a screen of its own: the success text only when the job finished and exited 0, the failure text with the
+  // reason otherwise (the job's own lines above name the step; nothing here says "installed" for a job that did not finish).
+  std::string done;
+  if (rc == 0) done = "Daemonarchy was installed on " + plan.disk + ".\n\nA UEFI boot entry named Daemonarchy was created and put first in the boot order. Remove the installation medium, then restart.";
+  else if (rc == 7) done = "";
+  else if (rc == 3) done = "The installation was cancelled. " + plan.disk + " is in an unknown state and holds no usable system.";
+  else done = "The installation FAILED (status " + std::to_string(rc) + "). " + plan.disk + " is in an unknown state and holds no usable system.\n\nThe lines above say which step failed; run `daemonarchy-install attach --job " + opts.job_key + "` to read the job again.";
+  if (!done.empty()) {
+    try { prompter.say(done); } catch (const std::exception &) {}
+    fprintf(err, "%s\n", rc == 0 ? "INSTALL SUCCEEDED" : "INSTALL FAILED");
+  }
+  return rc;
+}
+
+int run_direct_install(const InstallCliOpts &opts, const InstallConfig &cfg, const Plan &plan, FILE *out, FILE *err) {
+  FILE *ev = opts.events == "-" ? out : fopen(opts.events.c_str(), "a");
+  if (!ev) throw std::runtime_error("cannot open " + opts.events);
+  Context ctx;
+  ctx.config = &cfg;
+  ctx.events = ev;
+  ctx.medium_root = opts.medium;
+  ctx.state_path = opts.state;
+  ctx.keep_on_failure = opts.keep;
+  // The verbose log (every step and every line a step says) goes to a file; the console gets the short stage-by-stage account and the failure.
+  FILE *vlog = fopen(opts.log_file.c_str(), "a");
+  ctx.log = [vlog, err](const std::string &m) { if (vlog) { fprintf(vlog, "%s\n", m.c_str()); fflush(vlog); } else fprintf(err, "%s\n", m.c_str()); };
+  ctx.summary = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
+  int rc = 0;
+  install_cancel_handlers();   // SIGTERM (farmd's cancel) and SIGINT end the running step and leave a journal that --resume or --rollback reads
+  try {
+    if (opts.rollback) {
+      int n = Runner(ctx).rollback(plan);
+      fprintf(err, "rolled back %d steps\n", n);
+      if (ev != out) fclose(ev);
+      return 0;
+    }
+    Runner(ctx).run(plan, opts.resume);
+  } catch (const InstallCancelled &e) {
+    fprintf(err, "install cancelled during step %s; the journal %s keeps the steps done: --resume continues, --rollback undoes them\n", e.step.c_str(), opts.state.c_str());
+    if (ev != out) fclose(ev);
+    return 3;
+  } catch (const InstallFailed &e) {
+    fprintf(err, "install failed: %s\n", e.what());
+    if (!e.undo_errors.empty()) {
+      std::string l;
+      for (size_t i = 0; i < e.undo_errors.size(); i++) l += (i ? "; " : "") + e.undo_errors[i];
+      fprintf(err, "the target could not be cleaned: %s\n", l.c_str());
+    }
+    rc = 1;
+  }
+  if (ev != out) fclose(ev);
+  if (rc == 0) fprintf(err, "installed %s on %s\n", plan.profile.id.c_str(), plan.disk.c_str());
+  return rc;
+}
+
+}  // namespace
+
+static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *err, bool interactive) {
+  const char *verb = interactive ? "interactive" : "install";
+  InstallCliOpts opts;
+  if (int rc = parse_install_args(args, interactive, err, &opts); rc != 0) return rc;
   try {
     InstallConfig cfg;
-    std::vector<Disk> disks;
     std::vector<Profile> profiles;
     std::unique_ptr<Prompter> prompter, kept_base;   // kept_base: the prompter a charm skin draws for
     std::string answers_text;   // interactive: the interview's answers, which the install job reads from a file
     PrepareOptions po;
-    po.catalog_path = catalog;
-    po.altroot = altroot;
-    po.medium = medium;
+    po.catalog_path = opts.catalog;
+    po.altroot = opts.altroot;
+    po.medium = opts.medium;
     if (!interactive) {
-      cfg = load_config(config_path);
-      if (!manifest.empty()) cfg.manifest = manifest;
+      cfg = load_config(opts.config_path);
+      if (!opts.manifest.empty()) cfg.manifest = opts.manifest;
     }
-    if (!disks_path.empty()) {
-      Json dj = load_json(disks_path);
-      for (auto &d : dj.at("disks").a) disks.push_back(disk_from_json(d));
-    } else {
-      auto inv = inventory_from_system();
-      disks = inv.first;
-      if (interactive && !inv.second.empty()) {
-        std::string l;
-        for (size_t i = 0; i < inv.second.size(); i++) l += (i ? ", " : "") + inv.second[i];
-        fprintf(err, "warning: mounted devices that match no disk: %s\n", l.c_str());
-      }
-    }
+    std::vector<Disk> disks = load_install_disks(opts, interactive, err);
     if (interactive) {
-      // Unattended: the answers file, not the screens, says everything; nothing is asked and a question that would have been ends the install.
-      bool unattended = false;
-      Json file_answers;
-      std::string answers_disk;      // the drive the answers came from: never the install target
-      if (!answers_spec.empty()) {
-        std::string text;
-        if (load_answers_text(answers_spec, &text, CidataEnv(), http_get, &answers_disk)) {
-          std::vector<std::string> notes;
-          file_answers = parse_answers(text, &notes);
-          for (auto &n : notes) fprintf(err, "answers: %s is read and ignored\n", n.c_str());
-          unattended = true;
-        }
-      }
-      std::unique_ptr<Prompter> base;
-      if (unattended) base = std::make_unique<UnattendedPrompter>();
-      else if (screens) base = std::make_unique<ScreenPrompter>();
-      else base = std::make_unique<PlainPrompter>();
-      if (charm && !unattended) {
-        prompter = std::make_unique<CharmPrompter>(*base);
-        kept_base = std::move(base);
-      } else {
-        prompter = std::move(base);
-      }
-      Media media(medium, trusted_keys);
-      const Profile *chosen = nullptr;
-      Profile chosen_copy;
-      if (unattended) {
-        profiles = !media.profiles.empty() && catalog.empty() ? media.profiles : load_catalog(sources, catalog);
-        if (!manifest.empty()) {
-          Manifest m = manifest_from_spec(manifest, media, sources, trusted_keys);
-          chosen_copy = profile_for(profiles, arch, &m);
-          file_answers.set("profile", jstr(chosen_copy.id));
-        }
-        if (!sources.empty() && !file_answers.find("sources")) file_answers.set("sources", jarr(sources));
-        if (!trusted_keys.empty() && !file_answers.find("trusted_keys")) file_answers.set("trusted_keys", jarr(trusted_keys));
-        Resolved r = resolve_answers(file_answers, disks, profiles, arch, answers_disk.empty() ? std::vector<std::string>{} : std::vector<std::string>{answers_disk});
-        file_answers = r.config;
-        if (!r.profile.id.empty()) { chosen_copy = r.profile; chosen = &chosen_copy; }
-      } else if (!catalog.empty() || !manifest.empty()) {          // an explicit catalog file, or a named manifest, replaces the menu
-        profiles = !media.profiles.empty() && catalog.empty() ? media.profiles : load_catalog(sources, catalog);
-        if (!manifest.empty()) {
-          Manifest m = manifest_from_spec(manifest, media, sources, trusted_keys);
-          chosen_copy = profile_for(profiles, arch, &m);
-          chosen = &chosen_copy;
-        }
-      } else {
-        auto r = choose_profile(*prompter, media, arch, sources, trusted_keys);
-        chosen_copy = r.first;
-        profiles = r.second;
-        chosen = &chosen_copy;
-      }
-      if (chosen && !chosen->manifest.empty()) prompter->say(fetch_manifest(chosen->manifest, media, sources, trusted_keys).summary());
-      InterviewEnv iv_env;
-      if (ram_mib) iv_env.ram = ram_mib << 20;
-      Json answers = unattended ? file_answers : interview(*prompter, disks, profiles, arch, sources, trusted_keys, chosen, nullptr, iv_env);
-      if (allow_unsigned_dev) {   // the operator chose a development medium: the unsigned set and its unsigned manifest are accepted, and the install job is told so
-        answers.set("allow_unsigned_dev", jbool(true));
-        answers.set("confirm_unverified_manifest", jbool(true));
-      }
-      cfg = parse_config(answers);
-      answers_text = answers.pretty() + "\n";
-      if (!save_config.empty()) {
-        int fd = open(save_config.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-        std::string text = answers_text;
-        bool ok = fd >= 0 && write(fd, text.data(), text.size()) == (ssize_t)text.size();
-        if (fd >= 0) close(fd);
-        if (!ok) throw std::runtime_error("cannot write " + save_config);
-      }
+      cfg = prepare_interactive_config(opts, disks, err, &profiles, &prompter, &kept_base, &answers_text);
       po.profiles = &profiles;
       po.prompter = prompter.get();
     }
-    int64_t ram = ram_mib ? ram_mib << 20 : machine_ram();
-    Plan plan = prepare(cfg, disks, arch, ram, po);
-    if (dry_run) {
+    int64_t ram = opts.ram_mib ? opts.ram_mib << 20 : machine_ram();
+    Plan plan = prepare(cfg, disks, opts.arch, ram, po);
+    if (opts.dry_run) {
       std::string t = plan_text(plan);
       fwrite(t.data(), 1, t.size(), out);
       return 0;
     }
-    if (interactive) {
-      // Installing is a farmd job, here as everywhere (docs/roadmap/nix-installer.md): the answers go to a file only root reads, and the
-      // install verb runs from it as a task that can be cancelled, detached from and resumed with the same --job.
-      if (save_config.empty()) {
-        std::string dir = "/var/db/daemonarchy-install";
-        if (mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) throw std::runtime_error("cannot create " + dir);
-        save_config = dir + "/config-" + job_key + ".json";
-        int fd = open(save_config.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-        std::string text = answers_text;
-        bool ok = fd >= 0 && write(fd, text.data(), text.size()) == (ssize_t)text.size();
-        if (fd >= 0) close(fd);
-        if (!ok) throw std::runtime_error("cannot write " + save_config);
-      }
-      if (!valid_job_key(job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
-      {   // the whole plan goes to the log; the console gets one line, then the stage-by-stage summary
-        std::string t = plan_text(plan);
-        if (FILE *lf = fopen(log_file.c_str(), "a")) { fwrite(t.data(), 1, t.size(), lf); fclose(lf); }
-      }
-      fprintf(out, "Installing %s on %s (the whole disk is erased). The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), log_file.c_str());
-      JobSpec js;
-      js.verb = "install";
-      js.job = job_key;
-      js.rollback = rollback;
-      js.args = {"--config", save_config, "--events", log_file + ".events"};   // the stage events go to a file beside the log; the console gets the summary
-      js.args.insert(js.args.end(), forward.begin(), forward.end());
-      auto backend = open_backend(job_endpoint, job_token_file);
-      std::string events_file = log_file + ".events";
-      Dashboard dash;
-      FILE *job_log = nullptr;
-      if (dashboard_wanted(out)) {
-        job_log = fopen(log_file.c_str(), "a");   // the job's own lines go to the log while the screen is up
-        if (job_log) dash = start_dashboard(events_file, log_file + ".status");
-      }
-      int rc = job_log ? run_job(*backend, js, job_log, job_log) : run_job(*backend, js, out, err);
-      if (job_log) { fclose(job_log); finish_dashboard(dash, rc); }
-      // The outcome is always shown as a screen of its own: the success text only when the job finished and exited 0, the failure text with the
-      // reason otherwise (the job's own lines above name the step; nothing here says "installed" for a job that did not finish).
-      std::string done;
-      if (rc == 0) done = "Daemonarchy was installed on " + plan.disk + ".\n\nA UEFI boot entry named Daemonarchy was created and put first in the boot order. Remove the installation medium, then restart.";
-      else if (rc == 7) done = "";
-      else if (rc == 3) done = "The installation was cancelled. " + plan.disk + " is in an unknown state and holds no usable system.";
-      else done = "The installation FAILED (status " + std::to_string(rc) + "). " + plan.disk + " is in an unknown state and holds no usable system.\n\nThe lines above say which step failed; run `daemonarchy-install attach --job " + job_key + "` to read the job again.";
-      if (!done.empty()) {
-        try { prompter->say(done); } catch (const std::exception &) {}
-        fprintf(err, "%s\n", rc == 0 ? "INSTALL SUCCEEDED" : "INSTALL FAILED");
-      }
-      return rc;
-    }
-    FILE *ev = events == "-" ? out : fopen(events.c_str(), "a");
-    if (!ev) throw std::runtime_error("cannot open " + events);
-    Context ctx;
-    ctx.config = &cfg;
-    ctx.events = ev;
-    ctx.medium_root = medium;
-    ctx.state_path = state;
-    ctx.keep_on_failure = keep;
-    // The verbose log (every step and every line a step says) goes to a file; the console gets the short stage-by-stage account and the failure.
-    FILE *vlog = fopen(log_file.c_str(), "a");
-    ctx.log = [vlog, err](const std::string &m) { if (vlog) { fprintf(vlog, "%s\n", m.c_str()); fflush(vlog); } else fprintf(err, "%s\n", m.c_str()); };
-    ctx.summary = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
-    int rc = 0;
-    install_cancel_handlers();   // SIGTERM (farmd's cancel) and SIGINT end the running step and leave a journal that --resume or --rollback reads
-    try {
-      if (rollback) {
-        int n = Runner(ctx).rollback(plan);
-        fprintf(err, "rolled back %d steps\n", n);
-        if (ev != out) fclose(ev);
-        return 0;
-      }
-      Runner(ctx).run(plan, resume);
-    } catch (const InstallCancelled &e) {
-      fprintf(err, "install cancelled during step %s; the journal %s keeps the steps done: --resume continues, --rollback undoes them\n", e.step.c_str(), state.c_str());
-      if (ev != out) fclose(ev);
-      return 3;
-    } catch (const InstallFailed &e) {
-      fprintf(err, "install failed: %s\n", e.what());
-      if (!e.undo_errors.empty()) {
-        std::string l;
-        for (size_t i = 0; i < e.undo_errors.size(); i++) l += (i ? "; " : "") + e.undo_errors[i];
-        fprintf(err, "the target could not be cleaned: %s\n", l.c_str());
-      }
-      rc = 1;
-    }
-    if (ev != out) fclose(ev);
-    if (rc == 0) fprintf(err, "installed %s on %s\n", plan.profile.id.c_str(), plan.disk.c_str());
-    return rc;
+    if (interactive) return run_interactive_install_job(opts, plan, answers_text, *prompter, out, err);
+    return run_direct_install(opts, cfg, plan, out, err);
   } catch (const Cancelled &e) {
     fprintf(err, "%s cancelled: %s\n", verb, e.what());
     return 3;
