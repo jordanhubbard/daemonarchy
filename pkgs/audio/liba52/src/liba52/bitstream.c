@@ -23,6 +23,7 @@
 
 #include "config.h"
 
+#include <string.h>
 #include <inttypes.h>
 
 #include "a52.h"
@@ -31,12 +32,13 @@
 
 #define BUFFER_SIZE 4096
 
-void a52_bitstream_set_ptr (a52_state_t * state, uint8_t * buf)
+void a52_bitstream_set_ptr (a52_state_t * state, uint8_t * buf, uint8_t * end)
 {
     int align;
 
     align = (long)buf & 3;
     state->buffer_start = (uint32_t *) (buf - align);
+    state->buffer_end = end;
     state->bits_left = 0;
     state->current_word = 0;
     bitstream_get (state, align * 8);
@@ -45,7 +47,18 @@ void a52_bitstream_set_ptr (a52_state_t * state, uint8_t * buf)
 
 static inline void bitstream_fill_current (a52_state_t * state)
 {
+    uint8_t * p;
     uint32_t tmp;
+
+    p = (uint8_t *) state->buffer_start;
+
+    if (p + sizeof (tmp) > state->buffer_end) {
+	tmp = 0;
+	if (p < state->buffer_end)
+	    memcpy (&tmp, p, state->buffer_end - p);
+	state->current_word = swab32 (tmp);
+	return;
+    }
 
     tmp = *(state->buffer_start++);
     state->current_word = swab32 (tmp);

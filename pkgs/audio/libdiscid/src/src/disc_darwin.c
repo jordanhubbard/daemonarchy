@@ -5,20 +5,20 @@
    Copyright (C) 2013 Johannes Dewender
    Copyright (C) 2006 Robert Kaye
    Copyright (C) 1999 Marc E E van Woerkom
-   
+
    This library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
    License as published by the Free Software Foundation; either
    version 2.1 of the License, or (at your option) any later version.
-   
+
    This library is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
    Lesser General Public License for more details.
-   
+
    You should have received a copy of the GNU Lesser General Public
-   License along with this library; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+   License along with this library; if not, see
+   <https://www.gnu.org/licenses/>.
 
 ----------------------------------------------------------------------------*/
 
@@ -39,21 +39,24 @@
 #include "discid/discid_private.h"
 #include "unix.h"
 
+#include <Availability.h>
+
+// For compatibility with macOS < 12.0
+#if !defined(__MAC_12_0) || (__MAC_OS_X_VERSION_MIN_REQUIRED < __MAC_12_0)
+#define kIOMainPortDefault kIOMasterPortDefault
+#endif
+
 #define MB_DEFAULT_DEVICE "1"	/* first disc drive (empty or not) */
 #define TOC_BUFFER_LEN 2048
 
 
 static int find_cd_block_devices(io_iterator_t *device_iterator)
 {
-	mach_port_t master_port;
 	CFMutableDictionaryRef matching_dictionary;
-
-	if (IOMasterPort(MACH_PORT_NULL, &master_port) != KERN_SUCCESS)
-		return 0;
 
 	matching_dictionary = IOServiceMatching(kIOCDBlockStorageDeviceClass);
 
-	if (IOServiceGetMatchingServices(master_port, matching_dictionary,
+	if (IOServiceGetMatchingServices(kIOMainPortDefault, matching_dictionary,
 					 device_iterator) != KERN_SUCCESS)
 		return 0;
 	else
@@ -124,7 +127,8 @@ void mb_disc_unix_read_mcn(int fd, mb_disc_private *disc)
     if(ioctl(fd, DKIOCCDREADMCN, &cd_read_mcn) == -1) {
         fprintf(stderr, "Warning: Unable to read the disc's media catalog number.\n");
     } else {
-        strncpy( disc->mcn, cd_read_mcn.mcn, MCN_STR_LENGTH );
+        memcpy(disc->mcn, cd_read_mcn.mcn, MCN_STR_LENGTH);
+        disc->mcn[MCN_STR_LENGTH] = '\0';
     }
 }
 
@@ -138,7 +142,8 @@ void mb_disc_unix_read_isrc(int fd, mb_disc_private *disc, int track)
         fprintf(stderr, "Warning: Unable to read the international standard recording code (ISRC) for track %i\n", track);
         return;
     } else {
-        strncpy( disc->isrc[track], cd_read_isrc.isrc, ISRC_STR_LENGTH );
+        memcpy(disc->isrc[track], cd_read_isrc.isrc, ISRC_STR_LENGTH);
+        disc->isrc[track][ISRC_STR_LENGTH] = '\0';
     }
 }
 
@@ -153,7 +158,7 @@ int mb_disc_has_feature_unportable(enum discid_feature feature) {
 	}
 }
 
-char *mb_disc_get_default_device_unportable(void) 
+char *mb_disc_get_default_device_unportable(void)
 {
 	return MB_DEFAULT_DEVICE;
 }

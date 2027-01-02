@@ -1,3 +1,62 @@
+2.12.1 (2026-12-24):
+	[ Akhil Mittra ]
+	* Allow the Bazel build to run as root, as OSS-Fuzz does.
+
+	[ Nils Schimmelmann ]
+	* Update the bundled FAAC to 3.1.2, which fixes a stack and heap overflow
+	  on crafted files, new in 2.12.0. Builds against an installed FAAC need
+	  3.1.2 for the fix (GHSA-f8hp-7p4r-63r4, found by OSS-Fuzz, thanks Akhil
+	  Mittra and Venkateswara Reddy Challa).
+	* Keep the core rate when an ASC says the stream has no SBR, as FFmpeg
+	  writes for AAC-LC and as FAAD2 2.11.3 did, instead of doubling it at or
+	  below 24 kHz.
+	* Return the sampling frequency index of the SBR rate from
+	  NeAACDecAudioSpecificConfig when SBR is signalled, as FAAD2 2.11.3 did.
+
+	[ Tom Briden ]
+	* Fix NeAACDecAudioSpecificConfig where plain char is unsigned, such as ARM
+	  Linux: it took every AAC-LC config for SBR.
+
+2.12.0 (2026-11-18):
+	[ Nils Schimmelmann ]
+	* Build against FAAC 3.0 (libfaad3 and libfaar from the external/faac
+	  submodule).
+	* Replace the legacy decoder with a library-only NeAACDec API shim over
+	  libfaad3, retaining the libfaad.so.2 ABI and FAAD2 channel order/positions.
+	  The CLI now ships with libfaad3.
+	* Drop Main/LTP/SSR/LD/ER profiles, DRM, fixed-point decoding, LATM, ADIF,
+	  and raw AAC without ASC. Ignore useOldADTSFormat; InitDRM remains
+	  exported but reports failure.
+	* Apply dynamic range control and programme level normalisation as before,
+	  including the 20 dB attenuation of streams without a programme reference
+	  level.
+	* Find libfaad3 and libfaar through the FAAC CMake package: set
+	  CMAKE_PREFIX_PATH to the FAAC install (PKG_CONFIG_PATH is no longer
+	  consulted). -DFAAC_USE_BUNDLED_SOURCE=ON compiles the external/faac
+	  submodule into the shim instead.
+	* Add tests that compare the shim with FAAD2 2.11.4 stream by stream:
+	  results of every call, delay and signal-to-noise ratio.
+	* Report 8 as 7 channels in NeAACDecAudioSpecificConfig and set
+	  downSampledSBR for unsignalled ASCs above 24 kHz, as FAAD2 did.
+	* Upsample AAC-LC streams without SBR data at or below 24 kHz to twice the
+	  rate with libfaar, as FAAD2 did for implicit SBR, unless
+	  dontUpSampleImplicitSBR is set. The output lags by 962 samples per
+	  channel, as before.
+	* Return implicit SBR above 24 kHz at the core rate by decimating the
+	  full-rate output with libfaar, as FAAD2 did. libfaar's lookahead makes the
+	  output lag FAAD2's by 73 samples; FAAD2's 32-band synthesis did not need
+	  that lead.
+	* Report mono streams as stereo and return their frames as dual-mono, as
+	  FAAD2 2.11.3 did for implicit PS signalling, instead of FAAD2 2.11.4's
+	  single channel. Players that open their sink from NeAACDecInit played
+	  HE-AACv2 ADTS streams, whose header says mono, in slow motion.
+	* Fail ADTS frames written for another sampling rate than the stream's
+	  first with error 32, as FAAD2 did.
+	* Point the compile-time notice in the legacy faad.h to libfaad3, and stop
+	  the build from dropping the semicolons of the generated faad.h.
+	* Require libfaar (with libfaad3) to build. Set FAAR_CMAKE_TARGET when a
+	  parent project provides it; the Bazel build needs Bazel 7.
+
 2.11.4 (2026-10-01):
 	[ Logan Russell ]
 	* Fix the fixed-point SBR envelope estimate

@@ -1,4 +1,4 @@
-%define version 3.3.14
+%define version 3.3.18
 %define release 1
 
 Summary:    sound library for module files

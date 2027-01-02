@@ -4,7 +4,7 @@
  "sha256": "5a2b059869f0d0404aa29cbde44a533ae337979c11234041ec5b5318f790458e",
  "strip_prefix": "alac-0.0.7",
  "version": "0.0.7",
- "license": "GPLv2",
+ "license": "Apache-2.0",
  "origin": "audio/alac",
  "vendored": "src",
  "patch_strip": 0,

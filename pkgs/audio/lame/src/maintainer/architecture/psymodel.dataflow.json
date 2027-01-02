@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "LAME psychoacoustic model",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      560
+    ],
+    "views": [
+      {
+        "id": "long-path",
+        "label": "Long blocks",
+        "focus": [
+          "granule",
+          "fft",
+          "mask",
+          "sfb",
+          "quant"
+        ],
+        "note": "One 1024-point FFT per channel, masking per partition band, mapped onto the scalefactor bands."
+      },
+      {
+        "id": "switching",
+        "label": "Block switching",
+        "focus": [
+          "granule",
+          "attack",
+          "blocktype",
+          "mdct"
+        ],
+        "note": "An attack selects short blocks; the window sequence NORM, START, SHORT, STOP is settled one granule late."
+      },
+      {
+        "id": "stereo",
+        "label": "Joint stereo",
+        "focus": [
+          "mask",
+          "ms",
+          "sfb",
+          "pe",
+          "rate"
+        ],
+        "note": "Mid and side thresholds, and the perceptual entropy that chooses between M/S and L/R."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Analysis"
+    },
+    {
+      "label": "Masking"
+    },
+    {
+      "label": "Results"
+    },
+    {
+      "label": "Used by"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "granule",
+      "type": "frontend",
+      "label": "Granule",
+      "sublabel": "576 samples per channel",
+      "stage": 0,
+      "row": 1,
+      "tag": "L/R, M/S",
+      "width": 132
+    },
+    {
+      "id": "attack",
+      "type": "backend",
+      "label": "Attack detection",
+      "sublabel": "high-pass, 9 sub-blocks",
+      "stage": 1,
+      "row": 0,
+      "width": 132
+    },
+    {
+      "id": "fft",
+      "type": "backend",
+      "label": "FFT",
+      "sublabel": "1024 long, 3 x 256 short",
+      "stage": 1,
+      "row": 1,
+      "width": 132
+    },
+    {
+      "id": "mask",
+      "type": "backend",
+      "label": "Partition masking",
+      "sublabel": "energy, tonality, spreading",
+      "stage": 2,
+      "row": 1,
+      "tag": "pre-echo",
+      "width": 132
+    },
+    {
+      "id": "ms",
+      "type": "backend",
+      "label": "M/S thresholds",
+      "sublabel": "joint stereo only",
+      "stage": 2,
+      "row": 2,
+      "width": 132
+    },
+    {
+      "id": "blocktype",
+      "type": "backend",
+      "label": "Block type",
+      "sublabel": "NORM START SHORT STOP",
+      "stage": 3,
+      "row": 0,
+      "tag": "1 granule late",
+      "width": 132
+    },
+    {
+      "id": "sfb",
+      "type": "database",
+      "label": "Masking ratio",
+      "sublabel": "per scalefactor band",
+      "stage": 3,
+      "row": 1,
+      "width": 132
+    },
+    {
+      "id": "pe",
+      "type": "backend",
+      "label": "Perceptual entropy",
+      "sublabel": "pecalc_l, pecalc_s",
+      "stage": 3,
+      "row": 2,
+      "width": 132
+    },
+    {
+      "id": "mdct",
+      "type": "external",
+      "label": "MDCT",
+      "sublabel": "window shape",
+      "stage": 4,
+      "row": 0,
+      "width": 132
+    },
+    {
+      "id": "quant",
+      "type": "external",
+      "label": "Quantization loops",
+      "sublabel": "allowed noise",
+      "stage": 4,
+      "row": 1,
+      "width": 132
+    },
+    {
+      "id": "rate",
+      "type": "external",
+      "label": "Bits and stereo",
+      "sublabel": "reservoir, M/S or L/R",
+      "stage": 4,
+      "row": 2,
+      "width": 132
+    }
+  ],
+  "flows": [
+    {
+      "id": "granule-attack",
+      "from": "granule",
+      "to": "attack",
+      "label": "samples",
+      "labelAt": [
+        175,
+        157
+      ],
+      "fromSide": "top",
+      "toSide": "left",
+      "via": [
+        [
+          100,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "granule-fft",
+      "from": "granule",
+      "to": "fft",
+      "label": "samples",
+      "variant": "emphasis",
+      "route": "straight",
+      "labelAt": [
+        207,
+        271
+      ]
+    },
+    {
+      "id": "attack-blocktype",
+      "from": "attack",
+      "to": "blocktype",
+      "label": "attacks",
+      "route": "straight"
+    },
+    {
+      "id": "fft-mask",
+      "from": "fft",
+      "to": "mask",
+      "label": "spectra",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "mask-ms",
+      "from": "mask",
+      "to": "ms",
+      "label": "M, S",
+      "labelAt": [
+        530,
+        328
+      ]
+    },
+    {
+      "id": "mask-sfb",
+      "from": "mask",
+      "to": "sfb",
+      "label": "thresholds",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "ms-sfb",
+      "from": "ms",
+      "to": "sfb",
+      "label": "M/S"
+    },
+    {
+      "id": "sfb-pe",
+      "from": "sfb",
+      "to": "pe",
+      "label": "ratio",
+      "labelAt": [
+        745,
+        328
+      ]
+    },
+    {
+      "id": "blocktype-mdct",
+      "from": "blocktype",
+      "to": "mdct",
+      "label": "block type",
+      "route": "straight"
+    },
+    {
+      "id": "sfb-quant",
+      "from": "sfb",
+      "to": "quant",
+      "label": "masking",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "pe-rate",
+      "from": "pe",
+      "to": "rate",
+      "label": "PE",
+      "route": "straight"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Its own transform",
+      "items": [
+        "FFT, not the MDCT the coder quantizes",
+        "Keeps the full energy, shows tonality",
+        "Absolute threshold is the lower limit"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One granule late",
+      "items": [
+        "An attack makes the granule before it START",
+        "So results describe the previous granule",
+        "One entry point for CBR, ABR and VBR"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Pre-echo control",
+      "items": [
+        "Long blocks: two granules before",
+        "Short blocks: the sub-block before",
+        "Keeps noise out ahead of a transient"
+      ]
+    }
+  ]
+}

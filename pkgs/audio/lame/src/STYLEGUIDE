@@ -1,5 +1,9 @@
-* The LAME API is frozen.  Poorly designed as it is, don't change it, 
-  and add to it sparingly.
+* The ABI of libmp3lame is stable: a program built against an older
+  release keeps working with a newer one.  Add to the API sparingly, and
+  ask the maintainer first.  A documented behaviour may become stricter,
+  for example an error return for an argument that makes no sense.
+  doc/maintainer-abi.md shows how to compare the exported interface of
+  two builds.
 
 * Don't take it upon yourself to go through LAME with the sole purpose
   of updating everything to match this guide.  Especially important:
@@ -16,40 +20,28 @@
   especially these with a width of unequal 8. Lame sources are using
   different sizes for tabulators.
 
-* Don't set the macro NDEBUG in alpha versons.
-  NDEBUG should be set for beta versions.
+* Format the lines you add or change with the .clang-format file in this
+  directory, for example with "git clang-format".  Leave the lines you did
+  not change as they are.
 
-* check important assumptions with an assert()
+* Check important assumptions with an assert().  configure never defines
+  NDEBUG, so assert() is active in every build, releases included.  Use it
+  for programming errors, such as a call out of order or an argument that
+  no correct program passes.  Never use it to check input data.
 
-* use int for all integer quantities.  
-  LAME requires 32 bit ints, so you can assume int is at least 32 bits.  
-  Don't use 'long'.  Don't use 'unsigned' unless ABSOLUTELY necessary.
-  Don't use 'char' just to save bytes.  If 64 bits is required, use int64.
+* Integer types:
+  - int for counts and indices of samples, frames and granules.  LAME
+    requires 32 bit ints, so you can assume int is at least 32 bits.
+  - size_t for the sizes and lengths of objects and buffers.
+  - the <stdint.h> types (int64_t, uint32_t, ...) where the width matters.
+  - Don't use 'long': its width differs between platforms.
+  - Don't use 'char' just to save bytes.
 
-  Annnotation:
-  ISO C calls the 64 bit int type not int64 but int64_t.
+* Use FLOAT (defined in machine.h) for the floating-point quantities of
+  the encoder, and double where a computation needs more precision.
 
-* Avoid using float or double, and instead use: (defined in machine.h).  
-
-  FLOAT    for variables which require at least 32bits
-  FLOAT8   for variables which require at least 64bits
-
-  On some machines, 64bit will be faster than 32bit.  Also, some math
-  routines require 64bit float, so setting FLOAT=float will result in a
-  lot of conversions.
-
-  Annotation (pfk):
-  The new ISO C standard passed in autumn 1999 has defined new types for
-  exactly this reason. There are called float_least32_t and float_least64_t
-  and have at least the advantage that you not need to explain their
-  meaning. 
-
-  Annotation (mt):  
-  we will adopt this convention in Jan 1, 2003.
-
-
-* The internal representation of PCM samples in type 'sample_t',
-  currently this is a FLOAT.
+* The internal representation of PCM samples is the type 'sample_t',
+  currently a FLOAT.
 
 * Use SI base units. Lame mixes Hz, kHz, kbps, bps. This is mess.
 
@@ -61,6 +53,36 @@
   Converting between user input and internal representation should be done
   near the user interface, not in the most inner loop of an utility
   function.
+
+* Strings: use strncmp and strncat, not strcmp, strcat or strcpy.  Use
+  snprintf with the size of the buffer, not sprintf.  strlcpy and strlcat
+  are not available on every platform LAME builds on.
+
+* Cast the argument of a <ctype.h> function (isalpha, toupper, ...) to
+  unsigned char.  Use these functions instead of your own range tests.
+
+* Check a product such as n * size for overflow before you allocate it.
+
+* Don't shift a negative value.
+
+* Parse a number with strtol or strtod, with an end pointer and a range
+  check, not with atoi or atof.
+
+* Give a number a name (a #define or an enum) instead of writing it raw.
+  Use an enum instead of a flag as soon as a third case is likely.
+
+* Mark an unused parameter with LAME_UNUSED (defined in machine.h), not
+  with a (void) cast.
+
+* Every new function gets a Doxygen comment that describes each parameter
+  (\param) and the return value (\return).  Mark it \internal if it is not
+  part of the API in include/lame.h.
+
+* A comment says what the code does.  Why another way was not taken
+  belongs in the commit message.
+
+* A change adds no compiler warning, with gcc, clang or MSVC.  Fix what
+  the warning points at; don't silence it.
 
 ----------------------------------------------------------------------------------
 Edited version of the Linux Kernel Style Guide:

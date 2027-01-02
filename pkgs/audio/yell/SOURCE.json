@@ -1,16 +1,14 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/yell-1.1.tar.gz",
- "sha256": "aadc8e5babde0116253312b58be1ea940ddee7fbeadb2e21d9eb98a1cb7cabc6",
- "strip_prefix": "yell-1.1",
- "version": "1.1",
+ "url": "http://distcache.freebsd.org/ports-distfiles/yell-1.2.tar.gz",
+ "sha256": "cd0ac0f290e6465f3a85e5b2dcda01afad7eb4c6d459698dc142df19717300a4",
+ "strip_prefix": "yell-1.2",
+ "version": "1.2",
  "license": "BSD2CLAUSE",
  "origin": "audio/yell",
  "vendored": "src",
  "patch_strip": 0,
- "patches": [
-  "patches/patch-yell.c"
- ],
+ "patches": [],
  "dropped_build_files": [],
- "result_digest": "5a7551935ce778b3233cf87eddc1062d046f9b6dc76c3da1e6202b5d9c211d04"
+ "result_digest": "427ae89aaf96f8d3231fc8166d01ac379c359ed9a532bedf3a1db05cb6aebb30"
 }

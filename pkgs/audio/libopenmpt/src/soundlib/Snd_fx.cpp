@@ -148,9 +148,13 @@ public:
 					}
 					break;
 				case VOLCMD_PORTAUP:
+					if(sndFile.m_playBehaviour[kITDoublePortamentoSlides])
+						chn.nOldPortaUp = chn.nOldPortaDown = m.vol << 2;
 					sndFile.PortamentoUp(*state, channel, static_cast<ModCommand::PARAM>(m.vol << 2), sndFile.m_playBehaviour[kITVolColFinePortamento]);
 					break;
 				case VOLCMD_PORTADOWN:
+					if(sndFile.m_playBehaviour[kITDoublePortamentoSlides])
+						chn.nOldPortaUp = chn.nOldPortaDown = m.vol << 2;
 					sndFile.PortamentoDown(*state, channel, static_cast<ModCommand::PARAM>(m.vol << 2), sndFile.m_playBehaviour[kITVolColFinePortamento]);
 					break;
 				default:
@@ -735,10 +739,9 @@ std::vector<GetLengthType> CSoundFile::GetLength(enmGetLengthResetMode adjustMod
 						chn.nOldVolParam = chn.rowCommand.vol;
 					break;
 				case VOLCMD_TONEPORTAMENTO:
-					if(chn.rowCommand.vol)
 					{
 						const auto [porta, clearEffectCommand] = GetVolCmdTonePorta(chn.rowCommand, 0);
-						chn.portamentoSlide = porta;
+						InitTonePortamento(chn, porta);
 						if(clearEffectCommand)
 							command = CMD_NONE;
 					}
@@ -2008,6 +2011,11 @@ void CSoundFile::NoteChange(ModChannel &chn, int note, bool bPorta, bool bResetE
 	// Test case: PanReset.it
 	if(m_playBehaviour[kITPanningReset])
 		ApplyInstrumentPanning(chn, pIns, pSmp);
+
+	// IT compatibility: Sample global volume is also updated on instrument-less notes
+	// Test case: MultisampleVolumeSwitch.it
+	if(m_playBehaviour[kITUpdateSampleGlobalVol])
+		chn.UpdateInstrumentVolume(pSmp, pIns);
 
 	// IT compatibility: Pitch/Pan Separation can be overriden by panning commands, and shouldn't be affected by note-off commands
 	// Test case: PitchPanReset.it
@@ -6162,6 +6170,11 @@ void CSoundFile::DoFreqSlide(ModChannel &chn, int32 &period, int32 amount, bool 
 	{
 		period -= amount;
 	}
+
+	// Test case: FreqWraparound.xm
+	if(m_playBehaviour[kFT2Periods] && static_cast<int16>(period) > 31999 && amount < 0)
+		period = 31999;
+
 	if(period < 1)
 	{
 		period = 1;
@@ -6292,6 +6305,7 @@ void CSoundFile::SetSpeed(PlayState &playState, uint32 param) const
 		playState.m_nMusicSpeed = std::max(param >> 4, uint32(1));
 		playState.m_nMusicTempo = ConvertST2Tempo(static_cast<uint8>(param));
 	}
+	LimitMax(playState.m_nMusicSpeed, MAX_TICKS_PER_ROW);
 }
 
 

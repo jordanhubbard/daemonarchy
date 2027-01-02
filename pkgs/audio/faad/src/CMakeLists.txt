@@ -3,9 +3,6 @@
 #  - Solaris 11.4 SRU 15 : 3.15
 cmake_minimum_required(VERSION 3.15)
 
-include(CheckLibraryExists)
-include(CheckSymbolExists)
-
 project(LIBFAAD2 LANGUAGES C)
 
 # Set a default build type if none was specified
@@ -50,7 +47,121 @@ if(BUILD_SHARED_LIBS)
   endif()
 endif()
 
-find_library(MATH_LIBRARY m)
+# libfaad3 and libfaar come from FAAC. For each, in order:
+#  1. FAAD3_CMAKE_TARGET / FAAR_CMAKE_TARGET, a target from a parent project.
+#  2. An existing target named faad3 / faar.
+#  3. FAAC_USE_BUNDLED_SOURCE=ON compiles the external/faac submodule into the
+#     shim, which gives a self-contained static library.
+#  4. An installed FAAC, found through its CMake package (faac::faad3, faac::faar).
+set(FAAD3_CMAKE_TARGET "" CACHE STRING "Existing CMake target that provides libfaad3")
+set(FAAR_CMAKE_TARGET "" CACHE STRING "Existing CMake target that provides libfaar")
+option(FAAC_USE_BUNDLED_SOURCE "Compile libfaad3 and libfaar from the external/faac submodule instead of using an installed FAAC" OFF)
+set(FAAC_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/faac" CACHE PATH "FAAC source directory")
+
+foreach(_name FAAD3 FAAR)
+  string(TOLOWER ${_name} _lib)
+  if(${_name}_CMAKE_TARGET)
+    if(NOT TARGET ${${_name}_CMAKE_TARGET})
+      message(FATAL_ERROR "${_name}_CMAKE_TARGET does not name an existing target: ${${_name}_CMAKE_TARGET}")
+    endif()
+    set(${_name}_TARGET ${${_name}_CMAKE_TARGET})
+  elseif(TARGET ${_lib})
+    set(${_name}_TARGET ${_lib})
+  else()
+    set(${_name}_TARGET "")
+  endif()
+  set(${_name}_BUNDLED_SOURCE OFF)
+endforeach()
+
+if(FAAC_USE_BUNDLED_SOURCE AND (NOT FAAD3_TARGET OR NOT FAAR_TARGET))
+  if(NOT EXISTS "${FAAC_SOURCE_DIR}/libfaad/meson.build")
+    message(FATAL_ERROR "FAAC_USE_BUNDLED_SOURCE is ON but ${FAAC_SOURCE_DIR} has no sources. Run: git submodule update --init external/faac")
+  endif()
+endif()
+
+if(FAAC_USE_BUNDLED_SOURCE AND NOT FAAD3_TARGET)
+  add_library(faad3_bundled OBJECT
+    "${FAAC_SOURCE_DIR}/libfaad/decoder.c"
+    "${FAAC_SOURCE_DIR}/libfaad/bits.c"
+    "${FAAC_SOURCE_DIR}/libfaad/asc.c"
+    "${FAAC_SOURCE_DIR}/libfaad/huffman.c"
+    "${FAAC_SOURCE_DIR}/libfaad/syntax.c"
+    "${FAAC_SOURCE_DIR}/libfaad/dequant.c"
+    "${FAAC_SOURCE_DIR}/libfaad/stereo.c"
+    "${FAAC_SOURCE_DIR}/libfaad/tns.c"
+    "${FAAC_SOURCE_DIR}/libfaad/imdct.c"
+    "${FAAC_SOURCE_DIR}/libfaad/sbr.c"
+    "${FAAC_SOURCE_DIR}/libfaad/ps.c"
+    "${FAAC_SOURCE_DIR}/libfaad/coupling.c"
+    "${FAAC_SOURCE_DIR}/libfaad/sbr_dec_tables.c"
+    "${FAAC_SOURCE_DIR}/common/fft.c"
+    "${FAAC_SOURCE_DIR}/common/sbr_tables.c"
+    "${FAAC_SOURCE_DIR}/common/sfb_tables.c"
+  )
+  set_target_properties(faad3_bundled PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_compile_features(faad3_bundled PRIVATE c_std_11)
+  target_compile_definitions(faad3_bundled PRIVATE
+    MAX_CHANNELS=8
+    COMMON_PREFIX=faad_
+    FAADAPI=
+  )
+  target_include_directories(faad3_bundled PUBLIC
+    "${FAAC_SOURCE_DIR}/include"
+    "${FAAC_SOURCE_DIR}/libfaad"
+    "${FAAC_SOURCE_DIR}/common"
+  )
+  set(FAAD3_TARGET faad3_bundled)
+  set(FAAD3_BUNDLED_SOURCE ON)
+endif()
+
+# FAAD2 resampled the streams it assumed carried implicit SBR: AAC-LC at or
+# below 24 kHz came back at twice the rate, and above 24 kHz at the core rate.
+# The shim does the same with libfaar, which ships with FAAC like libfaad3.
+if(FAAC_USE_BUNDLED_SOURCE AND NOT FAAR_TARGET)
+  add_library(faar_bundled OBJECT
+    "${FAAC_SOURCE_DIR}/libfaar/polyresample.c"
+    "${FAAC_SOURCE_DIR}/libfaar/dft_coeffs.c"
+    "${FAAC_SOURCE_DIR}/libfaar/dft_prefilter.c"
+    "${FAAC_SOURCE_DIR}/libfaar/dft_fir.c"
+    "${FAAC_SOURCE_DIR}/libfaar/fft.c"
+  )
+  set_target_properties(faar_bundled PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_compile_features(faar_bundled PRIVATE c_std_11)
+  target_compile_definitions(faar_bundled PRIVATE FAAR_WIDE_HIGH FAARAPI=)
+  target_include_directories(faar_bundled PUBLIC
+    "${FAAC_SOURCE_DIR}/include"
+    "${FAAC_SOURCE_DIR}/libfaar"
+  )
+  set(FAAR_TARGET faar_bundled)
+  set(FAAR_BUNDLED_SOURCE ON)
+endif()
+
+# Whatever is still missing comes from an installed FAAC. Set CMAKE_PREFIX_PATH
+# to its install prefix (PKG_CONFIG_PATH is not consulted), and
+# FAAC_USE_STATIC_LIBS=ON to link its static archives.
+set(FAAC_PACKAGE_USED OFF)
+set(_faac_components "")
+if(NOT FAAD3_TARGET)
+  list(APPEND _faac_components faad3)
+endif()
+if(NOT FAAR_TARGET)
+  list(APPEND _faac_components faar)
+endif()
+if(_faac_components)
+  find_package(faac CONFIG QUIET COMPONENTS ${_faac_components})
+  foreach(_c IN LISTS _faac_components)
+    if(NOT TARGET faac::${_c})
+      message(FATAL_ERROR "FAAC component ${_c} was not found. Set CMAKE_PREFIX_PATH to a FAAC install that provides the faac CMake package (built with -Ddecoder=true), or configure with -DFAAC_USE_BUNDLED_SOURCE=ON (after git submodule update --init external/faac).")
+    endif()
+  endforeach()
+  if(NOT FAAD3_TARGET)
+    set(FAAD3_TARGET faac::faad3)
+  endif()
+  if(NOT FAAR_TARGET)
+    set(FAAR_TARGET faac::faar)
+  endif()
+  set(FAAC_PACKAGE_USED ON)
+endif()
 
 include(GNUInstallDirs)
 
@@ -79,103 +190,63 @@ message(STATUS "FAAD PACKAGE_VERSION: ${FAAD_VERSION}")
 mark_as_advanced(FAAD_VERSION FAAD_ABI_COMPATIBILITY FAAD_ABI_VERSION_AGE FAAD_ABI_VERSION_REVISION)
 
 file(READ include/faad.h.in FAAD_H_SRC)
-string(REGEX REPLACE "@VERSION@" "${FAAD_VERSION}" FAAD_H_SRC ${FAAD_H_SRC})
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/include/faad.h ${FAAD_H_SRC})
+string(REGEX REPLACE "@VERSION@" "${FAAD_VERSION}" FAAD_H_SRC "${FAAD_H_SRC}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/include/faad.h "${FAAD_H_SRC}")
 
-# Read sources list
-
-file(GLOB_RECURSE LIBFAAD_SOURCES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} libfaad/*.c libfaad/*.h)
-mark_as_advanced(LIBFAAD_SOURCES)
-
-file(GLOB_RECURSE FAAD_SOURCES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} frontend/*.c frontend/*.h)
-if (NOT MSVC)
-  list(FILTER FAAD_SOURCES EXCLUDE REGEX ".*getopt\\.[ch]$")
-endif()
-
-# Build
-
-# Lets stick to predefined config, until more flexibility is actually requested.
-set(FAAD_DEFINES
-  HAVE_INTTYPES_H=1
-  HAVE_MEMCPY=1
-  HAVE_STRING_H=1
-  HAVE_STRINGS_H=1
-  HAVE_SYS_STAT_H=1
-  HAVE_SYS_TYPES_H=1
-  PACKAGE_VERSION=\"${FAAD_VERSION}\"
-)
-
-option(FAAD_APPLY_DRC "Apply dynamic range control" ON)
-if(FAAD_APPLY_DRC)
-  list(APPEND FAAD_DEFINES
-    APPLY_DRC
-  )
-endif()
-
-check_library_exists(m lrintf "" HAVE_LIBM)
-if(HAVE_LIBM)
-  list(APPEND CMAKE_REQUIRED_LIBRARIES m)
-endif()
-
-check_symbol_exists(lrintf "math.h" HAVE_LRINTF)
-if(HAVE_LRINTF)
-  list(APPEND FAAD_DEFINES
-    HAVE_LRINTF=1
-  )
-endif()
-
-set(FAAD_FLAGS
-  -Wall
-)
-if(MSVC)
-  list(APPEND FAAD_FLAGS
-    /wd4702 # unreachable code; there is a false-positive report
-    /wd4820 # implicit padding in structs
-    /wd5045 # Spectre nonsense
-  )
-else()
-  list(APPEND FAAD_FLAGS
-    -pedantic
-  )
-endif()
-
-if(CMAKE_C_COMPILER_ID MATCHES "GNU")
-  list(APPEND FAAD_FLAGS -ffloat-store)
-endif()  # GCC
-
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/include/neaacdec.h
-     DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/include)
-
+# Keep the historic library target names. The shim implements one API and
+# FAAD3 owns the decoder build variants, so these targets share the same code.
 foreach(LIB faad faad_drm faad_fixed faad_drm_fixed)
-  add_library(${LIB} ${LIBFAAD_SOURCES})
-  if(MATH_LIBRARY)
-    target_link_libraries(${LIB} PUBLIC ${MATH_LIBRARY})
-  endif()
+  add_library(${LIB} libfaad/shim.c)
+  set_target_properties(${LIB} PROPERTIES C_VISIBILITY_PRESET hidden)
   target_include_directories(${LIB} PUBLIC
-    ${CMAKE_CURRENT_BINARY_DIR}/include
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   )
-  target_include_directories(${LIB} PRIVATE
-    libfaad
-  )
-  target_compile_definitions(${LIB} PRIVATE
-    ${FAAD_DEFINES}
-  )
-  target_compile_options(${LIB} PRIVATE
-    ${FAAD_FLAGS}
-  )
+  target_compile_definitions(${LIB} PRIVATE FAAD2_VERSION="${FAAD_VERSION}")
+  target_link_libraries(${LIB} PRIVATE ${FAAD3_TARGET})
+  target_link_libraries(${LIB} PRIVATE ${FAAR_TARGET})
+  if(BUILD_SHARED_LIBS AND WIN32)
+    target_sources(${LIB} PRIVATE libfaad2.def)
+  endif()
+  if(NOT WIN32)
+    target_link_libraries(${LIB} PRIVATE m)
+  endif()
+  if(NOT MSVC)
+    target_compile_options(${LIB} PRIVATE -Wall -Wextra -pedantic)
+  endif()
 endforeach()
 
-foreach(LIB faad_drm faad_drm_fixed)
-target_compile_definitions(${LIB} PRIVATE
-  DRM_SUPPORT
-)
-endforeach()
+option(FAAD_BUILD_TESTS "Build tests" OFF)
+if(FAAD_BUILD_TESTS)
+  enable_testing()
+  add_executable(shim_test tests/shim_test.c)
+  target_link_libraries(shim_test PRIVATE faad)
+  if(NOT WIN32)
+    target_link_libraries(shim_test PRIVATE m)
+  endif()
+  add_test(NAME shim_test COMMAND shim_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+  add_executable(compat_test tests/compat_test.c)
+  target_include_directories(compat_test PRIVATE tests)
+  target_link_libraries(compat_test PRIVATE faad)
+  if(NOT WIN32)
+    target_link_libraries(compat_test PRIVATE m)
+  endif()
+  add_test(NAME compat_test COMMAND compat_test "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  # The generated legacy header, which is installed for old includes.
+  add_executable(faad_header_test tests/faad_header_test.c)
+  target_link_libraries(faad_header_test PRIVATE faad)
+  add_test(NAME faad_header_test COMMAND faad_header_test)
+endif()
 
-foreach(LIB faad_fixed faad_drm_fixed)
-target_compile_definitions(${LIB} PRIVATE
-  FIXED_POINT
-)
-endforeach()
+# Compile the libFuzzer entry points without requiring a fuzzing runtime.
+option(FAAD_BUILD_FUZZ "Build fuzz entry point object targets" OFF)
+if(FAAD_BUILD_FUZZ)
+  foreach(name decode config)
+    add_library(fuzz_${name} OBJECT fuzz/fuzz_${name}.c)
+    target_link_libraries(fuzz_${name} PRIVATE faad)
+  endforeach()
+endif()
 
 # Generate a pkg-config files
 
@@ -237,47 +308,43 @@ function(transform_pc_file INPUT_FILE OUTPUT_FILE VERSION)
 
   string(REGEX REPLACE "@VERSION@" "${VERSION}" TEXT ${TEXT})
 
+  set(FAAD_PC_LIBS_PRIVATE "")
+  set(FAAD_PC_REQUIRES_PRIVATE "")
+  # An installed FAAC ships faad3.pc and faar.pc. Targets supplied by a parent
+  # project carry no pkg-config metadata, so name those libraries instead.
+  foreach(_lib faad3 faar)
+    string(TOUPPER ${_lib} _name)
+    if(${_lib} IN_LIST _faac_components)
+      string(APPEND FAAD_PC_REQUIRES_PRIVATE " ${_lib}")
+    elseif(NOT ${_name}_BUNDLED_SOURCE)
+      string(APPEND FAAD_PC_LIBS_PRIVATE " -l${_lib}")
+    endif()
+  endforeach()
+  if(NOT WIN32)
+    string(APPEND FAAD_PC_LIBS_PRIVATE " -lm")
+  endif()
+  string(REPLACE "@FAAD_PC_LIBS_PRIVATE@" "${FAAD_PC_LIBS_PRIVATE}" TEXT "${TEXT}")
+  string(REPLACE "@FAAD_PC_REQUIRES_PRIVATE@" "${FAAD_PC_REQUIRES_PRIVATE}" TEXT "${TEXT}")
   file(WRITE ${OUTPUT_FILE} ${TEXT})
 endfunction()
 
 transform_pc_file("libfaad/faad2.pc.in" "${CMAKE_CURRENT_BINARY_DIR}/faad2.pc" "${FAAD_VERSION}")
 
 foreach(LIB faad faad_drm faad_fixed faad_drm_fixed)
-  set_target_properties(${LIB} PROPERTIES
-      VERSION "${FAAD_ABI_COMPATIBILITY}.${FAAD_ABI_VERSION_AGE}.${FAAD_ABI_VERSION_REVISION}"
-      SOVERSION "${FAAD_ABI_COMPATIBILITY}"
-  )
+set_target_properties(${LIB} PROPERTIES
+  VERSION "${FAAD_ABI_COMPATIBILITY}.${FAAD_ABI_VERSION_AGE}.${FAAD_ABI_VERSION_REVISION}"
+  SOVERSION "${FAAD_ABI_COMPATIBILITY}"
+)
 endforeach()
 
-# CLI
-option(FAAD_BUILD_CLI "Build faad_cli executable" ON)
-if (FAAD_BUILD_CLI)
-  add_executable(faad_cli ${FAAD_SOURCES})
-  target_link_libraries(faad_cli faad)
-  target_compile_definitions(faad_cli PRIVATE ${FAAD_DEFINES})
-  target_compile_options(faad_cli PRIVATE ${FAAD_FLAGS})
-
-  if (MSVC)
-    target_include_directories(faad_cli PRIVATE
-      frontend
-    )
-  else()
-    set_target_properties(faad_cli PROPERTIES OUTPUT_NAME faad)
-  endif()
-endif()
 # Installation
 
 if(NOT FAAD_BUNDLED_MODE)
   install(FILES "${CMAKE_CURRENT_BINARY_DIR}/faad2.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 
-  set(INSTALL_TARGETS faad faad_drm)
-  if (FAAD_BUILD_CLI)
-    list(APPEND INSTALL_TARGETS faad_cli)
-  endif()
-
   install(
-    TARGETS ${INSTALL_TARGETS}
+    TARGETS faad faad_drm
     ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
@@ -286,13 +353,12 @@ if(NOT FAAD_BUNDLED_MODE)
   # exclude faad.h.in
   install(
     FILES ${CMAKE_CURRENT_BINARY_DIR}/include/faad.h
-    FILES ${CMAKE_CURRENT_BINARY_DIR}/include/neaacdec.h
+    FILES ${CMAKE_CURRENT_SOURCE_DIR}/include/neaacdec.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
   )
 
   install(
-    FILES frontend/faad.man
-    DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
-    RENAME faad.1
+    FILES docs/libfaad.3
+    DESTINATION ${CMAKE_INSTALL_MANDIR}/man3
   )
 endif()  # FAAD_BUNDLED_MODE

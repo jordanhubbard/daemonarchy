@@ -1,0 +1,249 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "LAME quantization and rate control",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "outer-loop",
+        "label": "The outer loop",
+        "focus": [
+          "xmin",
+          "step",
+          "noise",
+          "amplify",
+          "fit"
+        ],
+        "note": "CBR, ABR and the old VBR mode: quantize, measure the noise per band, amplify the bands that are too noisy, keep the best result."
+      },
+      {
+        "id": "new-vbr",
+        "label": "VBR (default)",
+        "focus": [
+          "xmin",
+          "vbrsf",
+          "vbrfit",
+          "finish"
+        ],
+        "note": "The default VBR mode computes the scalefactors from the allowed noise directly and then picks the smallest frame that holds them."
+      },
+      {
+        "id": "bits",
+        "label": "Bit budget",
+        "focus": [
+          "target",
+          "xmin",
+          "finish"
+        ],
+        "note": "The perceptual entropy sets each granule's target; the reservoir lends and takes back bits between frames."
+      }
+    ],
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Input"
+        },
+        "backend": {
+          "label": "Step"
+        },
+        "database": {
+          "label": "Per-band limit"
+        },
+        "messagebus": {
+          "label": "Result"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "budget",
+      "label": "Bit budget and frame"
+    },
+    {
+      "id": "vbr",
+      "label": "VBR_encode_frame: default VBR"
+    },
+    {
+      "id": "loop",
+      "label": "outer_loop: CBR, ABR, old VBR"
+    }
+  ],
+  "mainPath": [
+    "target",
+    "xmin",
+    "step",
+    "noise",
+    "amplify",
+    "fit"
+  ],
+  "nodes": [
+    {
+      "id": "target",
+      "lane": "budget",
+      "col": 0,
+      "type": "frontend",
+      "label": "Bit target",
+      "sublabel": "from PE + reservoir",
+      "width": 150
+    },
+    {
+      "id": "xmin",
+      "lane": "budget",
+      "col": 1,
+      "type": "database",
+      "label": "Allowed noise",
+      "sublabel": "per band, calc_xmin",
+      "width": 150
+    },
+    {
+      "id": "step",
+      "lane": "loop",
+      "col": 2,
+      "type": "backend",
+      "label": "Step size",
+      "sublabel": "binary search",
+      "width": 150
+    },
+    {
+      "id": "noise",
+      "lane": "loop",
+      "col": 3,
+      "type": "backend",
+      "label": "Measure noise",
+      "sublabel": "keep the best",
+      "width": 150
+    },
+    {
+      "id": "amplify",
+      "lane": "loop",
+      "col": 4,
+      "type": "backend",
+      "label": "Amplify bands",
+      "sublabel": "the noisy ones",
+      "width": 150
+    },
+    {
+      "id": "fit",
+      "lane": "loop",
+      "col": 5,
+      "type": "backend",
+      "label": "Raise gain",
+      "sublabel": "until it fits",
+      "width": 150
+    },
+    {
+      "id": "vbrsf",
+      "lane": "vbr",
+      "col": 2,
+      "type": "backend",
+      "label": "Scalefactors",
+      "sublabel": "from allowed noise",
+      "width": 150
+    },
+    {
+      "id": "vbrfit",
+      "lane": "vbr",
+      "col": 3,
+      "type": "backend",
+      "label": "Fit the frame",
+      "sublabel": "reduce if too big",
+      "width": 150
+    },
+    {
+      "id": "finish",
+      "lane": "budget",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Finish frame",
+      "sublabel": "reservoir update",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "from": "target",
+      "to": "xmin"
+    },
+    {
+      "from": "xmin",
+      "to": "step",
+      "label": "CBR, ABR",
+      "variant": "emphasis"
+    },
+    {
+      "from": "xmin",
+      "to": "vbrsf",
+      "label": "VBR",
+      "role": "branch"
+    },
+    {
+      "from": "step",
+      "to": "noise"
+    },
+    {
+      "from": "noise",
+      "to": "amplify",
+      "label": "too noisy",
+      "variant": "emphasis"
+    },
+    {
+      "from": "amplify",
+      "to": "fit"
+    },
+    {
+      "from": "fit",
+      "to": "noise",
+      "label": "again",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "from": "noise",
+      "to": "finish",
+      "label": "best result",
+      "role": "branch"
+    },
+    {
+      "from": "vbrsf",
+      "to": "vbrfit"
+    },
+    {
+      "from": "vbrfit",
+      "to": "finish",
+      "label": "smallest bitrate",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Amplify, then refit",
+      "items": [
+        "Bands above the allowed noise get larger scalefactors",
+        "Then the global gain rises until the bits fit",
+        "Stops when all are amplified or nothing improves"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Three budgets",
+      "items": [
+        "CBR: the frame size, with the reservoir",
+        "ABR: a target from the average bitrate",
+        "Old VBR: a bit search around outer_loop"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "The default VBR",
+      "items": [
+        "No outer loop: scalefactors computed directly",
+        "Then the smallest frame that holds them",
+        "Vector kernels speed up both paths"
+      ]
+    }
+  ]
+}

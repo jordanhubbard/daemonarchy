@@ -1,3 +1,5 @@
+(This file exists for historical purposes and is not maintained).
+
 a52dec-0.8.0 Sat Nov  5 03:44:00 CDT 2022
 -Update 'README' to indicate new maintenance situation.
 -Remove '-Werror' from across the project.

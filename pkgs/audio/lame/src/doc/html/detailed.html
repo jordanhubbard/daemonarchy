@@ -100,7 +100,7 @@
         </tr>
         <tr>
             <td>--swap-channel</td>
-            <td>Swap Left and Right channels</td>
+            <td>Swap Left and Right channels. The input must have two channels.</td>
         </tr>
         <tr>
             <td><a href="#nogap">--nogap</a> file1 file2 ...</td>
@@ -140,6 +140,12 @@
         <tr>
             <td><a href="#x">-x</a></td>
             <td> Force byte-swapping of input stream</td>
+        </tr>
+        <tr>
+            <td><a href="#ignorelength">--ignorelength</a></td>
+            <td> Ignore the length given in the WAVE header and read to the
+                end of the input
+            </td>
         </tr>
         <tr>
             <td><a href="#little-endian">--little-endian</a> / <a href="#big-endian">--big-endian</a></td>
@@ -243,6 +249,10 @@
             <td>Flush output stream as soon as possible</td>
         </tr>
         <tr>
+            <td><a href="#preserve-modtime">--preserve-modtime</a></td>
+            <td>Give the output file the date and time of the input file</td>
+        </tr>
+        <tr>
             <td><a href="#decode">--decode</a></td>
             <td>Input=mp3 file, output=wav</td>
         </tr>
@@ -253,12 +263,16 @@
             </td>
         </tr>
         <tr>
-            <td><a href="#t_deco">-t</a></td>
+            <td><a href="#t">-t</a></td>
             <td>Disable writing wav header when using --decode</td>
         </tr>
         <tr>
+            <td><a href="#vector">--vector</a> name</td>
+            <td>Which set of vector routines the encode runs</td>
+        </tr>
+        <tr>
             <td><a href="#noasm">--noasm</a> type</td>
-            <td>Disable assembly optimizations for mmx/3dnow/sse</td>
+            <td>Deprecated, use --vector</td>
         </tr>
         <tr>
             <th colspan="2">Noise shaping &amp; psycho acoustic algorithms</th>
@@ -375,11 +389,15 @@
             <td>Add following options in unicode text encoding</td>
         </tr>
         <tr>
+            <td><a href="#id3v2-utf8">--id3v2-utf8</a></td>
+            <td>Add following options in UTF-8 text encoding</td>
+        </tr>
+        <tr>
             <td><a href="#space-id3v1">--space-id3v1</a></td>
             <td>Pad version 1 tag with spaces instead of nulls</td>
         </tr>
         <tr>
-            <td><a href="#pad-id3v2-size">--pad-id3v2-size</a> n</td>
+            <td><a href="#pad-id3v2">--pad-id3v2-size</a> n</td>
             <td>Adds ID3v2 tag with n padding bytes</td>
         </tr>
         <tr>
@@ -424,18 +442,45 @@
             <td>Comply as much as possible to ISO MPEG spec</td>
         </tr>
         <tr>
+            <th colspan="2"><a name="replaygain">ReplayGain</a></th>
+        </tr>
+        <tr>
+            <td colspan="2">ReplayGain proposes a per-track gain that plays every track
+                at one perceived loudness. LAME measures it while encoding, as the
+                ReplayGain specification describes: the signal passes an equal-loudness
+                filter, its RMS level is taken over 50 ms blocks, and the level 95 % of
+                the blocks fall below is compared with the reference volume of 89dB.
+                Note: the reference volume has been changed from 83dB on transition
+                from version 3.95 to 3.95.1. Only the track gain ("Radio" gain in the
+                specification's terms) is computed.<br/>
+                The value does not change the encoded audio: it is written into LAME's
+                own tag in the first frame, and with --replaygain-id3v2 also into the
+                ID3v2 tag, where players read it.<br/>
+                By default the measurement is taken on the input samples, after the
+                volume scaling and resampling asked for on the command line, which is
+                --replaygain-fast; --replaygain-accurate measures the decoded data
+                instead and also finds the peak sample, --noreplaygain turns the
+                measurement off, and --clipdetect reports whether the encoded audio
+                would clip.<br/>
+                The specification is at
+                <a href="https://wiki.hydrogenaud.io/index.php?title=ReplayGain_1.0_specification">https://wiki.hydrogenaud.io/index.php?title=ReplayGain_1.0_specification</a>
+            </td>
+        </tr>
+        <tr>
             <td><a href="#replaygain-fast">--replaygain-fast</a></td>
-            <td>Compute RG fast but slightly inaccurately (default)</td>
+            <td>Measure ReplayGain on the input samples (default)</td>
         </tr>
         <tr>
             <td><a href="#replaygain-accurate">--replaygain-accurate</a><a href="#note1"><sup>1</sup></a></td>
-            <td>Compute RG
-                more accurately and find the peak sample
-            </td>
+            <td>Measure ReplayGain on the decoded data, and find the peak sample</td>
         </tr>
         <tr>
             <td><a href="#noreplaygain">--noreplaygain</a></td>
             <td>Disable ReplayGain analysis</td>
+        </tr>
+        <tr>
+            <td><a href="#replaygain-id3v2">--replaygain-id3v2</a></td>
+            <td>Write ReplayGain to the ID3v2 tag as well as to LAME's own</td>
         </tr>
         <tr>
             <td><a href="#clipdetect">--clipdetect</a><a href="#note1"><sup>1</sup></a></td>
@@ -570,7 +615,7 @@
         </tr>
         <tr>
             <td>--substep</td>
-            <td>use pseudo substep noise shaping method types 0-2</td>
+            <td>pseudo substep noise shaping. n is 0 to 7, the sum of 1 (apply it), 2 (half steps from the start) and 4 (short blocks too)</td>
         </tr>
         <tr>
             <td>-X n[,m]</td>
@@ -613,7 +658,7 @@
         </tr>
         <tr>
             <td>--pad-id3v2</td>
-            <td>Alias of <a href="#pad-id3v2-size">--pad-id3v2-size 128</a></td>
+            <td>Alias of <a href="#pad-id3v2">--pad-id3v2-size 128</a></td>
         </tr>
         <tr>
             <td>-d</td>
@@ -755,11 +800,11 @@
         <a name="cbr"><span class="hilight">--cbr</span></a> Enforce constant bitrate encoding
     </p>
     <p>This switch disables the VBR encoding. Examples:</p>
-    <pre>lame -V 0 --cbr input.wav</pre>
+    <pre>lame -V 0 --cbr sample.wav sample.mp3</pre>
     Will encode at -b 128 (ignore completely -V and encode at default bitrate)
-    <pre>lame --preset 160 --cbr</pre>
+    <pre>lame --preset 160 --cbr sample.wav sample.mp3</pre>
     Will encode at -b 160 (ignore ABR and use the specified bitrate)
-    <pre>lame --abr 200 --cbr</pre>
+    <pre>lame --abr 200 --cbr sample.wav sample.mp3</pre>
     Will encode at -b 192 (ignore ABR and use the nearest bitrate to the one specified)
     <p class="settingtitle">
         <a name="clipdetect"><span class="hilight">--clipdetect</span></a> Clipping detection
@@ -786,15 +831,16 @@
         <a name="decode"><span class="hilight">--decode</span></a> MP3 decode capability
     </p>
     <p>
-        This uses LAME's HIP<a href="#note2"><sup>2</sup></a> decoder to decode an MP3 (layers 1, 2 and 3) file to a wav file.
+        This decodes an MP3 file (layers 1, 2 and 3) to a wav file.
+        LAME decodes with libmpg123.
     </p>
     <p>
         If -t is used (disable wav header), LAME will output
         raw pcm in native endian format (use -x to swap bytes).
     </p>
     <p>
-        This option is not usable if the MP3 decoder was <b>explicitly</b> disabled
-        in the build of LAME.
+        A LAME built without libmpg123 cannot decode an MPEG input,
+        and stops with an error.
     </p>
     <p class="settingtitle">
         <a name="decode-mp3delay"><span class="hilight">--decode-mp3delay x</span></a> Indicate a different encoder delay
@@ -847,6 +893,19 @@
         This setting forces a flush of the data written as soon as the operation has
         finished. This is mostly useful in case of streams. With files, it may degrade
         performance, since the OS has to write to disk in smaller chunks. 
+    </p>
+    <p class="settingtitle">
+        <a name="preserve-modtime"><span class="hilight">--preserve-modtime</span></a> Give the output file the date and time of the input file
+    </p>
+    <p>
+        The output file is given the date and time the input file carries, rather
+        than the time the run finished, so that a re-encoded collection keeps
+        sorting by date the way the originals did. Both the modification time and
+        the access time are copied, when encoding and when decoding alike.
+    </p>
+    <p>
+        The option has no effect when the input or the output is a pipe, there
+        being no file to read the times from or to give them to.
     </p>
     <p class="settingtitle">
         <a name="freeformat"><span class="hilight">--freeformat</span></a> Encode to freeformat stream
@@ -1104,6 +1163,47 @@
         does not start.
     </p>
     <p class="settingtitle">
+        <a name="id3v2-latin1"><span class="hilight">--id3v2-latin1</span></a> Write following tag options in ISO-8859-1
+    </p>
+    <p>
+        Put it before the tag settings it applies to.<br/>
+        Text given for the tag options that follow is written to the ID3v2 tag
+        in ISO-8859-1, which every version of the tag standard allows and which
+        no reader will refuse. Characters the encoding cannot represent are
+        dropped, with a message.
+        See also: --id3v2-utf16, --id3v2-utf8
+    </p>
+    <p class="settingtitle">
+        <a name="id3v2-utf16"><span class="hilight">--id3v2-utf16</span></a> Write following tag options in Unicode
+    </p>
+    <p>
+        Put it before the tag settings it applies to.<br/>
+        Text given for the tag options that follow is written to the ID3v2 tag
+        as UTF-16 with a byte order mark, which the version 2.3 tag standard
+        allows and which most readers understand. This is what LAME does by
+        default where it can convert the text at all.
+        See also: --id3v2-latin1, --id3v2-utf8
+    </p>
+    <p class="settingtitle">
+        <a name="id3v2-utf8"><span class="hilight">--id3v2-utf8</span></a> Write following tag options in UTF-8
+    </p>
+    <p>
+        Put it before the tag settings it applies to.<br/>
+        Text given for the tag options that follow is written to the ID3v2 tag
+        in UTF-8, which the version 2.4 tag standard allows. Readers that
+        understand only earlier versions of the standard will not read it.
+        See also: --id3v2-latin1, --id3v2-utf16
+    </p>
+    <p class="settingtitle">
+        <a name="ignorelength"><span class="hilight">--ignorelength</span></a> Ignore the length in the WAVE header
+    </p>
+    <p>
+        A WAVE header states how much audio follows it. A file still being
+        written, or one arriving over a pipe, may carry a length that is wrong
+        or zero, and encoding then stops early. With this setting the header's
+        figure is disregarded and the input is read until it ends.
+    </p>
+    <p class="settingtitle">
         <a name="license"><span class="hilight">--license</span></a> Print the license page
     </p>
     <p>
@@ -1223,14 +1323,62 @@
         to use this switch.
     </p>
     <p class="settingtitle">
-        <a name="noasm"><span class="hilight">--noasm value</span></a> Disables the specified assembler 
-        instructions
+        <a name="vector"><span class="hilight">--vector name</span></a> Which set of vector
+        routines the encode runs
     </p>
     <p>
-        When the encoder is compiled with assembler optimizations, this setting allows
-        to disable them at runtime (They are only enabled if the CPU supports them).
-        The purpose of this setting is to detect problems in those optimizations, and/or
-        check the speed difference.
+        The vectorized versions of a few hot routines are built into every x86
+        binary and used whenever the processor running it supports them, in
+        tiers: an SSE2 tier used on any processor of the last two decades, an
+        AVX2 tier used on top of it where available, and an AVX-512 tier above
+        that. This setting says which of
+        them an encode uses. <span class="hilight">auto</span>, the default, takes
+        the widest set the processor offers; <span class="hilight">none</span> runs
+        the plain C code; and naming a set - <span class="hilight">sse2</span>,
+        <span class="hilight">avx2</span>, <span class="hilight">avx512</span> -
+        pins the encode to it even on a
+        processor that has a wider one. That is how a set and the plain C path are
+        compared against each other, for a speed measurement or to rule the vector
+        code out when tracking down a problem.
+    </p>
+    <p>
+        The tiers do not all cover the same routines.
+        <span class="hilight">avx512</span> carries the constant-bitrate routines
+        only: the one variable-bitrate routine that could have used it was written
+        and measured, and it was slower there than the narrower code, so it is not
+        built. A variable-bitrate encode asking for
+        <span class="hilight">avx512</span> therefore runs the widest set that does
+        cover its routines, which is what
+        <span class="hilight">--verbose</span> will report.
+    </p>
+    <p>
+        <span class="hilight">--vector none</span> also leaves the processor
+        unasked about its capabilities, nothing depending on the answer any more.
+        On a machine where that query is itself what fails - a few old processors
+        get it wrong badly enough to take the program down with them - this is
+        what lets the encoder start at all.
+    </p>
+    <p>
+        Which names a binary accepts depends on how it was built and on the
+        processor it runs on. <span class="hilight">lame --longhelp</span> lists them,
+        and <span class="hilight">lame --verbose</span> reports the set an encode
+        ended up using. A name the binary cannot honour is an error, not a
+        fallback, so a measurement never quietly reports on a different set than
+        the one asked for. The paths can differ in the last bits of the output;
+        measured audio quality does not change.
+    </p>
+    <p class="settingtitle">
+        <a name="noasm"><span class="hilight">--noasm type</span></a> Deprecated, use
+        <span class="hilight">--vector</span>
+    </p>
+    <p>
+        Still accepted, with a message naming the replacement.
+        <span class="hilight">sse</span> means <span class="hilight">--vector
+        none</span> and <span class="hilight">avx2</span> means
+        <span class="hilight">--vector sse2</span>, while
+        <span class="hilight">mmx</span> and <span class="hilight">3dnow</span>
+        select nothing, there being no code of either kind to disable. Where both
+        options are given, <span class="hilight">--vector</span> wins.
     </p>
     <p class="settingtitle">
         <a name="nogap"><span class="hilight">--nogap file1 file2 [...]</span></a> Encodes multiple continuous
@@ -1278,9 +1426,10 @@
     </p>
     <p>
         By default ReplayGain analysis is enabled. This switch disables it.
+        See <a href="#replaygain">ReplayGain</a> above.
     </p>
     <p>
-        See also: --replaygain-accurate, --replaygain-fast
+        See also: --replaygain-fast, --replaygain-accurate
     </p>
     <p class="settingtitle">
         <a name="o"><span class="hilight">-o</span></a> non-original   
@@ -1472,6 +1621,13 @@
         </tr>
     </table>
     <p>
+        For CBR and ABR, amplified noise shaping is disabled at the moment: it
+        degraded the result instead of improving it. As it was the only
+        difference between -q 3 and -q 4, and between -q 1 and -q 2, each of
+        those pairs selects the same encoding for these two modes. --vbr-old is
+        not affected.
+    </p>
+    <p>
         For the default VBR mode since LAME 3.98, the following table applies
     </p>
     <table cellpadding="4">
@@ -1507,84 +1663,68 @@
         Not supported if LAME is compiled to use LIBSNDFILE.
     </p>
     <p class="settingtitle">
-        <a name="replaygain-accurate"><span class="hilight">--replaygain-accurate</span></a> Slightly more accurate
-        ReplayGain analysis and finding the peak sample
+        <a name="replaygain-accurate"><span class="hilight">--replaygain-accurate</span></a> ReplayGain on the
+        decoded data, and the peak sample
     </p>
     <p>
-        Compute "Radio" ReplayGain on the decoded data stream. Find the peak sample
-        by decoding on the fly the encoded data stream and store it in the file.
+        Measure ReplayGain on the decoded data instead, decoding the encoded
+        stream on the fly, and find the peak sample, which is stored beside the
+        gain. See <a href="#replaygain">ReplayGain</a> above.
     </p>
     <p>
-        ReplayGain analysis does _not_ affect the content of a compressed data
-        stream itself, it is a value stored in the header of a sound file. 
-        Information on the purpose of ReplayGain and the algorithms used is 
-        available from http://www.replaygain.org/
+        The knowledge of the peak sample can be useful to decoders (players) to
+        prevent a negative effect called 'clipping' that introduces distortion
+        into the sound. Decoding on the fly significantly slows down the encoding
+        process, for a gain value that is usually within 0.5dB of the default one.
     </p>
     <p>
-        By default, LAME performs ReplayGain analysis on the input data (after
-        the user-specified volume scaling). This behaviour might give slightly 
-        inaccurate results because the data on the output of a lossy 
-        compression/decompression sequence differs from the initial input data. 
-        When --replaygain-accurate is specified the mp3 stream gets decoded on
-        the fly and the analysis is performed on the decoded data stream. 
-        Although theoretically this method gives more accurate results, it has
-        several disadvantages:
-    </p>
-    <ul>
-        <li>tests have shown that the difference between the ReplayGain values 
-            computed on the input data and decoded data is usually no greater 
-            than 0.5dB, although the minimum volume difference the human ear 
-            can perceive is about 1.0dB
-        </li>
-        <li>decoding on the fly significantly slows down the encoding process</li>
-    </ul>
-    The apparent advantage is that:
-    <ul>
-        <li> with --replaygain-accurate the peak sample is determined and 
-            stored in the file. The knowledge of the peak sample can be useful
-            to decoders (players) to prevent a negative effect called 'clipping'
-            that introduces distortion into sound.
-        </li>
-    </ul>
-    <p>    
-        Only the "Radio" ReplayGain value is computed. It is stored in the LAME tag. 
-        The analysis is performed with the reference volume equal to 89dB. 
-        Note: the reference volume has been changed from 83dB on transition
-        from version 3.95 to 3.95.1.
-    </p>
-    <p>
-        This option is not usable if the MP3 decoder was _explicitly_ disabled 
-        in the build of LAME. (Note: if LAME is compiled without the MP3 decoder, 
-        ReplayGain analysis is performed on the input data after user-specified 
+        This option is not usable if the MP3 decoder was <b>explicitly</b> disabled
+        in the build of LAME. (Note: if LAME is compiled without the MP3 decoder,
+        ReplayGain analysis is performed on the input data after user-specified
         volume scaling).
     </p>
     <p>
         See also: --replaygain-fast, --noreplaygain, --clipdetect
     </p>
     <p class="settingtitle">
-        <a name="replaygain-fast"><span class="hilight">--replaygain-fast</span></a> Fast ReplayGain analysis
+        <a name="replaygain-fast"><span class="hilight">--replaygain-fast</span></a> ReplayGain on the input samples
     </p>
     <p>
-        Compute "Radio" ReplayGain of the input data stream after user-specified
-        volume scaling and/or resampling.
+        Measure ReplayGain on the input samples, after the volume scaling and
+        resampling asked for on the command line. This is the default; see
+        <a href="#replaygain">ReplayGain</a> above for what is measured and where
+        it is stored.
     </p>
     <p>
-        ReplayGain analysis does _not_ affect the content of a compressed data
-        stream itself, it is a value stored in the header of a sound file. 
-        Information on the purpose of ReplayGain and the algorithms used is 
-        available from http://www.replaygain.org/
-    </p>
-    <p>
-        Only the "Radio" ReplayGain value is computed. It is stored in the LAME tag. 
-        The analysis is performed with the reference volume equal to 89dB. 
-        Note: the reference volume has been changed from 83dB on transition
-        from version 3.95 to 3.95.1.
-    </p>
-    <p>
-        This switch is enabled by default.
+        Tests have shown that the difference between the ReplayGain values computed
+        on the input data and on the decoded data is usually not greater than 0.5dB,
+        although the minimum volume difference the human ear can perceive is about
+        1.0dB.
     </p>
     <p>
         See also: --replaygain-accurate, --noreplaygain
+    </p>
+    <p class="settingtitle">
+        <a name="replaygain-id3v2"><span class="hilight">--replaygain-id3v2</span></a> ReplayGain in the ID3v2 tag too
+    </p>
+    <p>
+        Write the ReplayGain figures to the ID3v2 tag as well as to LAME's own
+        tag, as the user-defined text frames REPLAYGAIN_TRACK_GAIN and
+        REPLAYGAIN_TRACK_PEAK.
+    </p>
+    <p>
+        The peak is written only where it was measured, which means together
+        with --replaygain-accurate or --clipdetect. The gain is written to two
+        decimals and is accurate to one, that being what LAME's own tag holds,
+        so a file also analysed by another tool can differ by up to 0.05 dB.
+    </p>
+    <p>
+        The frames are left out, with a message saying so, when the output is a
+        pipe, when the input is an MP3 whose tag is passed through unchanged,
+        and when ReplayGain analysis has been switched off.
+    </p>
+    <p>
+        See also: --replaygain-fast, --replaygain-accurate, --noreplaygain
     </p>
     <p class="settingtitle">
         <a name="resample"><span class="hilight">--resample  n</span></a> Output sampling frequency in kHz
@@ -1630,6 +1770,9 @@
         arg &gt; 1:  increase volume<br/>
         arg = 1:  no effect<br/>
         arg &lt; 1:  reduce volume<br/>
+    </p>
+    <p>
+        arg is at most 4096 in magnitude; a larger factor is refused.
     </p>
     <p>
         Use with care, since most MP3 decoders will truncate data
@@ -1687,6 +1830,84 @@
     <p>
         By default, LAME already adds a LAME tag when encoding.
         This setting overrides the -t setting, and implies --nogaptags.
+    </p>
+    <p class="settingtitle">
+        <a name="tt"><span class="hilight">--tt title</span></a> Song title
+    </p>
+    <p>
+        The title of the piece. At most 30 characters reach a version 1 tag; a
+        version 2 tag has no such limit.
+    </p>
+    <p class="settingtitle">
+        <a name="ta"><span class="hilight">--ta artist</span></a> Artist
+    </p>
+    <p>
+        Who performed it. Same length rule as --tt.
+    </p>
+    <p class="settingtitle">
+        <a name="tl"><span class="hilight">--tl album</span></a> Album
+    </p>
+    <p>
+        The release the piece belongs to. Same length rule as --tt.
+    </p>
+    <p class="settingtitle">
+        <a name="ty"><span class="hilight">--ty year</span></a> Year of issue
+    </p>
+    <p>
+        A year from 1 to 9999.
+    </p>
+    <p class="settingtitle">
+        <a name="tc"><span class="hilight">--tc comment</span></a> Comment
+    </p>
+    <p>
+        Free text. A version 1 tag holds 30 characters of it, and 28 if a track
+        number is also being written, since the track number is stored in what
+        would otherwise be the last two.
+    </p>
+    <p class="settingtitle">
+        <a name="tn"><span class="hilight">--tn track[/total]</span></a> Track number
+    </p>
+    <p>
+        The track's position on the original recording, and optionally how many
+        tracks there were, each from 1 to 255.
+    </p>
+    <p>
+        A track number on its own produces a version 1.1 tag. Giving a total as
+        well requires a version 2 tag, because a version 1 tag has nowhere to
+        put it.
+    </p>
+    <p class="settingtitle">
+        <a name="tg"><span class="hilight">--tg genre</span></a> Genre
+    </p>
+    <p>
+        Either a genre name or its number in the list --genre-list prints. A
+        version 1 tag can hold only a number from that list; a version 2 tag
+        takes any text.
+    </p>
+    <p class="settingtitle">
+        <a name="ti"><span class="hilight">--ti file</span></a> Album art
+    </p>
+    <p>
+        Attach a picture, from a JPEG, PNG or GIF file of at most 128&nbsp;KB.
+        It is written as a version 2.3 frame, so there is nothing of it in a
+        version 1 tag.
+    </p>
+    <p class="settingtitle">
+        <a name="tv"><span class="hilight">--tv id=value</span></a> Any other frame
+    </p>
+    <p>
+        Write an ID3v2 frame this program has no option of its own for, naming
+        it by its four-character identifier: <i>--tv TPE2=Various Artists</i>
+        sets the album artist.
+    </p>
+    <p>
+        The user-defined text and URL frames take a description as well as a
+        value, and are written with two separators:
+        <i>--tv "TXXX=description=content"</i>. Setting the same identifier and
+        description twice replaces the frame rather than adding a second one.
+    </p>
+    <p>
+        See also: --id3v2-latin1, --id3v2-utf8, --id3v2-utf16
     </p>
     <p class="settingtitle">
         <a name="unsigned"><span class="hilight">--unsigned</span></a> Input RAW uses unsigned values   
@@ -1768,6 +1989,8 @@
         swap bytes in the input file (and output file when using --decode).
         For sorting out little endian/big endian type problems.  If your
         encodings sound like static, try this first.
+        A LAME built with libsndfile swaps the bytes of raw input (-r) only;
+        for a file with a header, such as WAV or AIFF, it ignores -x.
     </p>
     <p class="settingtitle">
         <a name="Y"><span class="hilight">-Y</span></a> Ignore noise in sbf21, like CBR mode does
@@ -1787,9 +2010,6 @@
     <div id="notes">
         <ol>
             <li><a name="note1"></a>If compiled with decoding capabilities</li>
-            <li><a name="note2"></a>HIP stands for Hip Isn't a Player and is based off of
-                Michael Hipp's <a href="http://www.mpg123.de">mpglib 0.2a</a>
-            </li>
         </ol>
     </div>
 </div>

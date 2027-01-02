@@ -17,13 +17,14 @@
  * 02111-1307, USA.
  */
 
-/* XPK-SQSH depacker
+/*
+ * XPK-SQSH depacker
  * Algorithm from the portable decruncher by Bert Jahn (24.12.97)
  * Checksum added by Sipos Attila <h430827@stud.u-szeged.hu>
  * Rewritten for libxmp by Claudio Matsuoka
  * Rewritten for libmikmod by O. Sezer
  *
- * Copyright (C) 2013 Claudio Matsuoka
+ * Copyright (C) 2013-2026 Claudio Matsuoka
  *
  * Permission is hereby granted, free of charge, to any person obtaining a
  * copy of this software and associated documentation files (the "Software"),
@@ -369,7 +370,7 @@ static int unsqsh(UBYTE *src, SLONG srclen, UBYTE *dest, SLONG destlen)
 
 	while (len) {
 		/* Sanity check */
-		if (c >= src + srclen) {
+		if (c + 8 > src + srclen) {
 			return -1;
 		}
 
@@ -444,7 +445,7 @@ static int unsqsh(UBYTE *src, SLONG srclen, UBYTE *dest, SLONG destlen)
 	return decrunched;
 }
 
-BOOL XPK_Unpack(MREADER *reader, void **out, long *outlen)
+BOOL XPK_Unpack(MREADER *reader, void **outbuf, long *outlen)
 {
 	UBYTE *src, *dest;
 	SLONG inlen, srclen, destlen;
@@ -479,7 +480,7 @@ BOOL XPK_Unpack(MREADER *reader, void **out, long *outlen)
 	if (unsqsh(src, srclen, dest, destlen) != destlen)
 		goto err;
 
-	*out = dest;
+	*outbuf = dest;
 	*outlen = destlen;
 
 	MikMod_free(src);

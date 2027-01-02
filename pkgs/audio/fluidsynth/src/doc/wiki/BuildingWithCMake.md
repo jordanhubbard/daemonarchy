@@ -138,10 +138,13 @@ If your distribution already has a packaged FluidSynth, you may simply install i
 [as described here](Download.md#distributions). You can also grab the build dependencies automatically by running a command such as 
 
 ```bash
+# Debian/Ubuntu
 sudo apt-get build-dep fluidsynth --no-install-recommends
+# openSUSE
+sudo zypper source-install --build-deps-only fluidsynth
 ```
 
-which should work under Debian/Ubuntu. To build from source please follow the [common tips](#common-tips-for-compiling-from-source).
+which should work under Debian/Ubuntu and openSUSE (with the source repository enabled). To build from source please follow the [common tips](#common-tips-for-compiling-from-source).
 
 ### Note
 After (un)installation (with `sudo make install` or `sudo make uninstall`) you might need update the dynamic linker cache by running `sudo ldconfig` or you'll end up with a new executable calling the old library! You are experiencing some `error while loading shared libraries: libfluidsynth.so`? Update the linker cache as well! No root permission? Set the `LD_LIBRARY_PATH` environment variable to include the path where you've installed libfluidsynth.so, like
@@ -240,7 +243,7 @@ For instance, this is the layout of the directory with the dependencies installe
     (...)
     
 
-When installing CMake, make sure to let the installer add CMake to the system `PATH` environment variable, and create a desktop shortcut icon.
+When installing CMake, consider to let the installer add CMake to the system `PATH` environment variable for your convenience, and create a desktop shortcut icon.
 
 Obtain **dsound.h** and copy it to **C:\\freesw\\include**. Either install the Microsoft [DirectX SDK](http://msdn.microsoft.com/en-us/directx/default.aspx) or alternatively try [Google Code Search](http://www.google.com/codesearch?q=dsound.h&hl=en&btnG=Search+Code) to locate a copy of the header file. Some users have mentioned that the header contained in Wine might work.
 
@@ -282,19 +285,49 @@ This approach requires to use Visual Studio 2015 Update 3 or later versions. In 
 
 You can get Visual Studio Express Community 2017, from [Microsoft](https://www.visualstudio.com/de/vs/visual-studio-express/). _Note: the Community 2017 edition supports many languages, but only C/C++ is needed. You don't need special options, just the defaults._
 
-Prepare your build environment with all prerequisites as described in [Building with MinGW](#building-with-mingw-on-windows). Alternatively you can install dependencies using the [vcpkg](https://docs.microsoft.com/en-us/cpp/vcpkg) tool:
+The MinGW instructions above do **not** apply to Visual Studio builds; you do not need MinGW, its dependency bundle or its directory layout.
+
+### CMake
+
+No specific version of CMake is required beyond the minimum stated in [Build Requirements](#requirements). You can use either:
+
+  * the CMake that ships with Visual Studio 2017 and later (installed with the "C++ CMake tools for Windows" component), or
+  * a standalone [CMake installation](https://cmake.org/download/).
+
+Adding CMake to the system `PATH` is optional and up to your convenience. If you don't add it, use the [Visual Studio developer prompt](#visual-studio-developer-prompt), the Visual Studio IDE, or the CMake GUI. Be aware that a standalone CMake in the system `PATH` takes precedence over the one bundled with Visual Studio, and may then be unable to find other tools bundled with Visual Studio, such as Git (e.g. when other projects download dependencies via `FetchContent`).
+
+### Visual Studio developer prompt
+
+Visual Studio installs the shortcuts "Developer Command Prompt for VS" and "Developer PowerShell for VS" (find them in the Start menu, or in Visual Studio via *Tools > Command Line*). These shells have the Visual Studio compiler, CMake, Ninja and Git on their `PATH` without modifying the system-wide `PATH`, so there is no need to install anything else just to run `cmake` from the command line.
+
+### Dependencies
+
+All dependencies are optional. For example, you can install them using the [vcpkg](https://docs.microsoft.com/en-us/cpp/vcpkg) tool:
 ```Batchfile
 vcpkg install libsndfile
 ```
 
-Run CMake, opening the desktop icon shortcut. 
+### Building
 
-  * Select the appropriate version of Visual Studio you are going to use.
+Using the command line from a [Visual Studio developer prompt](#visual-studio-developer-prompt):
+```Batchfile
+cd fluidsynth-x.y.z
+mkdir build
+cd build
+cmake ..
+REM When using vcpkg, pass its toolchain file instead:
+REM cmake -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALL_PATH%/scripts/buildsystems/vcpkg.cmake ..
+cmake --build . --config Release
+```
+
+Alternatively, use the CMake GUI or Visual Studio's built-in CMake support:
+
   * Select the directory containing FluidSynth sources, and another directory for building.
+  * Select the appropriate version of Visual Studio you are going to use.
   * Click "Configure"
   * Press "Generate"
 
-Go to the build directory, and double-click the file `FluidSynth.sln`, and build the solution. 
+Go to the build directory, and double-click the file `FluidSynth.sln` (or `FluidSynth.slnx`), and build the solution. 
 
 !!! Note
  

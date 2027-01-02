@@ -92,6 +92,19 @@ char   *strchr(), *strrchr();
 #endif
 
 
+#ifndef HAVE_STRNLEN
+size_t
+lame_strnlen(char const* s, size_t n)
+{
+    size_t  i;
+
+    for (i = 0; i < n && s[i] != '\0'; ++i) {
+    }
+    return i;
+}
+#endif
+
+
 static int c_main(int argc, char *argv[]);
 extern int lame_main(lame_t gf, int argc, char *argv[]);
 
@@ -106,38 +119,12 @@ extern int lame_main(lame_t gf, int argc, char *argv[]);
 ************************************************************************/
 
 
-#if defined( _WIN32 ) && !defined(__MINGW32__)
-static void
-set_process_affinity()
-{
-#if 0
-    /* rh 061207
-       the following fix seems to be a workaround for a problem in the
-       parent process calling LAME. It would be better to fix the broken
-       application => code disabled.
-     */
-#if defined(_WIN32)
-    /* set affinity back to all CPUs.  Fix for EAC/lame on SMP systems from
-       "Todd Richmond" <todd.richmond@openwave.com> */
-    typedef BOOL(WINAPI * SPAMFunc) (HANDLE, DWORD_PTR);
-    SPAMFunc func;
-    SYSTEM_INFO si;
-
-    if ((func = (SPAMFunc) GetProcAddress(GetModuleHandleW(L"KERNEL32.DLL"),
-                                          "SetProcessAffinityMask")) != NULL) {
-        GetSystemInfo(&si);
-        func(GetCurrentProcess(), si.dwActiveProcessorMask);
-    }
-#endif
-#endif
-}
-#endif
-
 #if defined(WIN32)
 
 /**
- *  Long Filename support for the WIN32 platform
- *
+ *  Replaces the last part of @p filename, in place, with its long Windows
+ *  file name. If the file is not found, or the long name does not fit,
+ *  @p filename is not changed.
  */
 
 void
@@ -147,29 +134,30 @@ dosToLongFileName(char *filename)
     WIN32_FIND_DATAA lpFindFileData;
     HANDLE  h = FindFirstFileA(filename, &lpFindFileData);
     if (h != INVALID_HANDLE_VALUE) {
-        size_t  a;
-        char   *q, *p;
+        char   *q, *p, *name;
+        size_t  namelen, prefix;
+
         FindClose(h);
-        for (a = 0; a < MSIZE; a++) {
-            if ('\0' == lpFindFileData.cFileName[a])
-                break;
-        }
-        if (a >= MSIZE || a == 0)
-            return;
+        namelen = lame_strnlen(lpFindFileData.cFileName, sizeof(lpFindFileData.cFileName));
+        if (namelen == 0 || namelen >= sizeof(lpFindFileData.cFileName))
+            return;             /* empty, or not terminated within the field */
+
+        /* Locate the last path separator. Either form may be absent, so the
+           two candidates are compared only when both exist. */
         q = strrchr(filename, '\\');
         p = strrchr(filename, '/');
-        if (p - q > 0)
+        if (q == NULL || (p != NULL && p > q))
             q = p;
         if (q == NULL)
             q = strrchr(filename, ':');
-        if (q == NULL)
-            strncpy(filename, lpFindFileData.cFileName, a);
-        else {
-            a += q - filename + 1;
-            if (a >= MSIZE)
-                return;
-            strncpy(++q, lpFindFileData.cFileName, MSIZE - a);
-        }
+
+        /* The long name replaces the short one after the separator; anything
+           that no longer fits leaves the path untouched. */
+        name = (q == NULL) ? filename : q + 1;
+        prefix = (size_t) (name - filename);
+        if (prefix >= MSIZE || namelen >= MSIZE - prefix)
+            return;
+        snprintf(name, MSIZE - prefix, "%.*s", (int) namelen, lpFindFileData.cFileName);
     }
 }
 
@@ -267,32 +255,28 @@ setProcessPriority(int priority)
 ***********************************************************************/
 
 
-#if defined( _WIN32 ) && !defined(__MINGW32__)
-/* Idea for unicode support in LAME, work in progress
- * - map UTF-16 to UTF-8
- * - advantage, the rest can be kept unchanged (mostly)
- * - make sure, fprintf on console is in correct code page
- *   + normal text in source code is in ASCII anyway
- *   + ID3 tags and filenames coming from command line need attention
- * - call wfopen with UTF-16 names where needed
- *
- * why not wchar_t all the way?
- * well, that seems to be a big mess and not portable at all
- */
-#ifndef NDEBUG
+#if defined(_WIN32)
+#if !defined(__MINGW32__) && !defined(NDEBUG)
 #define _CRTDBG_MAP_ALLOC
 #include <stdlib.h>  
 #include <crtdbg.h>
 #endif
 #include <wchar.h>
+#if !defined(__MINGW32__)
 #include <mbstring.h>
+#endif
 
 static wchar_t *mbsToUnicode(const char *mbstr, int code_page)
 {
-  int n = MultiByteToWideChar(code_page, 0, mbstr, -1, NULL, 0);
-  wchar_t* wstr = malloc( n*sizeof(wstr[0]) );
+  int flags = code_page == CP_UTF8 ? MB_ERR_INVALID_CHARS : 0;
+  int n = MultiByteToWideChar(code_page, flags, mbstr, -1, NULL, 0);
+  wchar_t* wstr;
+  if (n == 0) {
+    return 0;
+  }
+  wstr = malloc( n*sizeof(wstr[0]) );
   if ( wstr !=0 ) {
-    n = MultiByteToWideChar(code_page, 0, mbstr, -1, wstr, n);
+    n = MultiByteToWideChar(code_page, flags, mbstr, -1, wstr, n);
     if ( n==0 ) {
       free( wstr );
       wstr = 0;
@@ -326,8 +310,6 @@ char* mbsToMbs(const char* str, int cp_from, int cp_to)
   return 0;
 }
 
-enum { cp_utf8, cp_console, cp_actual };
-
 wchar_t *utf8ToUnicode(const char *mbstr)
 {
   return mbsToUnicode(mbstr, CP_UTF8);
@@ -348,16 +330,6 @@ char* utf8ToConsole8Bit(const char* str)
   return mbsToMbs(str, CP_UTF8, GetConsoleOutputCP());
 }
 
-char* local8BitToUtf8(const char* str)
-{
-  return mbsToMbs(str, CP_ACP, CP_UTF8);
-}
-
-char* console8BitToUtf8(const char* str)
-{
-  return mbsToMbs(str, GetConsoleOutputCP(), CP_UTF8);
-}
- 
 char* utf8ToLatin1(char const* str)
 {
   return mbsToMbs(str, CP_UTF8, 28591); /* Latin-1 is code page 28591 */
@@ -378,6 +350,34 @@ unsigned short* utf8ToUtf16(char const* mbstr) /* additional Byte-Order-Marker *
   return wstr;
 }
 
+static int
+c_main_from_unicode_argv(int argc, wchar_t *argv[])
+{
+  char **utf8_argv;
+  int i, ret = 1;
+  utf8_argv = calloc((size_t) argc + 1, sizeof(char*));
+  if (utf8_argv == 0) {
+    fprintf(stderr, "Error: not enough memory for argument conversion\n");
+    return ret;
+  }
+  for (i = 0; i < argc; ++i) {
+    utf8_argv[i] = unicodeToUtf8(argv[i]);
+    if (utf8_argv[i] == 0) {
+      fprintf(stderr, "Error: cannot convert command line to UTF-8\n");
+      goto cleanup;
+    }
+  }
+  ret = c_main(argc, utf8_argv);
+
+cleanup:
+  for (i = 0; i < argc; ++i) {
+    free(utf8_argv[i]);
+  }
+  free(utf8_argv);
+  return ret;
+}
+
+#if !defined(__MINGW32__)
 static
 void setDebugMode()
 {
@@ -394,22 +394,14 @@ void setDebugMode()
     }
 #endif
 }
+#endif
 
 int wmain(int argc, wchar_t* argv[])
 {
-  char **utf8_argv;
-  int i, ret;
+#if !defined(__MINGW32__)
   setDebugMode();
-  utf8_argv = calloc(argc, sizeof(char*));
-  for (i = 0; i < argc; ++i) {
-    utf8_argv[i] = unicodeToUtf8(argv[i]);
-  }
-  ret = c_main(argc, utf8_argv);
-  for (i = 0; i < argc; ++i) {
-    free( utf8_argv[i] );
-  }
-  free( utf8_argv );
-  return ret;
+#endif
+  return c_main_from_unicode_argv(argc, argv);
 }
 
 FILE* lame_fopen(char const* file, char const* mode)
@@ -419,9 +411,6 @@ FILE* lame_fopen(char const* file, char const* mode)
     wchar_t* wmode = utf8ToUnicode(mode);
     if (wfile != 0 && wmode != 0) {
         fh = _wfopen(wfile, wmode);
-    }
-    else {
-        fh = fopen(file, mode);
     }
     free(wfile);
     free(wmode);
@@ -449,6 +438,14 @@ FILE* lame_fopen(char const* file, char const* mode)
     return fopen(file, mode);
 }
 
+int main(int argc, char *argv[])
+{
+    return c_main(argc, argv);
+}
+
+#endif
+
+#if !defined(_WIN32)
 char* lame_getenv(char const* var)
 {
     char* str = getenv(var);
@@ -457,12 +454,6 @@ char* lame_getenv(char const* var)
     }
     return 0;
 }
-
-int main(int argc, char *argv[])
-{
-    return c_main(argc, argv);
-}
-
 #endif
 
 
@@ -483,9 +474,6 @@ c_main(int argc, char *argv[])
 
     /* This prevents SIGFPE */
     _control87(MCW_EM, MCW_EM);
-#endif
-#if defined( _WIN32 ) && !defined(__MINGW32__)
-    set_process_affinity();
 #endif
 
     frontend_open_console();    

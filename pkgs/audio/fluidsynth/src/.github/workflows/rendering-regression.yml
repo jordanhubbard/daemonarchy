@@ -13,8 +13,6 @@ on:
       - 'master'
       - 'release/**'
     paths-ignore:
-      - '.azure/**'
-      - '.circleci/**'
       - '.github/workflows/freebsd.yml'
       - '.github/workflows/api_doc_build.yml'
       - '.github/workflows/linux.yml'
@@ -22,6 +20,7 @@ on:
       - '.github/workflows/os2.yml'
       - '.github/workflows/sonarcloud.yml'
       - '.github/workflows/windows.yml'
+      - 'test/run-android-tests.sh'
       - 'README.md'
 
 permissions:
@@ -29,7 +28,7 @@ permissions:
 
 env:
   BUILD_TYPE: RelWithDebInfo
-  REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'pull_request' && github.event.pull_request.base.sha || '33f6aef93cf00aebe272808d96d20ad699849638' }}
+  REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'pull_request' && github.event.pull_request.base.sha || '7ac8e2bfd932cdcd72bbbf977f88d4f173ba349d' }}
   SNR_MIN: '60'
   RMS_MAX: '0.0001'
   ABS_MAX: '0.01'

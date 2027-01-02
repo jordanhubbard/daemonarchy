@@ -658,7 +658,7 @@ struct AMS2SampleHeader
 		}
 		// Why, oh why, does this format need a c5speed and transpose/finetune at the same time...
 		uint32 newC4speed = ModSample::TransposeToFrequency(relativeTone, MOD2XMFineTune(panFinetune & 0x0F));
-		mptSmp.nC5Speed = (mptSmp.nC5Speed * newC4speed) / 8363;
+		mptSmp.nC5Speed = Util::muldivr_unsigned(mptSmp.nC5Speed, newC4speed, 8363);
 
 		mptSmp.nVolume = static_cast<uint16>((std::min(volume.get(), uint8(127)) * 256 + 64) / 127);
 		if(panFinetune & 0xF0)
@@ -830,6 +830,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 			|| (fileHeader.versionLow > 0 && !file.ReadArray(sampleAssignment))  // v2.01+: 120 Notes
 			|| (fileHeader.versionLow == 0 && !file.ReadRaw(mpt::as_span(sampleAssignment).subspan(12, 96)).size()))  // v2.0: 96 Notes
 		{
+			firstSample.push_back(0);
 			continue;
 		}
 
@@ -1001,7 +1002,8 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 	{
 		INSTRUMENTINDEX sourceInstr = (sampleSettings[smp] & instrIndexMask);
 		if(sourceInstr == 0
-			|| --sourceInstr >= firstSample.size())
+			|| --sourceInstr >= firstSample.size()
+			|| firstSample[sourceInstr] == 0)
 		{
 			continue;
 		}

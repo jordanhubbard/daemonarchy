@@ -1789,21 +1789,21 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 						it = headStreamSerials.begin() + (headStreamSerials.size() - 1);
 					}
 					uint32 newSerial = 0;
-					if(dataStreamSerials.size() >= static_cast<std::size_t>(it - headStreamSerials.begin()))
+					if(dataStreamSerials.size() > static_cast<std::size_t>(it - headStreamSerials.begin()))
 					{
 						// Found corresponding stream in data chunk.
 						newSerial = dataStreamSerials[it - headStreamSerials.begin()];
 					} else
 					{
 						// No corresponding stream in data chunk. Find a free serialno.
-						std::size_t extraIndex = (it - headStreamSerials.begin()) - dataStreamSerials.size();
+						std::size_t extraIndexCount = (it - headStreamSerials.begin()) - dataStreamSerials.size() + 1;
 						for(newSerial = 1; newSerial < 0xffffffffu; ++newSerial)
 						{
 							if(!mpt::contains(dataStreamSerials, newSerial))
 							{
-								extraIndex -= 1;
+								extraIndexCount -= 1;
 							}
-							if(extraIndex == 0)
+							if(extraIndexCount == 0)
 							{
 								break;
 							}
@@ -1882,9 +1882,13 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 							if(ret == 0)
 							{
 								eof = true;
+							} else if(ret == OV_HOLE)
+							{
+								// stream hole, just try to continue
 							} else if(ret < 0)
 							{
-								// stream error, just try to continue
+								// stream error, do not continue to avoid invalid state in libvorbis/libvorbisfile
+								eof = true;
 							} else
 							{
 								decodedSamples = ret;

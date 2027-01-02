@@ -1,3 +1,17 @@
+libmpdclient 2.28 (2026/12/11)
+* connection: prevent emitting of SIGPIPE
+* connection: fix connecting and receiving on Windows (2.27 regression)
+* song: fix floating point rounding error
+* song: copy the audio format in mpd_song_dup()
+* status: fix parsing the third digit of "elapsed"
+* fix formatting of unsigned arguments above INT_MAX
+* don't define _GNU_SOURCE on Windows (smaller MinGW binaries)
+* test: migrate from "check" to GoogleTest
+* support MPD protocol 0.24
+  - status: add mpd_status_get_last_loaded_playlist()
+* support MPD protocol 0.25
+  - tag "ReleaseType"
+
 libmpdclient 2.27 (2026/08/09)
 * refuse to send newline and carriage return characters
 * use strncmp() instead of memcmp() to avoid over-read
@@ -14,7 +28,7 @@ libmpdclient 2.26 (2026/06/30)
 * fix NULL pointer dereference in mpd_song_dup() (2.25 regression)
 
 libmpdclient 2.25 (2026/06/17)
-* fix typos in MPD_STICKER_SORT_UNKOWN and MPD_STICKER_SORT_UNKOWN
+* fix typos in MPD_STICKER_OP_UNKOWN and MPD_STICKER_SORT_UNKOWN
 * support MPD protocol 0.25
   - song properties "RealUri", "start_ms", "end_ms"
   - tag "DiscSubtitle"

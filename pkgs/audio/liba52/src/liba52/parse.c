@@ -137,12 +137,17 @@ int a52_frame (a52_state_t * state, uint8_t * buf, int * flags,
 			       0,                 LEVEL (LEVEL_6DB) };
     int chaninfo;
     int acmod;
+    int sync_flags;
+    int sample_rate;
+    int bit_rate;
+    int len;
 
     state->fscod = buf[4] >> 6;
     state->halfrate = halfrate[buf[5] >> 3];
     state->acmod = acmod = buf[6] >> 5;
 
-    a52_bitstream_set_ptr (state, buf + 6);
+    len = a52_syncinfo (buf, &sync_flags, &sample_rate, &bit_rate);
+    a52_bitstream_set_ptr (state, buf + 6, buf + len);
     bitstream_get (state, 3);	/* skip acmod we already parsed */
 
     if ((acmod == 2) && (bitstream_get (state, 2) == 2))	/* dsurmod */

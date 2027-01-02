@@ -119,7 +119,6 @@ set ( libfluidsynth_SOURCES
     gentables/fluid_pan.cpp
     gentables/fluid_interp_coeff.cpp
     gentables/fluid_interp_coeff_linear.cpp
-    gentables/fluid_interp_coeff_sinc7.cpp
     gentables/ConstExprArr.hpp
     utils/fluid_conv.c
     utils/fluid_conv.h
@@ -157,7 +156,7 @@ set ( libfluidsynth_SOURCES
     rvoice/fluid_rvoice_event.h
     rvoice/fluid_rvoice_event.c
     rvoice/fluid_rvoice_mixer.h
-    rvoice/fluid_rvoice_mixer.c
+    rvoice/fluid_rvoice_mixer.cpp
     rvoice/fluid_phase.h
     rvoice/fluid_rev.cpp
     rvoice/fluid_rev.h
@@ -385,7 +384,6 @@ if ( MACOSX_FRAMEWORK )
         MACOSX_FRAMEWORK_BUNDLE_VERSION "${VERSION}"
         MACOSX_FRAMEWORK_SHORT_VERSION_STRING "${VERSION}"
         MACOSX_FRAMEWORK_IDENTIFIER "org.fluidsynth.FluidSynth"
-        INSTALL_NAME_DIR ""
         VERSION ${LIB_VERSION_INFO}
         SOVERSION ${LIB_VERSION_CURRENT}
     )
@@ -442,7 +440,7 @@ target_link_libraries ( libfluidsynth-OBJ PUBLIC
 )
 
 if ( TARGET OpenMP::OpenMP_C AND HAVE_OPENMP )
-    target_link_libraries ( libfluidsynth-OBJ PUBLIC OpenMP::OpenMP_C )
+    target_link_libraries ( libfluidsynth-OBJ PUBLIC OpenMP::OpenMP_C OpenMP::OpenMP_CXX )
 endif()
 
 if ( TARGET SndFile::sndfile AND LIBSNDFILE_SUPPORT )

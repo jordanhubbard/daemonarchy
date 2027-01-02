@@ -1,3 +1,56 @@
+Summary of changes between libmikmod 3.3.17 and libmikmod 3.3.18:
+========================================================================
+
+libmikmod v3.3.18 was released on Dec. 21, 2026.
+
+- dsm loader: fix oob reads with crafted files.
+- mmcmp depacker: fix unpacked block handling.
+- mmcmp depacker: fix oob writes with crafted files.
+- pp20 depacker: fix invalid shift exponent.
+
+Thanks to:
+- Fouad Taher and 'tinkerwren' for bug reports
+- Alice Rowan for depacker patches
+
+
+Summary of changes between libmikmod 3.3.16 and libmikmod 3.3.17:
+========================================================================
+
+libmikmod v3.3.17 was released on Nov. 28, 2026.
+
+- mmcmp depacker: fixed heap buffer overflow writes with crafted files.
+- xpk depacker: fixed oob reads with crafted files.
+- 669, asylum, and mtm loaders: fixed oob reads with crafted files.
+- unimod v5 loader: fixed oob writes and an uninitialized pointer free
+  with crafted files.
+
+Thanks to:
+- 'tinkerwren' for bug reports and the patches
+- Jeehoon Kim for unimod bug reports
+
+
+Summary of changes between libmikmod 3.3.15 and libmikmod 3.3.16:
+========================================================================
+
+libmikmod v3.3.16 was released on Oct. 28, 2026.
+
+- Fix out-of-bounds reads in MTM loader (CVE-2026-111165.)
+- Fix out-of-bounds reads in IMF loader (CVE-2026-111166.)
+
+
+Summary of changes between libmikmod 3.3.14 and libmikmod 3.3.15:
+========================================================================
+
+libmikmod v3.3.15 was released on Oct. 10, 2026.
+
+- Fix out-of-bounds writes in unimod version 6 loader with crafted files.
+- Reject zero-channel samples to avoid division by zero.
+
+Thanks to:
+- Louis Clinckx for the unimod v6 bug report.
+- Suk Eunho for the 0-channel samples report.
+
+
 Summary of changes between libmikmod 3.3.13 and libmikmod 3.3.14:
 ========================================================================
 
@@ -7,8 +60,10 @@ libmikmod v3.3.14 was released on Sep. 11, 2026.
 - Add bounding checks for DSMI AMF channel remap table.
 - Add limit check to numchan in DSM loader.
 - Fix IT pattern loader allocation to match maximum allowed row count
+  (CVE-2026-105838.)
 - Fix ULT loader numchn, numpat, numtrk calculations corner cases.
 - Fix DSM and OKT loaders numtrk integer overflow with crafted files
+  (CVE-2026-105837, CVE-2026-105839.)
 - Added Windows WASAPI output driver.
 - Added Playstation Vita output driver.
 - Updated webaudio driver with stereo output support.

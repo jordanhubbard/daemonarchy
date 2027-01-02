@@ -17,17 +17,20 @@
 /* alot of debug output */
 #undef DEBUG
 
-/* allow to compute a more accurate replaygain value */
-#undef DECODE_ON_THE_FLY
-
-/* double is faster than float on Alpha */
-#undef FLOAT
-
 /* Define to 1 if you have 'alloca', as a function or macro. */
 #undef HAVE_ALLOCA
 
 /* Define to 1 if <alloca.h> works. */
 #undef HAVE_ALLOCA_H
+
+/* Define to 1 if you have the <asm/hwcap.h> header file. */
+#undef HAVE_ASM_HWCAP_H
+
+/* Define if AVX2 intrinsics work. */
+#undef HAVE_AVX2_INTRINSICS
+
+/* Define if AVX-512 intrinsics work. */
+#undef HAVE_AVX512_INTRINSICS
 
 /* Define to 1 if you have the <dlfcn.h> header file. */
 #undef HAVE_DLFCN_H
@@ -35,11 +38,26 @@
 /* we link against libefence */
 #undef HAVE_EFENCE
 
+/* Define to 1 if you have the 'elf_aux_info' function. */
+#undef HAVE_ELF_AUX_INFO
+
 /* Define to 1 if you have the <errno.h> header file. */
 #undef HAVE_ERRNO_H
 
 /* Define to 1 if you have the <fcntl.h> header file. */
 #undef HAVE_FCNTL_H
+
+/* Define to 1 if you have the 'feenableexcept' function. */
+#undef HAVE_FEENABLEEXCEPT
+
+/* Define to 1 if you have the <fenv.h> header file. */
+#undef HAVE_FENV_H
+
+/* Define to 1 if you have the <fpu_control.h> header file. */
+#undef HAVE_FPU_CONTROL_H
+
+/* Define to 1 if you have the 'getauxval' function. */
+#undef HAVE_GETAUXVAL
 
 /* Define to 1 if you have the 'gettimeofday' function. */
 #undef HAVE_GETTIMEOFDAY
@@ -57,41 +75,6 @@
 #undef HAVE_IEEE754_FLOAT64_T
 #ifndef HAVE_IEEE754_FLOAT64_T
 	typedef double ieee754_float64_t;
-#endif
-
-/* system has 80 bit floats */
-#undef HAVE_IEEE854_FLOAT80
-
-/* add ieee854_float80_t type */
-#undef HAVE_IEEE854_FLOAT80_T
-#ifndef HAVE_IEEE854_FLOAT80_T
-	typedef long double ieee854_float80_t;
-#endif
-
-/* add int16_t type */
-#undef HAVE_INT16_T
-#ifndef HAVE_INT16_T
-	typedef short int16_t;
-#endif
-
-/* add int32_t type */
-#undef HAVE_INT32_T
-#ifndef HAVE_INT32_T
-#undef A_INT32_T
-	typedef A_INT32_T int32_t;
-#endif
-
-/* add int64_t type */
-#undef HAVE_INT64_T
-#ifndef HAVE_INT64_T
-#undef A_INT64_T
-	typedef A_INT64_T int64_t;
-#endif
-
-/* add int8_t type */
-#undef HAVE_INT8_T
-#ifndef HAVE_INT8_T
-	typedef char int8_t;
 #endif
 
 /* Define to 1 if you have the <inttypes.h> header file. */
@@ -114,23 +97,29 @@
    than 'double'. */
 #undef HAVE_LONG_DOUBLE_WIDER
 
+/* Define to 1 if you have the <machine/elf.h> header file. */
+#undef HAVE_MACHINE_ELF_H
+
 /* Define to 1 if you have the <minix/config.h> header file. */
 #undef HAVE_MINIX_CONFIG_H
 
 /* set to 1 if you have libmpg123 */
 #undef HAVE_MPG123
 
-/* have nasm */
-#undef HAVE_NASM
-
 /* Define to 1 if you have the <ncurses/termcap.h> header file. */
 #undef HAVE_NCURSES_TERMCAP_H
+
+/* Define if ARM NEON intrinsics work. */
+#undef HAVE_NEON_INTRINSICS
 
 /* Define to 1 if you have the 'nl_langinfo' function. */
 #undef HAVE_NL_LANGINFO
 
-/* Define to 1 if you have the 'socket' function. */
+/* Define if socket, getaddrinfo and inet_ntop are usable */
 #undef HAVE_SOCKET
+
+/* Define if SSE2 intrinsics work. */
+#undef HAVE_SSE2_INTRINSICS
 
 /* Define to 1 if you have the <stdint.h> header file. */
 #undef HAVE_STDINT_H
@@ -147,8 +136,17 @@
 /* Define to 1 if you have the <string.h> header file. */
 #undef HAVE_STRING_H
 
+/* Define to 1 if you have the 'strnlen' function. */
+#undef HAVE_STRNLEN
+
 /* Define to 1 if you have the 'strtol' function. */
 #undef HAVE_STRTOL
+
+/* Define to 1 if you have the 'sysctlbyname' function. */
+#undef HAVE_SYSCTLBYNAME
+
+/* Define to 1 if you have the <sys/auxv.h> header file. */
+#undef HAVE_SYS_AUXV_H
 
 /* Define to 1 if you have the <sys/soundcard.h> header file. */
 #undef HAVE_SYS_SOUNDCARD_H
@@ -162,51 +160,34 @@
 /* Define to 1 if you have the <sys/types.h> header file. */
 #undef HAVE_SYS_TYPES_H
 
+/* Define to 1 if you have the <sys/utime.h> header file. */
+#undef HAVE_SYS_UTIME_H
+
 /* have termcap */
 #undef HAVE_TERMCAP
 
 /* Define to 1 if you have the <termcap.h> header file. */
 #undef HAVE_TERMCAP_H
 
-/* add uint16_t type */
-#undef HAVE_UINT16_T
-#ifndef HAVE_UINT16_T
-	typedef unsigned short uint16_t;
-#endif
-
-/* add uint32_t type */
-#undef HAVE_UINT32_T
-#ifndef HAVE_UINT32_T
-#undef A_UINT32_T
-	typedef A_UINT32_T uint32_t;
-#endif
-
-/* add uint64_t type */
-#undef HAVE_UINT64_T
-#ifndef HAVE_UINT64_T
-#undef A_UINT64_T
-	typedef A_UINT64_T uint64_t;
-#endif
-
-/* add uint8_t type */
-#undef HAVE_UINT8_T
-#ifndef HAVE_UINT8_T
-	typedef unsigned char uint8_t;
-#endif
-
 /* Define to 1 if you have the <unistd.h> header file. */
 #undef HAVE_UNISTD_H
+
+/* Define to 1 if you have the 'utime' function. */
+#undef HAVE_UTIME
+
+/* Define to 1 if you have the <utime.h> header file. */
+#undef HAVE_UTIME_H
+
+/* Define to 1 if the build generates libmp3lame/vcsrevision.h. */
+#undef HAVE_VCSREVISION_H
 
 /* Define to 1 if you have the <wchar.h> header file. */
 #undef HAVE_WCHAR_H
 
-/* Define if SSE intrinsics work. */
-#undef HAVE_XMMINTRIN_H
-
 /* Define as const if the declaration of iconv() needs const. */
 #undef ICONV_CONST
 
-/* check if system supports IPV6 */
+/* Define to offer IPv6 destinations as well as IPv4 ones */
 #undef IPV6
 
 /* requested by Frank, seems to be temporary needed for a smooth transition */
@@ -217,9 +198,6 @@
 
 /* Define to the sub-directory where libtool stores uninstalled libraries. */
 #undef LT_OBJDIR
-
-/* use MMX version of choose_table */
-#undef MMX_choose_table
 
 /* build without hooks for analyzer */
 #undef NOANALYSIS
@@ -244,39 +222,6 @@
 
 /* Define to the version of this package. */
 #undef PACKAGE_VERSION
-
-/* The size of 'double', as computed by sizeof. */
-#undef SIZEOF_DOUBLE
-
-/* The size of 'float', as computed by sizeof. */
-#undef SIZEOF_FLOAT
-
-/* The size of 'int', as computed by sizeof. */
-#undef SIZEOF_INT
-
-/* The size of 'long', as computed by sizeof. */
-#undef SIZEOF_LONG
-
-/* The size of 'long double', as computed by sizeof. */
-#undef SIZEOF_LONG_DOUBLE
-
-/* The size of 'long long', as computed by sizeof. */
-#undef SIZEOF_LONG_LONG
-
-/* The size of 'short', as computed by sizeof. */
-#undef SIZEOF_SHORT
-
-/* The size of 'unsigned int', as computed by sizeof. */
-#undef SIZEOF_UNSIGNED_INT
-
-/* The size of 'unsigned long', as computed by sizeof. */
-#undef SIZEOF_UNSIGNED_LONG
-
-/* The size of 'unsigned long long', as computed by sizeof. */
-#undef SIZEOF_UNSIGNED_LONG_LONG
-
-/* The size of 'unsigned short', as computed by sizeof. */
-#undef SIZEOF_UNSIGNED_SHORT
 
 /* If using the C implementation of alloca, define if you know the
    direction of stack growth for your system; otherwise it will be

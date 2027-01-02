@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/libgme-0.6.5-src.tar.gz",
- "sha256": "a133f19278222136ba0d8c27b64a07987ba05fec9d2e6d293ccd8cabdd97ddbb",
- "strip_prefix": "libgme-0.6.5",
- "version": "0.6.5",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libgme-0.6.6-src.tar.gz",
+ "sha256": "e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7",
+ "strip_prefix": "libgme-0.6.6",
+ "version": "0.6.6",
  "license": "LGPL21+",
  "origin": "audio/libgme",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "30f86da89a6ec09ace30f15713ae01b03e73986b7152d82f1e15838b2b2674e2",
+ "result_digest": "80ab20d6ef8c02813c2edbe615c76b48c0fa1f4d1b0385dd14cd97e7b25ac79b",
  "dropped_files": [
   ".gitignore"
  ]

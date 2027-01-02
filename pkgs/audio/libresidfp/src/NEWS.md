@@ -1,3 +1,24 @@
+1.3.1 2026-12-25
+* Fixed noise level zero
+* Reset noise generator
+
+
+
+1.3.0 2026-11-13
+* Allow choosing 330pF caps on the 6581 for brighter "Galway sounding" filter (#50)
+* Allow setting strong 6581 saw+pulse (#11) (#57)
+* Replace dithering with high-passed noise with adjustable level (#40)
+* Minor resampler optimizations
+
+
+
+1.2.3 2026-10-02
+* Fixed sanitizer warning (#47)
+* Adjusted 6581 combined waveforms (#54) (#55)
+* Other minor fixes and improvements
+
+
+
 1.2.2 2026-08-30
 * Correctly restore filter status
 

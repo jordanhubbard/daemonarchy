@@ -54,7 +54,8 @@
 
 extern "C" const fluid_real_t *const interp_coeff_linear;
 extern "C" const fluid_real_t *const interp_coeff;
-extern "C" const fluid_real_t *const sinc_table7;
+
+using dsp_t = unsigned short;
 
 template<bool IS_24BIT>
 static FLUID_INLINE fluid_real_t
@@ -74,48 +75,130 @@ fluid_rvoice_get_float_sample(const short int *FLUID_RESTRICT dsp_msb, const cha
     return (fluid_real_t)sample;
 }
 
-static FLUID_INLINE unsigned short
-compute_interpolation_steps(fluid_phase_t dsp_phase, fluid_phase_t dsp_phase_incr, unsigned int dsp_end_index, unsigned short dsp_i)
+template<bool ROUND_PHASE_INDEX>
+static FLUID_INLINE dsp_t
+compute_interpolation_steps(fluid_phase_t dsp_phase, fluid_phase_t dsp_phase_incr, unsigned int dsp_end_index, dsp_t dsp_i)
 {
     // How many steps until phase_index > limit?
     fluid_phase_t boundary;
     fluid_phase_set_int(boundary, dsp_end_index + 1);
-    fluid_phase_t steps = dsp_phase > boundary ? 0 : ((boundary - dsp_phase + dsp_phase_incr - 1) / dsp_phase_incr);
-    unsigned short iters = static_cast<unsigned short>(std::min<fluid_phase_t>(steps, (FLUID_BUFSIZE - dsp_i)));
+    if (ROUND_PHASE_INDEX)
+    {
+        // fluid_phase_index_round() already reaches dsp_end_index + 1 at dsp_end_index + 0.5
+        boundary -= 0x80000000;
+    }
+    // Phase can be slightly negative after a loop wrap and a previously rounded dsp_phase, so compare signed.
+    // Anything more negative is a runaway phase (index >= 2^31, caused by a huge phase_incr) that lies beyond every
+    // boundary; its unsigned difference to the boundary would otherwise look like a huge positive distance.
+    if (static_cast<int64_t>(dsp_phase) < -(static_cast<int64_t>(1) << 32))
+    {
+        return 0;
+    }
+    int64_t remaining = static_cast<int64_t>(boundary - dsp_phase);
+    // Compute ceil(remaining / dsp_phase_incr) without overflowing for huge dsp_phase_incr (i.e. without adding dsp_phase_incr back into the numerator)
+    fluid_phase_t steps = remaining <= 0 ? 0 : ((static_cast<fluid_phase_t>(remaining) - 1) / dsp_phase_incr + 1);
+    dsp_t iters = static_cast<dsp_t>(std::min<fluid_phase_t>(steps, (FLUID_BUFSIZE - dsp_i)));
     return iters;
 }
 
-/* Special case of interpolate_none for rendering silent voices, i.e. in delay phase or zero volume */
+// Wrap the phase back inside the loop range of the sample. MUST NOT be called for non-looping voices!
+template<bool ROUND_PHASE_INDEX>
+static FLUID_INLINE void
+fluid_wrap_phase(fluid_phase_t& dsp_phase, int loopstart, int loopend)
+{
+    fluid_phase_t dsp_phase_index;
+#if 0
+    // Subtract the full loop length until dsp_phase is in sample range again.
+    // In 99% of all cases, only a single iteration is required here.
+    // However, some MIDIs have successfully caused dsp_phase_incr to exceed the sample length by magnitudes,
+    // in which case N iterations would be required. This is not real-time safe.
+    // We therefore use the division / modulo wraparound below which is O(1).
+    do
+    {
+        fluid_phase_sub_int(dsp_phase, loopend - loopstart);
+        if (ROUND_PHASE_INDEX)
+        {
+            dsp_phase_index = fluid_phase_index_round(dsp_phase);
+        }
+        else
+        {
+            dsp_phase_index = fluid_phase_index(dsp_phase);
+        }
+    } while (dsp_phase_index > (loopend - 1 /* == end_index */));
+#else
+    unsigned int loop_len = loopend - loopstart;
+    FLUID_ASSERT(loopend >= loopstart + FLUID_MIN_LOOP_SIZE);
+    if (ROUND_PHASE_INDEX)
+    {
+        dsp_phase_index = fluid_phase_index_round(dsp_phase);
+    }
+    else
+    {
+        dsp_phase_index = fluid_phase_index(dsp_phase);
+    }
+    // index relative to loop start
+    unsigned int over = dsp_phase_index - loopstart;
+    unsigned int n_wraps = over / loop_len;
+
+    // subtract the index part, and keep the fractional part
+    fluid_phase_sub_int(dsp_phase, n_wraps * loop_len);
+#endif
+}
+
+/* Rounded renderers (none, silence) and sinc (which renders with a +0.5 phase offset)
+ * can leave dsp_phase up to half a sample *before* loopstart after a loop wrap.
+ * That is equivalent to the same offset before loopend, but truncating renderers
+ * would read sample loopstart-1 (or index 0xFFFFFFFF if loopstart == 0).
+ * Move the phase to the equivalent position at the loop end, so that every renderer
+ * can rely on phase >= loopstart once the voice has looped. */
+static FLUID_INLINE void
+fluid_normalize_loop_phase(const fluid_rvoice_dsp_t *voice, fluid_phase_t &dsp_phase, bool has_looped)
+{
+    if (has_looped)
+    {
+        fluid_phase_t loopstart_phase;
+        fluid_phase_set_int(loopstart_phase, voice->loopstart);
+
+        if (static_cast<int64_t>(dsp_phase) < static_cast<int64_t>(loopstart_phase))
+        {
+            fluid_phase_t loop_len;
+            fluid_phase_set_int(loop_len, voice->loopend - voice->loopstart);
+            fluid_phase_incr(dsp_phase, loop_len);
+        }
+    }
+}
+
+/* Special case of interpolate_none for silent voices, i.e. in delay phase or zero volume.
+ * No samples are rendered, only the phase is advanced by the number of samples that would have been processed. */
 template<bool LOOPING>
-static int fluid_rvoice_dsp_silence_local(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT dsp_buf)
+static int fluid_rvoice_dsp_silence_local(fluid_rvoice_t *rvoice)
 {
     fluid_rvoice_dsp_t *voice = &rvoice->dsp;
     fluid_phase_t dsp_phase = voice->phase;
     fluid_phase_t dsp_phase_incr;
-    unsigned short dsp_i = 0;
-    unsigned int dsp_phase_index;
+    dsp_t dsp_i = 0;
     unsigned int end_index;
+    // whether the phase has wrapped this cycle
+    bool has_looped = false;
 
     /* Convert playback "speed" floating point value to phase index/fract */
     fluid_phase_set_float(dsp_phase_incr, voice->phase_incr);
+    /* if phase_incr is not advancing, set it to the minimum fraction value (prevent stuckage) */
+    if (dsp_phase_incr == 0)
+    {
+        fluid_phase_incr(dsp_phase_incr, 1);
+    }
 
     end_index = LOOPING ? voice->loopend - 1 : voice->end;
 
-    while(1)
+    do
     {
-        dsp_phase_index = fluid_phase_index_round(dsp_phase); /* round to nearest point */
+        /* number of samples that can be processed before reaching the end index */
+        auto safe_count = compute_interpolation_steps<true>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
-        /* interpolate sequence of sample points */
-        auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
-
-        for(; safe_count--; dsp_i++)
-        {
-            fluid_real_t sample = 0;
-            dsp_buf[dsp_i] = sample;
-
-            /* increment phase and amplitude */
-            fluid_phase_incr(dsp_phase, dsp_phase_incr);
-        }
+        /* advance the phase by safe_count steps at once */
+        dsp_phase += static_cast<fluid_phase_t>(safe_count) * dsp_phase_incr;
+        dsp_i += safe_count;
 
         /* break out if not looping (buffer may not be full) */
         if(!LOOPING)
@@ -123,23 +206,17 @@ static int fluid_rvoice_dsp_silence_local(fluid_rvoice_t *rvoice, fluid_real_t *
             break;
         }
 
-        dsp_phase_index = fluid_phase_index_round(dsp_phase); /* round to nearest point */
-
         /* go back to loop start */
-        if(dsp_phase_index > end_index)
+        if(fluid_phase_index_round(dsp_phase) > end_index)
         {
-            fluid_phase_sub_int(dsp_phase, voice->loopend - voice->loopstart);
-            voice->has_looped = 1;
+            fluid_wrap_phase<true>(dsp_phase, voice->loopstart, voice->loopend);
+            has_looped = true;
         }
+    } while (dsp_i < FLUID_BUFSIZE); /* break out if filled buffer */
 
-        /* break out if filled buffer */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-    }
-
+    fluid_normalize_loop_phase(voice, dsp_phase, has_looped);
     voice->phase = dsp_phase;
+    voice->has_looped |= has_looped;
     // Note, there is no need to update the amplitude here. When the voice becomes audible again, the amp will be updated anyway in fluid_rvoice_calc_amp().
     // voice->amp = dsp_amp;
 
@@ -158,21 +235,28 @@ fluid_rvoice_dsp_interpolate_none_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
     fluid_phase_t dsp_phase_incr;
     const short int *FLUID_RESTRICT dsp_data = voice->sample->data;
     const char *FLUID_RESTRICT dsp_data24 = voice->sample->data24;
-    unsigned short dsp_i = 0;
+    dsp_t dsp_i = 0;
     unsigned int dsp_phase_index;
     unsigned int end_index;
+    // whether the phase has wrapped this cycle
+    bool has_looped = false;
 
     /* Convert playback "speed" floating point value to phase index/fract */
     fluid_phase_set_float(dsp_phase_incr, voice->phase_incr);
+    /* if phase_incr is not advancing, set it to the minimum fraction value (prevent stuckage) */
+    if (dsp_phase_incr == 0)
+    {
+        fluid_phase_incr(dsp_phase_incr, 1);
+    }
 
     end_index = LOOPING ? voice->loopend - 1 : voice->end;
 
-    while(1)
+    do
     {
         dsp_phase_index = fluid_phase_index_round(dsp_phase);	/* round to nearest point */
 
         /* interpolate sequence of sample points */
-        auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        auto safe_count = compute_interpolation_steps<true>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -194,18 +278,14 @@ fluid_rvoice_dsp_interpolate_none_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
         /* go back to loop start */
         if(dsp_phase_index > end_index)
         {
-            fluid_phase_sub_int(dsp_phase, voice->loopend - voice->loopstart);
-            voice->has_looped = 1;
+            fluid_wrap_phase<true>(dsp_phase, voice->loopstart, voice->loopend);
+            has_looped = true;
         }
+    } while (dsp_i < FLUID_BUFSIZE); /* break out if filled buffer */
 
-        /* break out if filled buffer */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-    }
-
+    fluid_normalize_loop_phase(voice, dsp_phase, has_looped);
     voice->phase = dsp_phase;
+    voice->has_looped |= has_looped;
 
     return (dsp_i);
 }
@@ -223,13 +303,20 @@ fluid_rvoice_dsp_interpolate_linear_local(fluid_rvoice_t *rvoice, fluid_real_t *
     fluid_phase_t dsp_phase_incr;
     const short int *FLUID_RESTRICT dsp_data = voice->sample->data;
     const char *FLUID_RESTRICT dsp_data24 = voice->sample->data24;
-    unsigned short dsp_i = 0;
+    dsp_t dsp_i = 0;
     unsigned int dsp_phase_index;
     unsigned int end_index;
+    // whether the phase has wrapped this cycle
+    bool has_looped = false;
     fluid_real_t point;
 
     /* Convert playback "speed" floating point value to phase index/fract */
     fluid_phase_set_float(dsp_phase_incr, voice->phase_incr);
+    /* if phase_incr is not advancing, set it to the minimum fraction value (prevent stuckage) */
+    if (dsp_phase_incr == 0)
+    {
+        fluid_phase_incr(dsp_phase_incr, 1);
+    }
 
     /* last index before 2nd interpolation point must be specially handled */
     end_index = (LOOPING ? voice->loopend - 1 : voice->end) - 1;
@@ -250,12 +337,12 @@ fluid_rvoice_dsp_interpolate_linear_local(fluid_rvoice_t *rvoice, fluid_real_t *
         return (coeffs[0] * s0 + coeffs[1] * s1);
     };
 
-    while(1)
+    do
     {
         dsp_phase_index = fluid_phase_index(dsp_phase);
 
         /* interpolate the sequence of sample points */
-        auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        auto safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -270,16 +357,10 @@ fluid_rvoice_dsp_interpolate_linear_local(fluid_rvoice_t *rvoice, fluid_real_t *
             dsp_phase_index = fluid_phase_index(dsp_phase);
         }
 
-        /* break out if buffer filled */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-
         end_index++;	/* we're now interpolating the last point */
 
         /* interpolate within last point */
-        safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -302,20 +383,14 @@ fluid_rvoice_dsp_interpolate_linear_local(fluid_rvoice_t *rvoice, fluid_real_t *
         /* go back to loop start (if past */
         if(dsp_phase_index > end_index)
         {
-            fluid_phase_sub_int(dsp_phase, voice->loopend - voice->loopstart);
-            voice->has_looped = 1;
+            fluid_wrap_phase<false>(dsp_phase, voice->loopstart, voice->loopend);
+            has_looped = true;
         }
-
-        /* break out if filled buffer */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-
         end_index--;	/* set end back to second to last sample point */
-    }
+    } while (dsp_i < FLUID_BUFSIZE); /* break out if filled buffer */
 
     voice->phase = dsp_phase;
+    voice->has_looped |= has_looped;
 
     return (dsp_i);
 }
@@ -333,18 +408,24 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
     fluid_phase_t dsp_phase_incr;
     const short int *FLUID_RESTRICT dsp_data = voice->sample->data;
     const char *FLUID_RESTRICT dsp_data24 = voice->sample->data24;
-    unsigned short dsp_i = 0;
+    dsp_t dsp_i = 0;
     unsigned int dsp_phase_index;
     unsigned int start_index, end_index;
     fluid_real_t start_point, end_point1, end_point2;
 
     /* Convert playback "speed" floating point value to phase index/fract */
     fluid_phase_set_float(dsp_phase_incr, voice->phase_incr);
+    /* if phase_incr is not advancing, set it to the minimum fraction value (prevent stuckage) */
+    if (dsp_phase_incr == 0)
+    {
+        fluid_phase_incr(dsp_phase_incr, 1);
+    }
 
     /* last index before 4th interpolation point must be specially handled */
     end_index = (LOOPING ? voice->loopend - 1 : voice->end) - 2;
 
-    if(voice->has_looped)	/* set start_index and start point if looped or not */
+    /* set start_index and start point if voice has already looped AND loop points are actually valid (LOOPING==true) */
+    if(LOOPING && voice->has_looped)
     {
         start_index = voice->loopstart;
         start_point = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, voice->loopend - 1);	/* last point in loop (wrap around) */
@@ -377,12 +458,12 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
                 + coeffs[3] * s3);
     };
 
-    while(1)
+    do
     {
         dsp_phase_index = fluid_phase_index(dsp_phase);
 
         /* interpolate first sample point (start or loop start) if needed */
-        auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, start_index, dsp_i);
+        auto safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, start_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -400,7 +481,7 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
         }
 
         /* interpolate the sequence of sample points */
-        safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -417,16 +498,10 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
             dsp_phase_index = fluid_phase_index(dsp_phase);
         }
 
-        /* break out if buffer filled */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-
         end_index++;	/* we're now interpolating the 2nd to last point */
 
         /* interpolate within 2nd to last point */
-        safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -446,7 +521,7 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
         end_index++;	/* we're now interpolating the last point */
 
         /* interpolate within the last point */
-        safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+        safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
         for(; safe_count--; dsp_i++)
         {
@@ -471,8 +546,7 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
         /* go back to loop start */
         if(dsp_phase_index > end_index)
         {
-            fluid_phase_sub_int(dsp_phase, voice->loopend - voice->loopstart);
-
+            fluid_wrap_phase<false>(dsp_phase, voice->loopstart, voice->loopend);
             if(!voice->has_looped)
             {
                 voice->has_looped = 1;
@@ -480,16 +554,11 @@ fluid_rvoice_dsp_interpolate_4th_order_local(fluid_rvoice_t *rvoice, fluid_real_
                 start_point = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, voice->loopend - 1);
             }
         }
-
-        /* break out if filled buffer */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-
         end_index -= 2;	/* set end back to third to last sample point */
-    }
+    } while (dsp_i < FLUID_BUFSIZE); /* break out if filled buffer */
 
+    // Intentionally do NOT call fluid_normalize_loop_phase() here, because this is a truncating wrap (i.e. fluid_phase_index() is used to compute dsp_phase_index), so fluid_wrap_phase() leaves the phase in [loopstart, loopend).
+    // Calling fluid_normalize_loop_phase() wouldn't hurt though, it just wouldn't do anything.
     voice->phase = dsp_phase;
 
     return (dsp_i);
@@ -517,9 +586,10 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
     const short int *FLUID_RESTRICT dsp_data = voice->sample->data;
     const char *FLUID_RESTRICT dsp_data24 = voice->sample->data24;
     const unsigned int loop_len = voice->loopend - voice->loopstart;
-    unsigned short dsp_i = 0;
-    unsigned int dsp_phase_index;
+    dsp_t dsp_i = 0;
     unsigned int start_index, end_index;
+    // whether the phase has wrapped this cycle
+    bool has_looped = false;
 
     constexpr int half = SINC_ORDER / 2;
     constexpr int right_guard = SINC_ORDER - half - 1;
@@ -529,6 +599,11 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
 
     /* Convert playback "speed" floating point value to phase index/fract */
     fluid_phase_set_float(dsp_phase_incr, voice->phase_incr);
+    /* if phase_incr is not advancing, set it to the minimum fraction value (prevent stuckage) */
+    if (dsp_phase_incr == 0)
+    {
+        fluid_phase_incr(dsp_phase_incr, 1);
+    }
 
     /* add 1/2 sample to dsp_phase since sinc interpolation is centered on
      * the (half+1)-th sample point */
@@ -537,7 +612,8 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
     /* last index before the right guard region must be specially handled */
     end_index = (LOOPING ? voice->loopend - 1 : voice->end) - right_guard;
 
-    if(voice->has_looped)   /* set start_index and start points if looped or not */
+    /* set start_index and start point if voice has already looped AND loop points are actually valid (LOOPING==true) */
+    if(LOOPING && voice->has_looped)
     {
         start_index = voice->loopstart;
         for(int j = 0; j < half; j++)
@@ -577,28 +653,28 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
 
     /* Compute windowed sinc interpolation coefficients and apply to sample array.
      * The center tap is at position half in the array (s[half] == sample at dsp_phase_index). */
-    auto interp_sinc = [&](std::array<fluid_real_t, SINC_ORDER> s)
+    auto interp_sinc = [&](std::array<fluid_real_t, SINC_ORDER> s, fluid_phase_t ph)
     {
-        const auto x = fluid_phase_fract(dsp_phase) * (fluid_real_t)(1.0 / FLUID_FRACT_MAX);
+        const auto x = fluid_phase_fract(ph) * (fluid_real_t)(1.0 / FLUID_FRACT_MAX);
         return fluid_interp_sinc_kernel<SINC_ORDER>(s, x);
     };
 
-    while(1)
+    do
     {
-        dsp_phase_index = fluid_phase_index(dsp_phase);
-
         /* Interpolate the left guard region.
          * For border step i (0-based), the leftmost (half-i) taps are drawn from
          * start_points; the remaining taps read live sample data at offsets (j-half)
          * relative to dsp_phase_index. start_index+i is the phase-index boundary. */
         for(int i = 0; i < half; i++)
         {
-            auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, start_index + i, dsp_i);
+            auto safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, start_index + i, dsp_i);
 
-            for(; safe_count--; dsp_i++)
+            for(dsp_t k = 0; k < safe_count; k++)
             {
                 std::array<fluid_real_t, SINC_ORDER> s;
 
+                auto dsp_phase_local = dsp_phase + dsp_phase_incr * k;
+                auto dsp_phase_index_local = fluid_phase_index(dsp_phase_local);
                 for(int j = 0; j < SINC_ORDER; j++)
                 {
                     if(j < half - i)
@@ -607,39 +683,37 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
                     }
                     else
                     {
-                        s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index + (j - half));
+                        s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index_local + (j - half));
                     }
                 }
 
-                dsp_buf[dsp_i] = interp_sinc(s);
-                fluid_phase_incr(dsp_phase, dsp_phase_incr);
-                dsp_phase_index = fluid_phase_index(dsp_phase);
+                dsp_buf[dsp_i + k] = interp_sinc(s, dsp_phase_local);
             }
+
+            dsp_i += safe_count;
+            dsp_phase += dsp_phase_incr * safe_count;
         }
 
         /* Interpolate the main body — all taps read from live sample data */
         {
-            auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index, dsp_i);
+            auto safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index, dsp_i);
 
-            for(; safe_count--; dsp_i++)
+            for(dsp_t k = 0; k < safe_count; k++)
             {
                 std::array<fluid_real_t, SINC_ORDER> s;
 
+                const auto dsp_phase_local = dsp_phase + dsp_phase_incr * k;
+                const auto dsp_phase_index_local = fluid_phase_index(dsp_phase_local);
                 for(int j = 0; j < SINC_ORDER; j++)
                 {
-                    s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index + (j - half));
+                    s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index_local + (j - half));
                 }
 
-                dsp_buf[dsp_i] = interp_sinc(s);
-                fluid_phase_incr(dsp_phase, dsp_phase_incr);
-                dsp_phase_index = fluid_phase_index(dsp_phase);
+                dsp_buf[dsp_i + k] = interp_sinc(s, dsp_phase_local);
             }
-        }
 
-        /* break out if buffer filled */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
+            dsp_i += safe_count;
+            dsp_phase += dsp_phase_incr * safe_count;
         }
 
         /* Interpolate the right guard region.
@@ -648,17 +722,19 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
          * relative to dsp_phase_index. end_index+1+e is the phase-index boundary. */
         for(int e = 0; e < right_guard; e++)
         {
-            auto safe_count = compute_interpolation_steps(dsp_phase, dsp_phase_incr, end_index + 1 + e, dsp_i);
+            auto safe_count = compute_interpolation_steps<false>(dsp_phase, dsp_phase_incr, end_index + 1 + e, dsp_i);
 
-            for(; safe_count--; dsp_i++)
+            for(dsp_t k = 0; k < safe_count; k++)
             {
                 std::array<fluid_real_t, SINC_ORDER> s;
 
+                auto dsp_phase_local = dsp_phase + dsp_phase_incr * k;
+                auto dsp_phase_index_local = fluid_phase_index(dsp_phase_local);
                 for(int j = 0; j < SINC_ORDER; j++)
                 {
                     if(j < SINC_ORDER - e - 1)
                     {
-                        s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index + (j - half));
+                        s[j] = fluid_rvoice_get_float_sample<IS_24BIT>(dsp_data, dsp_data24, dsp_phase_index_local + (j - half));
                     }
                     else
                     {
@@ -666,10 +742,11 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
                     }
                 }
 
-                dsp_buf[dsp_i] = interp_sinc(s);
-                fluid_phase_incr(dsp_phase, dsp_phase_incr);
-                dsp_phase_index = fluid_phase_index(dsp_phase);
+                dsp_buf[dsp_i + k] = interp_sinc(s, dsp_phase_local);
             }
+
+            dsp_i += safe_count;
+            dsp_phase += dsp_phase_incr * safe_count;
         }
 
         if(!LOOPING)
@@ -678,10 +755,10 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
         }
 
         /* go back to loop start */
-        if(dsp_phase_index > end_index + right_guard)
+        if(fluid_phase_index(dsp_phase) > end_index + right_guard)
         {
-            fluid_phase_sub_int(dsp_phase, loop_len);
-
+            fluid_wrap_phase<false>(dsp_phase, voice->loopstart, voice->loopend);
+            has_looped = true;
             if(!voice->has_looped)
             {
                 voice->has_looped = 1;
@@ -694,18 +771,13 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
                 }
             }
         }
-
-        /* break out if filled buffer */
-        if(dsp_i >= FLUID_BUFSIZE)
-        {
-            break;
-        }
-    }
+    } while (dsp_i < FLUID_BUFSIZE); /* break out if filled buffer */
 
     /* sub 1/2 sample from dsp_phase since sinc interpolation is centered on
      * the (half+1)-th sample point (correct back to real value) */
     fluid_phase_decr(dsp_phase, (fluid_phase_t)0x80000000);
 
+    fluid_normalize_loop_phase(voice, dsp_phase, has_looped);
     voice->phase = dsp_phase;
 
     return (dsp_i);
@@ -714,9 +786,9 @@ fluid_rvoice_dsp_interpolate_sinc_local(fluid_rvoice_t *rvoice, fluid_real_t *FL
 struct ProcessSilence
 {
     template<bool IS_24BIT, bool LOOPING>
-    int operator()(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT dsp_buf) const
+    int operator()(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT) const
     {
-        return fluid_rvoice_dsp_silence_local<LOOPING>(rvoice, dsp_buf);
+        return fluid_rvoice_dsp_silence_local<LOOPING>(rvoice);
     }
 };
 
@@ -797,7 +869,25 @@ fluid_rvoice_dsp_silence(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT ds
 extern "C" int
 fluid_rvoice_dsp_interpolate(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT dsp_buf, int looping)
 {
-    switch(rvoice->dsp.interp_method)
+    auto interp_mode = rvoice->dsp.interp_method;
+    if(fluid_phase_fract(rvoice->dsp.phase) == 0 && (rvoice->dsp.phase_incr - std::trunc(rvoice->dsp.phase_incr)) == 0)
+    {
+        interp_mode = FLUID_INTERP_NONE;
+#if 0
+        FLUID_LOG(FLUID_INFO, "Hit integer phase! %u + %f, %s", fluid_phase_index(rvoice->dsp.phase), rvoice->dsp.phase_incr, rvoice->dsp.sample->name);
+    }
+    else
+    {
+        FLUID_LOG(FLUID_INFO, "Non integer phase! %u.%u + %f, %s", fluid_phase_index(rvoice->dsp.phase), fluid_phase_fract(rvoice->dsp.phase), rvoice->dsp.phase_incr, rvoice->dsp.sample->name);
+#endif
+    }
+    return fluid_rvoice_dsp_interpolate_force_mode(rvoice, dsp_buf, looping, interp_mode);
+}
+
+extern "C" int
+fluid_rvoice_dsp_interpolate_force_mode(fluid_rvoice_t *rvoice, fluid_real_t *FLUID_RESTRICT dsp_buf, int looping, enum fluid_interp interp_mode)
+{
+    switch(interp_mode)
     {
     case FLUID_INTERP_NONE:
         return dsp_invoker<InterpolateNone>(rvoice, dsp_buf, looping);

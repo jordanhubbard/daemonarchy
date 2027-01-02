@@ -3,8 +3,6 @@ name: API Doc & Wiki Build
 on:
   push:
     paths-ignore:
-      - '.azure/**'
-      - '.circleci/**'
       - '.github/workflows/freebsd.yml'
       - '.github/workflows/rendering-regression.yml'
       - '.github/workflows/linux.yml'
@@ -12,6 +10,7 @@ on:
       - '.github/workflows/os2.yml'
       - '.github/workflows/sonarcloud.yml'
       - '.github/workflows/windows.yml'
+      - 'test/run-android-tests.sh'
       - 'README.md'
   workflow_dispatch:
 

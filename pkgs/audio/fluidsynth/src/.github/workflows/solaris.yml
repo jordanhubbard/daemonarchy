@@ -6,8 +6,6 @@ on:
     branches:
       - '**'
     paths-ignore:
-      - '.azure/**'
-      - '.circleci/**'
       - '.github/workflows/freebsd.yml'
       - '.github/workflows/api_doc_build.yml'
       - '.github/workflows/linux.yml'
@@ -16,6 +14,7 @@ on:
       - '.github/workflows/rendering-regression.yml'
       - '.github/workflows/sonarcloud.yml'
       - '.github/workflows/windows.yml'
+      - 'test/run-android-tests.sh'
       - 'README.md'
 
 env:
@@ -31,7 +30,7 @@ defaults:
 jobs:
     solaris:
         name: Solaris
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         steps:
         - name: Checkout
           uses: actions/checkout@v7

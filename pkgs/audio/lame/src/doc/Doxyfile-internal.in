@@ -1,0 +1,88 @@
+# Doxyfile 1.17.0
+#
+# Internal / development documentation for LAME.
+#
+# This configuration documents everything the public API docs leave out: the
+# static internal functions of libmp3lame and the frontend, plus the CMocka
+# unit-test suite. It is meant for people working ON LAME. If you use LAME as a
+# library, read the public API documentation (generated from Doxyfile) instead.
+#
+# The shared configuration lives in Doxyfile-common; this file @INCLUDEs it and
+# then overrides the options that differ for the internal documentation.
+
+@INCLUDE_PATH          = .
+@INCLUDE               = Doxyfile-common
+
+PROJECT_NAME           = "LAME (internal)"
+PROJECT_BRIEF          = "Internal / development documentation - static internals and unit tests"
+
+# Write to a separate tree so it never clashes with the public documentation.
+OUTPUT_DIRECTORY       = doxygen-internal
+
+# Use the internal front page as the main page in place of the public one.
+USE_MDFILE_AS_MAINPAGE = @LAME_SRCDIR@/doc/doxygen/internal.md
+
+# Everything the public docs cover, plus the Windows-only components (the Blade
+# encoder DLL, the DirectShow filter and the ACM codec), the unit tests, the
+# tests of the Windows client components, and an internal-only front page in
+# place of the public main page.
+#
+# This list replaces the common one rather than adding to it, so anything both
+# configurations need has to appear in both. api.dox is the case that bites:
+# without it here, the group commands in the sources still create the groups,
+# but unnamed and unattached - the pages render, carry every member, and are
+# titled after the group's identifier.
+INPUT                  = @LAME_SRCDIR@/include \
+                         @LAME_SRCDIR@/libmp3lame \
+                         @LAME_SRCDIR@/frontend \
+                         @LAME_SRCDIR@/Dll \
+                         @LAME_SRCDIR@/dshow \
+                         @LAME_SRCDIR@/ACM \
+                         @LAME_SRCDIR@/test/unit \
+                         @LAME_SRCDIR@/test/clients \
+                         @LAME_SRCDIR@/test/common \
+                         @LAME_SRCDIR@/doc/doxygen/api.dox \
+                         @LAME_SRCDIR@/doc/doxygen/internal.md \
+                         @LAME_SRCDIR@/doc/doxygen/maintainer.md \
+                         @LAME_SRCDIR@/doc/doxygen/unit_tests.dox \
+                         @LAME_SRCDIR@/doc/doxygen/vector-dispatch.dox \
+                         @LAME_SRCDIR@/doc/doxygen/mp3x-internals.dox \
+                         @LAME_SRCDIR@/doc/maintainer-build-matrix.md \
+                         @LAME_SRCDIR@/doc/maintainer-perf.md \
+                         @LAME_SRCDIR@/doc/maintainer-quality.md \
+                         @LAME_SRCDIR@/doc/maintainer-coverage.md \
+                         @LAME_SRCDIR@/doc/maintainer-abi.md \
+                         @LAME_SRCDIR@/doc/maintainer-analyze-msvc.md \
+                         @LAME_SRCDIR@/doc/maintainer-check-dist.md \
+                         @LAME_SRCDIR@/doc/maintainer-gen-api-docs.md \
+                         @LAME_SRCDIR@/doc/maintainer-gen-usage.md
+
+# The stock navigation offers no place for the maintainer harnesses, so they
+# end up scattered through "Related Pages" beside everything else. This layout
+# is Doxygen's own default plus one entry pointing at their parent page. Only
+# this configuration reads the maintainer documents, so only this one sets it.
+LAYOUT_FILE            = @LAME_SRCDIR@/doc/doxygen/DoxygenLayout-internal.xml
+
+# The architecture diagrams, each a page of its own that internal.md links.
+HTML_EXTRA_FILES      += @LAME_SRCDIR@/doc/doxygen/architecture/arch-overview.html \
+                         @LAME_SRCDIR@/doc/doxygen/architecture/arch-psymodel.html \
+                         @LAME_SRCDIR@/doc/doxygen/architecture/arch-quantize.html \
+                         @LAME_SRCDIR@/doc/doxygen/architecture/arch-api.html
+
+# Surface the internals: static functions, otherwise-undocumented entities and
+# @internal-marked notes, plus cross-referenced source and call relations.
+EXTRACT_STATIC         = YES
+EXTRACT_ALL            = YES
+INTERNAL_DOCS          = YES
+SOURCE_BROWSER         = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+# The unit-test documentation lives only in this configuration, so keep the
+# test list here.
+GENERATE_TESTLIST      = YES
+
+# Optional, kept at the public value for now - candidates to enable for the
+# internal docs later (call graphs need Graphviz/dot and slow the build):
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO

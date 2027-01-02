@@ -6,8 +6,6 @@ on:
       - 'master'
       - 'release/**'
     paths-ignore:
-      - '.azure/**'
-      - '.circleci/**'
       - '.github/workflows/freebsd.yml'
       - '.github/workflows/api_doc_build.yml'
       - '.github/workflows/linux.yml'
@@ -16,6 +14,7 @@ on:
       - '.github/workflows/ios.yml'
       - '.github/workflows/os2.yml'
       - '.github/workflows/rendering-regression.yml'
+      - 'test/run-android-tests.sh'
       - 'README.md'
   pull_request:
       types: [opened, synchronize, reopened]
@@ -29,6 +28,10 @@ env:
 name: SonarCloud Workflow
 jobs:
   sonarcloud:
+    if: >-
+      github.repository == 'FluidSynth/fluidsynth' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7

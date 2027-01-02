@@ -10,8 +10,11 @@ PROJECT(libdiscid C)
 # MINOR is increased when features are added to the API
 # PATCH is increase for all other releases
 SET(libdiscid_MAJOR 0)
-SET(libdiscid_MINOR 6)
-SET(libdiscid_PATCH 5)
+SET(libdiscid_MINOR 7)
+SET(libdiscid_PATCH 0)
+
+# Build options
+OPTION(ENABLE_USE_HTTPS "Enable creating HTTPS URLs" OFF)
 
 
 SET(libdiscid_VERSION ${libdiscid_MAJOR}.${libdiscid_MINOR}.${libdiscid_PATCH})
@@ -38,13 +41,16 @@ SET(INCLUDE_INSTALL_DIR ${CMAKE_INSTALL_FULL_INCLUDEDIR} CACHE PATH "Installatio
 SET(PACKAGE ${PROJECT_NAME})
 SET(VERSION ${PROJECT_VERSION})
 SET(PACKAGE_STRING "${PACKAGE} ${VERSION}")
-SET(includedir ${INCLUDE_INSTALL_DIR})
-SET(libdir ${LIB_INSTALL_DIR})
+SET(srcdir ${CMAKE_SOURCE_DIR})
+SET(prefix ${CMAKE_INSTALL_PREFIX})
+SET(exec_prefix \$\{prefix\})
+SET(includedir \$\{prefix\}/${CMAKE_INSTALL_INCLUDEDIR})
+SET(libdir \$\{exec_prefix\}/${CMAKE_INSTALL_LIBDIR})
 
-CONFIGURE_FILE(libdiscid.pc.in libdiscid.pc)
-CONFIGURE_FILE(versioninfo.rc.in versioninfo.rc)
-CONFIGURE_FILE(Doxyfile.in Doxyfile)
-CONFIGURE_FILE(include/discid/discid.h.in include/discid/discid.h)
+CONFIGURE_FILE(libdiscid.pc.in libdiscid.pc @ONLY)
+CONFIGURE_FILE(versioninfo.rc.in versioninfo.rc @ONLY NEWLINE_STYLE CRLF)
+CONFIGURE_FILE(Doxyfile.in Doxyfile @ONLY)
+CONFIGURE_FILE(include/discid/discid.h.in include/discid/discid.h @ONLY)
 
 # normalizing operating systems
 IF(CMAKE_SYSTEM_NAME MATCHES "Linux")
@@ -107,6 +113,9 @@ SET_TARGET_PROPERTIES(libdiscid PROPERTIES
 )
 INCLUDE_DIRECTORIES(${CMAKE_CURRENT_SOURCE_DIR}/include
 	${CMAKE_CURRENT_BINARY_DIR}/include ${MUSICBRAINZ5_INCLUDE_DIRS})
+IF(ENABLE_USE_HTTPS)
+    TARGET_COMPILE_DEFINITIONS(libdiscid PUBLIC DISCID_USE_HTTPS)
+ENDIF()
 
 ADD_EXECUTABLE(discid examples/discid.c)
 TARGET_LINK_LIBRARIES(discid libdiscid)

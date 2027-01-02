@@ -244,17 +244,14 @@ BOOL MMCMP_Unpack(MREADER* reader, void** out, long* outlen)
 		if (!(block.flags & MMCMP_COMP))
 		{ /* Data is not packed */
 			_mm_fseek(reader,srcpos,SEEK_SET);
-			destptr = destbuf + subblocks[0].unpk_pos;
-			i = 0;
 
-			while (1) {
+			for (i = 0; i < block.sub_blk; i++) {
 #ifdef MMCMP_DEBUG
 				fprintf(stderr, "  Unpacked sub-block %u: offset %u, size=%u\n",
 						i, subblocks[i].unpk_pos, subblocks[i].unpk_size);
 #endif
+				destptr = destbuf + subblocks[i].unpk_pos;
 				_mm_read_UBYTES(destptr,subblocks[i].unpk_size,reader);
-				destptr += subblocks[i].unpk_size;
-				if (++i == block.sub_blk) break;
 			}
 		}
 		else if (block.flags & MMCMP_16BIT)
@@ -273,6 +270,7 @@ BOOL MMCMP_Unpack(MREADER* reader, void** out, long* outlen)
 			fprintf(stderr, "\n");
 #endif
 			size = block.pk_size - block.tt_entries;
+			if (size > srclen) goto err;
 			if (bufsize < size) {
 				while (bufsize < size) bufsize += 65536;
 				MikMod_free(buf);
@@ -354,6 +352,7 @@ BOOL MMCMP_Unpack(MREADER* reader, void** out, long* outlen)
 			UBYTE ptable[0x100];
 
 			size = block.pk_size - block.tt_entries;
+			if (size > srclen) goto err;
 			if (bufsize < size) {
 				while (bufsize < size) bufsize += 65536;
 				MikMod_free(buf);

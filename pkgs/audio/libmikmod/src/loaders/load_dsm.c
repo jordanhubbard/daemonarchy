@@ -272,7 +272,7 @@ static BOOL DSM_Load(BOOL curious)
 	of.numchn=mh->numtrk;
 	of.numpat=mh->numpat;
 	numtrk=of.numchn*of.numpat;
-	if(of.numchn>DSM_MAXCHAN || numtrk>65535) {
+	if(mh->numord>DSM_MAXORDERS || of.numchn>DSM_MAXCHAN || numtrk>65535) {
 		_mm_errno = MMERR_LOADING_HEADER;
 		return 0;
 	}

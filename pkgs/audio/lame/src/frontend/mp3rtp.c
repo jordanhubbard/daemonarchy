@@ -55,13 +55,6 @@
 # include <unistd.h>
 #endif
 
-#ifdef IPV6
-#include <netinet/in.h>
-# ifndef INET6_ADDRSTRLEN
-#  define INET6_ADDRSTRLEN     46
-# endif /* INET6_ADDRSTRLEN */
-#endif
-
 #include "lame.h"
 #include "main.h"
 #include "parse.h"
@@ -80,25 +73,33 @@
  *
  * Author: Felix von Leitner <leitner@vim.org>
  *
- *   mp3rtp ip [port[:ttl]] [lame encoding options] infile outfile
+ *   mp3rtp destination [port[:ttl]] [lame encoding options] infile outfile
  *
  * examples:
  *   arecord -b 16 -s 22050 -w | ./mp3rtp 224.17.23.42 5004:2 -b 56 - /dev/null
  *   arecord -b 16 -s 44100 -w | ./mp3rtp 10.1.1.42 -V2 -b128 -B256 - my_mp3file.mp3
- * If ipv6 is enabled :   
- *   arecord -b 16 -s 44100 -w | ./mp3rtp ff00::8 -V2 -b128 -B256 - my_mp3file.mp3
  *   arecord -b 16 -s 44100 -w | ./mp3rtp ff00::8 5004:2 -V2 -b128 -B256 - my_mp3file.mp3
+ *   arecord -b 16 -s 44100 -w | ./mp3rtp studio.example.net -b 56 - /dev/null
  *
  */
 
 
+/**
+ * @internal
+ * @brief Returns the largest sample magnitude of a frame, on the scale that
+ *        @c levelmessage() uses.
+ *
+ * @param Buffer  the frame, per channel.
+ * @param n       the number of samples per channel.
+ * @return the magnitude, at most 32768.
+ */
 static unsigned int
-maxvalue(int Buffer[2][1152])
+maxvalue(int Buffer[2][FRAME_BUFFER_SAMPLES], int n)
 {
     int     max = 0;
     int     i;
 
-    for (i = 0; i < 1152; i++) {
+    for (i = 0; i < n; i++) {
         if (abs(Buffer[0][i]) > max)
             max = abs(Buffer[0][i]);
         if (abs(Buffer[1][i]) > max)
@@ -107,21 +108,48 @@ maxvalue(int Buffer[2][1152])
     return max >> 16;
 }
 
+/**
+ * @internal
+ * @brief Returns the largest sample magnitude of a frame of floating point
+ *        samples, on the scale that @c levelmessage() uses.
+ *
+ * @param Buffer  the frame, per channel. 1.0 is full scale.
+ * @param n       the number of samples per channel.
+ * @return the magnitude. 32768 at or above full scale.
+ */
+static unsigned int
+maxvalue_float(float Buffer[2][FRAME_BUFFER_SAMPLES], int n)
+{
+    float   max = 0;
+    int     i;
+
+    for (i = 0; i < n; i++) {
+        float const l = Buffer[0][i] < 0 ? -Buffer[0][i] : Buffer[0][i];
+        float const r = Buffer[1][i] < 0 ? -Buffer[1][i] : Buffer[1][i];
+        if (l > max)
+            max = l;
+        if (r > max)
+            max = r;
+    }
+    return max >= 1.0f ? 32768u : (unsigned int) (max * 32768.0f);
+}
+
 static void
 levelmessage(unsigned int maxv, int* maxx, int* tmpx)
 {
     char    buff[] = "|  .  |  .  |  .  |  .  |  .  |  .  |  .  |  .  |  .  |  .  |  \r";
+    int const last_column = (int) sizeof(buff) - 3; /* the last one before "\r" */
     int     tmp = *tmpx, max = *maxx;
 
     buff[tmp] = '+';
     tmp = (maxv * 61 + 16384) / (32767 + 16384 / 61);
-    if (tmp > sizeof(buff) - 2)
-        tmp = sizeof(buff) - 2;
+    if (tmp > last_column)
+        tmp = last_column;
     if (max < tmp)
         max = tmp;
     buff[max] = 'x';
     buff[tmp] = '#';
-    console_printf(buff);
+    console_printf("%s", buff);
     console_flush();
     *maxx = max;
     *tmpx = tmp;
@@ -143,18 +171,17 @@ lame_main(lame_t gf, int argc, char **argv)
     unsigned char mp3buffer[LAME_MAXMP3BUFFER];
     char    inPath[PATH_MAX + 1];
     char    outPath[PATH_MAX + 1];
-    int     Buffer[2][1152];
+    char    outDir[PATH_MAX + 1];
+    int     Buffer[2][FRAME_BUFFER_SAMPLES];
+    float   BufferF[2][FRAME_BUFFER_SAMPLES];
+    int     floats;
 
     int     maxx = 0, tmpx = 0;
     int     ret;
     int     wavsamples;
     int     mp3bytes;
     FILE   *outf;
-#ifdef IPV6
-    char    ip[INET6_ADDRSTRLEN];
-#else
-    char    ip[16];
-#endif    
+    audio_reader *reader;
     unsigned int port = 5004;
     unsigned int ttl = 2;
     char    dummy;
@@ -163,53 +190,42 @@ lame_main(lame_t gf, int argc, char **argv)
     if (argc <= 2) {
         console_printf("Encode (via LAME) to mp3 with RTP streaming of the output\n"
                        "\n"
-                       "    mp3rtp ip [port[:ttl]] [lame encoding options] infile outfile\n"
+                       "    mp3rtp destination [port[:ttl]] [lame encoding options] infile outfile\n"
+                       "\n"
+                       "    the destination is an IPv4 address, an IPv6 address or a host name\n"
                        "\n"
                        "    examples:\n"
                        "      arecord -b 16 -s 22050 -w | ./mp3rtp 224.17.23.42 5004:2 -b 56 - /dev/null\n"
                        "      arecord -b 16 -s 44100 -w | ./mp3rtp 10.1.1.42 -V2 -b128 -B256 - my_mp3file.mp3\n"
-                       "    If ipv6 is enabled : \n"
-                       "      arecord -b 16 -s 44100 -w | ./mp3rtp ff00::8 -b 56 - /dev/null\n"
                        "      arecord -b 16 -s 44100 -w | ./mp3rtp ff00::8 5004:2 -b 56 - /dev/null\n"
+                       "      arecord -b 16 -s 44100 -w | ./mp3rtp studio.example.net -b 56 - /dev/null\n"
                        "\n");
         return 1;
     }
 
-#ifdef IPV6
-    if((sscanf(argv[1],"%45[.:0-9a-fA-F]", ip)) == 1)
-#else
-    if((sscanf(argv[1],"%11[.0-9]", ip)) == 1)
-#endif
-    {
-        switch(sscanf(argv[2],"%u:%u%c", &port, &ttl, &dummy)){
-        case 1:
-        case 2:
-            arg = 1;
-            break;
-        case 3:
-            error_printf("Illegal destination selector '%s', must be ip [port[:ttl]]\n", argv[1]);
-            return -1;
-        default:
-            arg = 0;
-        }
-    }
-    else
-    {
-        error_printf("Illegal destination selector '%s', must be ip [port[:ttl]]\n", argv[1]);
+    /* The destination is passed to the resolver as it stands: a name is as
+       valid here as a literal address, and deciding that is the resolver's
+       job rather than this scanner's. */
+    switch(sscanf(argv[2],"%u:%u%c", &port, &ttl, &dummy)){
+    case 1:
+    case 2:
+        arg = 1;
+        break;
+    case 3:
+        error_printf("Illegal port selector '%s', must be port[:ttl]\n", argv[2]);
         return -1;
+    default:
+        arg = 0;
     }
 
     rtp_initialization();
-    if (rtp_socket(ip, port, ttl)) {
+    if (rtp_socket(argv[1], port, ttl)) {
         rtp_deinitialization();
-        fclose(outf);
         error_printf("fatal error during initialization\n");
         return 1;
     }
 
-    lame_set_errorf(gf, &frontend_errorf);
-    lame_set_debugf(gf, &frontend_debugf);
-    lame_set_msgf(gf, &frontend_msgf);
+    frontend_attach_reporting(gf);
 
     /* Remove the argumets that are rtp related, and then 
      * parse the command line arguments, setting various flags in the
@@ -222,12 +238,21 @@ lame_main(lame_t gf, int argc, char **argv)
         int     i;
         int     argc_mod = argc-arg-1; /* leaving out one or two arguments */
         char**  argv_mod = calloc(argc_mod, sizeof(char*));
+        if (argv_mod == NULL) {
+            rtp_deinitialization();
+            error_printf("not enough memory\n");
+            return 1;
+        }
         argv_mod[0] = argv[0];
         for (i = 2+arg; i < argc; ++i) { /* leaving out argument number 1, parsed above */
             argv_mod[i-arg-1] = argv[i];
         }
-        parse_args(gf, argc_mod, argv_mod, inPath, outPath, NULL, NULL);
+        ret = parse_args(gf, argc_mod, argv_mod, inPath, outPath, outDir, NULL, NULL);
         free(argv_mod);
+        if (ret < 0) {
+            rtp_deinitialization();
+            return ret == -2 ? 0 : 1;
+        }
     }
 
     /* open the output file.  Filename parsed into gf.inPath */
@@ -249,7 +274,7 @@ lame_main(lame_t gf, int argc, char **argv)
      * if you want to do your own file input, skip this call and set
      * these values yourself.  
      */
-    if (init_infile(gf, inPath) < 0) {
+    if ((reader = init_infile(gf, inPath)) == NULL) {
         rtp_deinitialization();
         fclose(outf);
         error_printf("Can't init infile '%s'\n", inPath);
@@ -260,34 +285,62 @@ lame_main(lame_t gf, int argc, char **argv)
     /* Now that all the options are set, lame needs to analyze them and
      * set some more options 
      */
-    ret = lame_init_params(gf);
+    ret = frontend_init_params(gf);
     if (ret < 0) {
-        if (ret == -1)
-            display_bitrates(stderr);
         rtp_deinitialization();
         fclose(outf);
-        close_infile();
+        close_infile(reader);
         error_printf("fatal error during initialization\n");
         return -1;
     }
 
     lame_print_config(gf); /* print useful information about options being used */
 
-    if (global_ui_config.update_interval < 0.)
-        global_ui_config.update_interval = 2.;
+    if (frontend_config.ui_config.update_interval < 0.)
+        frontend_config.ui_config.update_interval = 2.;
 
     /* encode until we hit EOF */
-    while ((wavsamples = get_audio(gf, Buffer)) > 0) { /* read in 'wavsamples' samples */
-        levelmessage(maxvalue(Buffer), &maxx, &tmpx);
-        mp3bytes = lame_encode_buffer_int(gf, /* encode the frame */
-                                          Buffer[0], Buffer[1], wavsamples,
-                                          mp3buffer, sizeof(mp3buffer));
+    floats = input_is_float(reader);
+    while ((wavsamples = floats ? get_audio_float(reader, gf, BufferF)
+                                : get_audio(reader, gf, Buffer)) > 0) {
+        if (floats) {
+            levelmessage(maxvalue_float(BufferF, wavsamples), &maxx, &tmpx);
+            mp3bytes = lame_encode_buffer_ieee_float(gf, BufferF[0], BufferF[1], wavsamples,
+                                                     mp3buffer, sizeof(mp3buffer));
+        }
+        else {
+            levelmessage(maxvalue(Buffer, wavsamples), &maxx, &tmpx);
+            mp3bytes = lame_encode_buffer_int(gf, Buffer[0], Buffer[1], wavsamples,
+                                              mp3buffer, sizeof(mp3buffer));
+        }
+        if (mp3bytes < 0) {
+            error_printf("Error: %s (error %d)\n", frontend_encode_error_text(mp3bytes), mp3bytes);
+            rtp_deinitialization();
+            fclose(outf);
+            close_infile(reader);
+            return -1;
+        }
         rtp_output(mp3buffer, mp3bytes); /* write MP3 output to RTP port */
         fwrite(mp3buffer, 1, mp3bytes, outf); /* write the MP3 output to file */
+    }
+    if (wavsamples < 0) {
+        if (frontend_config.ui_config.silent < 10)
+            error_printf("Error reading input file\n");
+        rtp_deinitialization();
+        fclose(outf);
+        close_infile(reader);
+        return 1;
     }
 
     mp3bytes = lame_encode_flush(gf, /* may return one or more mp3 frame */
                                  mp3buffer, sizeof(mp3buffer));
+    if (mp3bytes < 0) {
+        error_printf("Error: %s (error %d)\n", frontend_encode_error_text(mp3bytes), mp3bytes);
+        rtp_deinitialization();
+        fclose(outf);
+        close_infile(reader);
+        return -1;
+    }
     rtp_output(mp3buffer, mp3bytes); /* write MP3 output to RTP port */
     fwrite(mp3buffer, 1, mp3bytes, outf); /* write the MP3 output to file */
 
@@ -295,7 +348,7 @@ lame_main(lame_t gf, int argc, char **argv)
 
     rtp_deinitialization();
     fclose(outf);
-    close_infile();     /* close the sound input file */
+    close_infile(reader); /* close the sound input file */
     return 0;
 }
 

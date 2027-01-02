@@ -56,6 +56,12 @@ jobs:
            cc: gcc
            cxx: g++
            cflags: -Wall -fdiagnostics-color=always -O2 -Werror=strict-aliasing
+           static_libs: 'true'
+         - name: GCC Bundled Static
+           cc: gcc
+           cxx: g++
+           cflags: -Wall -fdiagnostics-color=always -O2 -Werror=strict-aliasing
+           bundled: 'true'
          - name: MSVC
            os: windows-latest
            cmake_args: >-
@@ -66,28 +72,72 @@ jobs:
            os: macos-latest
 
     env:
-      CC: ${{ matrix.cc || 'cc' }}
-      CXX: ${{ matrix.cxx || 'cxx' }}
+      CC: ${{ matrix.cc || (matrix.os == 'windows-latest' && 'cl' || 'cc') }}
+      CXX: ${{ matrix.cxx || (matrix.os == 'windows-latest' && 'cl' || 'c++') }}
       CFLAGS: ${{ matrix.cflags || '-Wall' }}
       CXXFLAGS: ${{ matrix.cflags || '-Wall' }}
       SHARED: ${{ matrix.shared || 'false' }}
+      BUNDLED: ${{ matrix.bundled || 'false' }}
+      STATIC_LIBS: ${{ matrix.static_libs || 'false' }}
 
     steps:
     - name: Checkout the source
       uses: actions/checkout@v4
       with:
-        submodules: false
+        submodules: recursive
         fetch-depth: 1
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+    - uses: ilammy/msvc-dev-cmd@v1
+      if: runner.os == 'Windows'
+    - name: Install build tools
+      shell: bash
+      run: |
+        python -m pip install meson ninja
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get update
+          sudo apt-get install -y lld llvm
+        fi
+    - name: Build and install libfaad3
+      if: matrix.bundled != 'true'
+      shell: bash
+      run: |
+        vsenv=""
+        if [ "$RUNNER_OS" = Windows ]; then
+          # Git's GNU link.exe shadows MSVC's linker in a bash step.
+          rm -f /usr/bin/link.exe
+          vsenv="--vsenv"
+        fi
+        if [ "$RUNNER_OS" = Linux ] && [ "$CC" = clang ]; then
+          # The release build uses LTO; GNU ar and ld cannot read clang's bitcode.
+          export AR=llvm-ar CC_LD=lld
+        fi
+        meson setup faac-build external/faac $vsenv --prefix="$RUNNER_TEMP/usrlocal" --libdir=lib -Dbuildtype=release -Dencoder=false -Dfrontend=false
+        ninja -C faac-build install
     - name: Configure and build
       shell: bash
       run: |
-        export NUM_CORES=`nproc || getconf _NPROCESSORS_ONLN`
-        cmake -B build . \
-            -DCMAKE_INSTALL_PREFIX=$RUNNER_TEMP/usrlocal \
+        # The bundled job compiles external/faac into the shim; the others use
+        # the install from the previous step, found through its CMake package.
+        cmake -S . -B build \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/usrlocal" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/usrlocal" \
+            -DFAAC_USE_BUNDLED_SOURCE=${BUNDLED} \
+            -DFAAC_USE_STATIC_LIBS=${STATIC_LIBS} \
             -DBUILD_SHARED_LIBS=${SHARED} \
+            -DFAAD_BUILD_TESTS=ON \
             ${{ matrix.cmake_args }}
-        cmake --build build -j ${NUM_CORES} ${{ matrix.cmake_build_options || '' }}
-        cmake --install build
+        cmake --build build --parallel ${{ matrix.cmake_build_options || '' }}
+        cmake --install build ${{ matrix.cmake_build_options || '' }}
+    - name: Test
+      shell: bash
+      run: |
+        # libfaad3 and libfaar are shared libraries in the install prefix.
+        lib="$RUNNER_TEMP/usrlocal/lib"
+        export LD_LIBRARY_PATH="$lib:$LD_LIBRARY_PATH" DYLD_LIBRARY_PATH="$lib:$DYLD_LIBRARY_PATH"
+        export PATH="$RUNNER_TEMP/usrlocal/bin:$lib:$PATH"
+        ctest --test-dir build --output-on-failure ${{ matrix.os == 'windows-latest' && '-C Release' || '' }}
 
   BuildOnMsys:
     name: BuildOnMsys (${{ matrix.msystem }})
@@ -104,7 +154,7 @@ jobs:
     - name: Checkout the source
       uses: actions/checkout@v4
       with:
-        submodules: false
+        submodules: recursive
         fetch-depth: 1
     - uses: msys2/setup-msys2@v2
       with:
@@ -115,14 +165,26 @@ jobs:
           base-devel
         pacboy: >-
           cmake:p
+          meson:p
+          ninja:p
+          gcc:p
+    - name: Build and install libfaad3
+      run: |
+        meson setup faac-build external/faac --prefix="$(pwd)/temp" --libdir=lib -Dbuildtype=release -Dencoder=false -Dfrontend=false
+        ninja -C faac-build install
     - name: Configure and build
       run: |
-        mkdir -p temp
-        cmake -B build . \
-            -DCMAKE_INSTALL_PREFIX=$(realpath temp) \
-            -DBUILD_SHARED_LIBS='true'
-        cmake --build build -j `nproc`
+        cmake -S . -B build \
+            -DCMAKE_PREFIX_PATH="$(pwd)/temp" \
+            -DCMAKE_INSTALL_PREFIX="$(pwd)/temp" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DFAAD_BUILD_TESTS=ON
+        cmake --build build --parallel
         cmake --install build
+    - name: Test
+      run: |
+        export PATH="$(pwd)/temp/bin:$(pwd)/temp/lib:$PATH"
+        ctest --test-dir build --output-on-failure
     - name: Upload artifacts (Windows)
       uses: actions/upload-artifact@v4
       if: runner.os == 'Windows'

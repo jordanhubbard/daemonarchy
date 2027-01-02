@@ -23,6 +23,913 @@
         <span class="quality">red = features and bug fixes which affect quality</span> &middot;
         <span class="speed">blue = features and bug fixes which affect speed</span> &middot;
         black = usability, portability, other
+	<hr>
+	<h3>LAME 4.1 &nbsp;December 09 2026</h3>
+	<ul>
+	    <li>
+	        Alexander Leidinger
+		<ul>
+		    <li><b>Security</b>
+			<ul>
+			    <li><span class="security">Security hardening is now
+			        enabled by default: fortified library calls, stack
+			        and control-flow protection, read-only relocations
+			        and a non-executable stack, plus the corresponding
+			        options on the Visual Studio / MSVC build. The
+			        command-line tools are also built as
+			        position-independent executables by default. This
+			        costs roughly one to two percent of encoding speed;
+			        <i>--disable-hardening</i> and
+			        <i>--disable-dynamic-frontends</i> turn off the two
+			        pieces.</span></li>
+			    <li><span class="security">An interleaved encode on a
+			        mono session is now rejected. The interleaved entry
+			        points read two channels from one buffer; on a mono
+			        session that read ran one channel's worth of samples
+			        past the end of the buffer. This only happens when a
+			        caller drives the library against its documented
+			        contract - LAME's own frontend uses the
+			        non-interleaved entry points, and the Windows modules
+			        (<i>Dll</i>, <i>ACM</i>, <i>dshow</i>) take the
+			        interleaved path only for stereo - so no shipped LAME
+			        program reaches it; the library now returns an error
+			        rather than read past the buffer, for the sake of any
+			        other caller that makes this mistake. Bug ticket
+			        <i class="ticket">[ #522 ]</i>.</span></li>
+			    <li><span class="security">If an encode call returns -1
+			        because the output buffer is too small, the call can be
+			        repeated. The frame that did not fit is encoded
+			        first.</span></li>
+			    <li><span class="security">At the end of a stream, the
+			        ACM codec writes no more data than fits into the
+			        application's buffer. A failed conversion returns no
+			        data.</span></li>
+			    <li><span class="security">When a stream is resampled to
+			        a higher sample rate, <i>lame_enc.dll</i> asks the
+			        application for a large enough output buffer, and never
+			        writes more data than that size.</span></li>
+			    <li><span class="security">In <i>lame_enc.dll</i>,
+			        <i>beCloseStream()</i> after <i>beWriteInfoTag()</i>
+			        succeeds. <i>beWriteInfoTag()</i> on a stream already
+			        closed by <i>beCloseStream()</i> returns
+			        <i>BE_ERR_INVALID_HANDLE</i>.</span></li>
+			</ul>
+		    </li>
+		    <li><b>Speed</b>
+			<ul>
+			    <li><span class="speed">The vectorized routines are now
+			        used on every x86 build. They have been part of LAME
+			        since 3.98, but the two checks that could switch them
+			        on only ever succeeded on 64-bit Windows, and even
+			        there only one of the two routines was reached, so
+			        Linux, FreeBSD, macOS and every 32-bit build ran the
+			        plain C code. Both are now selected from the
+			        processor's own feature bits at run time, so one
+			        binary serves machines with and without SSE2 and no
+			        build option or assembler is involved.
+			        <i>lame --verbose</i> reports what the machine it runs
+			        on actually got. How much this gains depends on the
+			        processor rather than on the setting: measured about
+			        5 to 9 percent on a Xeon&nbsp;X5675, and 0 to 3 percent
+			        on a Core&nbsp;i7-10700, where the compiler already
+			        generates comparable code by itself. The encoded file
+			        can differ in the last bits from one produced by the C
+			        path; measured audio quality is unchanged.</span></li>
+			    <li><span class="speed">32-bit x86 builds get the
+			        vectorized routines back. They were switched off in
+			        3.100 to repair a build failure, because at that time
+			        the code needed the whole compilation to target SSE2.
+			        3.101 removed that requirement, but the check was not
+			        revisited, so two further releases went without them.
+			        The check now asks what the code actually needs, and
+			        arranges the rest itself where a compiler needs
+			        help.</span></li>
+			    <li><span class="speed">Three more of the encoder's
+			        busiest inner loops are vectorized: quantization, the
+			        Huffman table search that packs the quantized values
+			        into the fewest bits, and - in the VBR modes - the
+			        repeated estimate of the quantization noise each
+			        choice would leave. Until now two routines carried all
+			        the vector code. They use SSE2, which every x86-64 CPU
+			        has, and a new AVX2 tier where the processor provides
+			        it, chosen at run time without being asked for.
+			        Measured over the whole encode of a music
+			        sample on a Core&nbsp;i7-10700 (Comet Lake): CBR
+			        encoding is about 16% faster with GCC and 22% with
+			        MSVC, and VBR encoding about 6% faster with MSVC and
+			        roughly unchanged with GCC, whose compiler already
+			        vectorized those loops. AVX2 adds a further 6 to 8%
+			        over SSE2 for CBR and nothing measurable for VBR.
+			        <i>--vector&nbsp;sse2</i> leaves the AVX2 tier unused
+			        and <i>--vector&nbsp;none</i> runs the plain C
+			        code. On that machine the 64-bit
+			        MinGW/GCC&nbsp;16.1.0 build is about 13% faster than
+			        the 64-bit MSVC&nbsp;19.51 build of the same source,
+			        for both CBR and VBR.</span></li>
+			    <li><span class="speed">A third set of vector routines,
+			        <i>avx512</i>, is built and used by itself on
+			        processors that have AVX-512; nothing needs to be
+			        asked for. It covers the constant-bitrate
+			        quantization loop, where it is worth about 6.5% of a
+			        <i>-b&nbsp;320</i> encode on an Intel Ice Lake part; on
+			        the two AMD processors it was measured on it makes no
+			        difference or costs about 1%, and it is used on all of
+			        them rather than by processor vendor. The Huffman table
+			        search and the variable-bitrate noise estimate keep the
+			        narrower routines, so a <i>-V</i> encode runs the widest
+			        set that does cover its routines even where AVX-512 is
+			        available. Measured and reported by Tobias
+			        Damisch, Elio Blanca and Todd Zullinger.</span></li>
+			    <li><span class="speed">ARM processors now get vector
+			        routines too, named <i>neon</i>, worth about 3.5% of a
+			        <i>-b&nbsp;320</i> encode and about 1% of a <i>-V</i>
+			        one. It is one routine rather than the seven the x86
+			        sets carry, the compiler already producing equally good
+			        or better code for the rest on this architecture. Built
+			        wherever the compiler supports it, on 64- and 32-bit ARM
+			        alike, and used where the processor reports it.</span></li>
+			    <li><span class="speed">Optimization flags are now
+			        detected from the compiler at configure time
+			        instead of chosen from hard-coded, per-compiler
+			        and per-CPU lists that had fallen out of date.
+			        Each compiler gets an appropriate set, which on
+			        some systems speeds up encoding out of the box
+			        (measured about 3% on a FreeBSD/Clang machine;
+			        roughly unchanged on Linux/GCC). A new
+			        <i>--enable-native</i> option tunes the build for
+			        the exact machine it is compiled on - measured
+			        about 8% faster on a recent CPU - at the cost of a
+			        binary that may not run on other machines. On the
+			        Visual Studio and MSVC command-line builds, which
+			        have no configure step, stale code-generation
+			        switches were dropped and the release build omits
+			        its debug consistency assertions, making 32-bit
+			        encoding roughly 3% faster.</span></li>
+			    <li><span class="speed">The <i>--enable-ieeehack</i>
+			        switch is now honored. The Takehiro IEEE-754
+			        rounding shortcut is off by default as documented;
+			        it was previously compiled in unconditionally
+			        regardless of the switch. The shortcut only speeds
+			        up float-to-int conversion on much older CPUs that
+			        lack a fast native conversion instruction; on
+			        current hardware leaving it disabled is faster -
+			        measured about 8-10% on a Xeon&nbsp;X5675 for both
+			        CBR and VBR encoding. Bug ticket
+			        <i class="ticket">[ #521 ]</i>.</span></li>
+			    <li><span class="speed">The ReplayGain analysis, which
+			        <i>lame</i> runs by default, does less work. It filters
+			        mono input once, and both channels of stereo input in
+			        one pass. A mono encode is about 5 to 8% faster, and a
+			        stereo encode up to 3%, depending on the compiler.
+			        Measured on a Core&nbsp;i7-10700.</span></li>
+			</ul>
+		    </li>
+		    <li><b>Quality</b>
+			<ul>
+			    <li><span class="quality">Noise-shaping amplification is
+			        disabled for CBR and ABR, where it degraded the result
+			        instead of improving it - which is why the faster
+			        quality settings sounded better than the slower ones.
+			        This affects the default quality setting. The
+			        amplification was the only difference between quality
+			        settings 3 and 4, and between 1 and 2, so for CBR and
+			        ABR each of those pairs now selects the same
+			        encoding. VBR is unaffected. Reported and analyzed by
+			        Maik Merten, bug ticket
+			        <i class="ticket">[ #516 ]</i>.</span></li>
+			    <li><span class="quality">The two options that use the
+			        absolute threshold of hearing (ATH) as the only
+			        masking threshold - for all blocks, or for short
+			        blocks only - work again. They had stopped reaching
+			        the quantizer, so setting either left the encoded
+			        audio unchanged. Both are diagnostic and lower
+			        quality at any given bitrate; encodes that do not use
+			        them are unaffected.</span></li>
+			    <li><span class="quality">On Windows, decoding an MP3
+			        piped into the command-line tools produced audio that
+			        was not gapless, without reporting an error: the pipe
+			        was treated as a seekable file, so the encoder delay
+			        and padding recorded in the Xing/Info frame were lost
+			        and extra samples appeared at the start and end. A
+			        pipe is now recognized as non-seekable before any
+			        data is read. Ordinary filenames and input
+			        redirected from a file were not affected. Patch by
+			        Maya R. Odinezenko, patch ticket
+			        <i class="ticket">[ #107 ]</i>.</span></li>
+			    <li><span class="quality">Encoding to MPEG-2 at
+			        8&nbsp;kbps with two channels and CRC now produces a
+			        correctly framed file when the audio starts with more
+			        than six seconds of silence. Such a file used to lose
+			        the frame headers of a long stretch of the audio that
+			        followed the silence, and the encoder reported the
+			        condition once and carried on.</span></li>
+			    <li><span class="quality">A free-format bitrate too low
+			        to leave room for audio beside a frame's own side
+			        information is now refused when encoding is prepared,
+			        naming the lowest bitrate that will work for the
+			        chosen sample rate and number of channels. Such a
+			        setting used to end the encoding process outright,
+			        or, in a build without assertions, produce a large
+			        file that was not an MP3 while reporting success. The
+			        lowest usable bitrate is 8&nbsp;kbps for most
+			        settings, and up to 14 for MPEG-1 with two channels
+			        and CRC.</span></li>
+			    <li><span class="quality">With a free-format bitrate above
+			        65535&nbsp;kbps, LAME no longer filters out everything
+			        above 2&nbsp;kHz; it uses the lowpass of the highest
+			        bitrate.</span></li>
+			    <li><span class="quality">A floating-point WAV or AIFF
+			        file is encoded as loud as it really is. A build using
+			        libsndfile turned the volume of such a file up until
+			        its loudest sample reached full scale, so a quiet
+			        recording came out loud, and the same file encoded
+			        differently depending on how LAME had been built. Both
+			        readers now take the samples as they are. Bug ticket
+			        <i class="ticket">[ #510 ]</i>.</span></li>
+			    <li><span class="quality">The noise-shaping search
+			        records the accepted quantization's own bit count as
+			        the best one; it was taken from the previously best
+			        one, which made one of the search bounds tighter than
+			        intended. The difference was measured as not
+			        perceptible.</span></li>
+			</ul>
+		    </li>
+		    <li><b>Input and file formats</b>
+			<ul>
+			    <li>An input file whose audio cannot be read to the
+			        end is now reported: encoding and decoding both
+			        stop where the failure happened and exit with a
+			        non-zero status. Such an input used to leave a
+			        truncated output file behind while reporting
+			        success. Reported, with a patch for the encoding
+			        case, by Van de Bugger, bug ticket
+			        <i class="ticket">[ #513 ]</i>.</li>
+			    <li>Input whose sample rate differs from the output
+			        sample rate by a fraction of a percent is now
+			        resampled, like any other mismatch. Such input used
+			        to be passed through unresampled, so it played back
+			        at the wrong speed, shifting pitch and duration by
+			        the difference. Reported, with a patch, by Riley
+			        Gabriel, patch ticket
+			        <i class="ticket">[ #101 ]</i>.</li>
+			    <li>A WAVE file that declares a bit depth LAME cannot
+			        read is refused. Integer samples are read at 8, 16,
+			        24 and 32&nbsp;bit, floating-point samples at
+			        32&nbsp;bit.</li>
+			    <li><i>lame</i> stops with an error if a floating point
+			        input file contains a sample that is NaN, infinite, or
+			        more than 4096 times full scale.</li>
+			    <li>An extensible WAV header that describes too small an
+			        extension, or claims more valid bits than its samples
+			        hold, is rejected, and a 64-bit floating-point AIFF
+			        file is named as an unsupported format instead of
+			        failing as though it were corrupt. A block alignment
+			        or byte rate that disagrees with the rest of the
+			        header is still accepted and is only reported under
+			        <i>--verbose</i>.</li>
+			    <li>A truncated WAV or AIFF header is detected instead
+			        of read past. A file that ended partway through its
+			        header was parsed together with whatever bytes
+			        happened to follow in memory; such a file is now
+			        rejected as corrupt.</li>
+			    <li>Builds that use libsndfile for file input now refuse
+			        a file whose format libsndfile does not recognize,
+			        the same as builds using LAME's own reader. Headerless
+			        PCM is still read as such when <i>-r</i> asks for
+			        it.</li>
+			    <li>The declared length of an input whose sample count
+			        does not fit in 32&nbsp;bits is read in full. Where
+			        <i>long</i> is wider than <i>int</i> such a length was
+			        truncated before use, so reading stopped at the wrong
+			        point.</li>
+			    <li>A write error while decoding to a file is reported.
+			        If the decoded output could not be fully written - a
+			        full disk, for example - <i>--decode</i> now fails
+			        instead of finishing silently with a truncated
+			        file.</li>
+			    <li><i>--decode</i> writes the correct data size into
+			        the header of a WAV file larger than 2&nbsp;GiB.</li>
+			    <li>LAME now reports corrupt input. When an input file
+			        ends partway through a sample frame (the samples of
+			        all channels for one moment), LAME encodes the audio
+			        before that point, finishes the MP3 file and exits
+			        with an error. The channels at the end of such a file
+			        are no longer swapped.</li>
+			    <li>8-bit WAV input, and raw 8-bit input read as
+			        unsigned, no longer gets a small DC offset: silence
+			        in such a file now encodes as silence, as it does in
+			        a build with libsndfile.</li>
+			</ul>
+		    </li>
+		    <li><b>Tags and metadata</b>
+			<ul>
+			    <li>The new <i>--replaygain-id3v2</i> writes the
+			        ReplayGain figures to the ID3v2 tag as well as to
+			        LAME's own, as the <i>REPLAYGAIN_TRACK_GAIN</i> and
+			        <i>REPLAYGAIN_TRACK_PEAK</i> text frames. Requested
+			        by Jim McAtee, feature
+			        ticket <i class="ticket">[ #78 ]</i>.</li>
+			    <li>ID3v2 frames identified by a description, such as
+			        <i>TXXX</i>, <i>WXXX</i> and <i>COMM</i>, are now
+			        kept apart whenever those descriptions differ,
+			        including where one description begins another:
+			        <i>--tv "TXXX=foo=..."</i> and
+			        <i>--tv "TXXX=foobar=..."</i> give two frames. A
+			        comment carrying no description keeps its own frame
+			        as well. Repeating a description still replaces the
+			        frame it names.</li>
+			    <li>A tag value that cannot be written in the
+			        character set the tag uses is reported instead of
+			        being cut short in silence. As much of it as could
+			        be converted is still written, and the value that
+			        lost part of itself is named.</li>
+			    <li>For a stream of 4 GiB or more, the Xing header and the
+			        LAME tag give the largest size their 32-bit fields can
+			        hold, no longer the size less a multiple of 4 GiB.</li>
+			    <li>The LAME tag no longer stores a wrong peak for float
+			        input louder than 256 times full scale.</li>
+			    <li><i>--ti</i> with album art that has no size, such as
+			        a pipe, stops with a message that says so, no longer
+			        with one about memory.</li>
+			    <li>On Windows, tag text with characters outside ASCII,
+			        such as <i>--tt "Caf&eacute;"</i>, is written as
+			        given, in Latin-1, UTF-16 and UTF-8 tags alike, and
+			        whatever <i>LANG</i> says. This includes tag options
+			        given in the <i>LAMEOPT</i> environment
+			        variable.</li>
+			    <li>An ID3v2 tag whose length does not fit the 28-bit
+			        tag-size field is no longer written. A very large
+			        tag, for instance from oversized embedded album art,
+			        would otherwise record a wrapped length and be
+			        unparseable; no tag is produced in that case.</li>
+			    <li><i>id3tag_set_pad()</i> limits the ID3v2 padding to
+			        128000 bytes, as <i>--pad-id3v2-size</i> does. The
+			        limit is <i>LAME_MAXID3V2PADDING</i> in
+			        <i>lame.h</i>.</li>
+			    <li>ID3v2.4 tags, as written by <i>--id3v2-utf8</i>,
+			        store each frame's size in the synchsafe format that
+			        ID3v2.4 requires.</li>
+			    <li><i>id3tag_set_textinfo_latin1()</i>,
+			        <i>id3tag_set_textinfo_utf8()</i> and
+			        <i>id3tag_set_textinfo_utf16()</i> return -1 for a frame
+			        ID shorter than four characters.</li>
+			    <li>In ID3v2 tags, a comment language code shorter than
+			        three characters is padded with spaces.</li>
+			    <li>A genre, year or track number too large for an
+			        <i>int</i> no longer turns into a wrong small number on
+			        64-bit systems: the genre is unknown, the track number
+			        is not written to ID3v1, and the year is 9999.</li>
+			    <li>The ID3v2 tag carries the full audio play-length,
+			        instead of clamping it to about 49.7 days.</li>
+			    <li>An MP3 input whose length is not known, such as a
+			        file without an Info tag read from a pipe, gets no
+			        play-length in the ID3v2 tag.</li>
+			    <li>With <i>--nogap --nogaptags</i>, the LAME tag of
+			        every file after the first reports an encoder delay
+			        of zero; only the first file carries the lead-in.
+			        Bug ticket <i class="ticket">[ #397 ]</i>.</li>
+			</ul>
+		    </li>
+		    <li><b>Command-line behavior</b>
+			<ul>
+			    <li>On Windows and OS/2, <i>--nogapout</i> and
+			        <i>--out-dir</i> accept an input path written with
+			        forward slashes, as MSYS2 and Git Bash pass them.</li>
+			    <li>A LAME built with libsndfile warns that <i>-x</i>
+			        does not apply to a WAV or AIFF input; it swaps raw
+			        input only.</li>
+			    <li>The vector routines can now be selected. The new
+			        <i>--vector&nbsp;name</i> option says which set an
+			        encode runs, and <i>--noasm</i> is deprecated in
+			        favor of it, still accepted and printing the
+			        replacement to use. See <i>lame --longhelp</i> and
+			        the manual page for the names and what each one does.
+			        Programs linking the library get the same choice
+			        through <i>lame_set_vector_routines()</i> and the
+			        three calls beside it. <i>lame --verbose</i> reports
+			        to match: the <i>CPU features</i> line lists only the
+			        instruction sets this build has routines for and the
+			        processor can run, and a <i>vector routines</i> line
+			        always follows it, naming the set the encode used. No
+			        encode changes: LAME has had no MMX or 3DNow! code
+			        for many years, so the two families that named it
+			        select nothing and
+			        <i>lame_get_asm_optimizations()</i> reports them as
+			        not enabled.</li>
+			    <li>The new <i>--preserve-modtime</i> gives the output
+			        file the date and time of the input file, when
+			        encoding and when decoding alike. Requested by Jim
+			        McAtee and Stefan Schnitter, feature tickets
+			        <i class="ticket">[ #79 ]</i> and
+			        <i class="ticket">[ #81 ]</i>.</li>
+			    <li><i>--clipdetect</i> reports clipping again, and
+			        <i>--replaygain-accurate</i> gives a figure that
+			        depends on the audio again. A file written by
+			        LAME&nbsp;4.0 with either of them carries ReplayGain
+			        information that is wrong by about 90&nbsp;dB and is
+			        worth tagging again. <i>--replaygain-fast</i>, which
+			        is the default, is unaffected, and the encoded audio
+			        is unchanged either way.</li>
+			    <li>Floating point input samples above full scale are
+			        encoded at their full level. <i>lame</i> counts them
+			        and warns, because they clip when played back at full
+			        volume. Bug ticket
+			        <i class="ticket">[ #512 ]</i>.</li>
+			    <li>Input whose samples are all zero is now reported as
+			        having no headroom figure by <i>--clipdetect</i> and
+			        <i>--replaygain-accurate</i>, and the library's
+			        clipping figures read as no clipping and no scaling.
+			        Such input has no peak to measure against.</li>
+			    <li>The bitrate shown while encoding is the one the
+			        encoded audio has: the bytes produced over their
+			        playing time, rather than the average of the rates
+			        the individual frames were coded at. Reported by
+			        Elio Blanca, patch ticket
+			        <i class="ticket">[ #65 ]</i>.</li>
+			    <li>While encoding, the heading above the progress
+			        display is as wide as the frame counter beneath
+			        it, so a file long enough to need more than six
+			        digits no longer prints its numbers out from
+			        under their column headings. Reported by Gary
+			        Gregory, bug ticket
+			        <i class="ticket">[ #371 ]</i>.</li>
+			    <li>While encoding in CBR, free format included, the
+			        bitrate histogram shows the row of its one bitrate, as
+			        it does for each bitrate of a VBR encode: the frame
+			        count, and a bar split into left/right and mid/side
+			        frames.</li>
+			    <li>In a <i>--nogap</i> run, <i>lame</i> goes on with
+			        the next file when an input file cannot be read. It
+			        stops when the encoder fails or the output cannot be
+			        written. At the end it prints how many files failed,
+			        and the exit status is not zero.</li>
+			    <li>The documented unknown-length sentinel is recognized
+			        when reporting the total frame count, so an
+			        unknown-length stream no longer shows a bogus total
+			        and estimate where <i>long</i> is wider than
+			        32&nbsp;bits. Patch by Maya R. Odinezenko.</li>
+			    <li>The frame-count estimates are bounded to the
+			        <i>int</i> they are returned in, so a declared length
+			        large enough to exceed it no longer overflows the
+			        estimate.</li>
+			    <li><i>--preset help</i> and <i>-?</i> now exit
+			        successfully. Scripts that check the exit status can
+			        treat a request for help as one.</li>
+			    <li><i>lame</i> stops with an error if an option value
+			        is not a finite number or lies outside
+			        &plusmn;10<sup>6</sup>.</li>
+			    <li>The terminal library now holds the console progress
+			        display's capability strings, instead of them being
+			        copied into a fixed-size buffer that a longer
+			        capability string could overflow. This needs the
+			        terminal description itself to be hostile, which
+			        requires control of the terminal database or the
+			        <i>TERM</i> environment; anyone with that already
+			        runs with at least the privileges of the lame
+			        process, so this is hygiene rather than a crossed
+			        privilege boundary.</li>
+			    <li><i>--nogapout</i> sets the output directory in all
+			        cases, like <i>--out-dir</i>. When both are given,
+			        the later one is used.</li>
+			    <li><i>--highpass-width</i> takes a value below 16 as
+			        kHz, like <i>--highpass</i>.</li>
+			    <li>When an encode fails, <i>lame</i>, <i>mp3rtp</i> and
+			        <i>mp3x</i> print the same message for each error,
+			        with its code.</li>
+			    <li><i>lame</i> and <i>mp3x</i> take the same file name
+			        suffixes as a hint for the input format, including
+			        <i>.wave</i>, <i>.aiff</i>, <i>.aifc</i> and
+			        <i>.raw</i>. <i>lame</i> replaces any of them in the
+			        name of the output file.</li>
+			    <li><i>lame</i> and <i>mp3rtp</i> reject
+			        <i>--swap-channel</i> for an input with one
+			        channel.</li>
+			    <li><i>lame --decode -x</i> no longer garbles a WAV or AIFF
+			        input: <i>-x</i> swaps the bytes of the raw output
+			        only.</li>
+			    <li><i>lame</i> exits with an error when the end of its
+			        output cannot be written, to a file or to the standard
+			        output.</li>
+			</ul>
+		    </li>
+		    <li><b>libmp3lame</b>
+			<ul>
+			    <li>Code that the library, the frontends, the Windows
+			        components and the tests carried in several copies is
+			        written once and shared.</li>
+			    <li>Code that nothing used is removed, long functions
+			        such as the option parser are split into named steps,
+			        values that were bare numbers have names, headers
+			        include what they use, and text is formatted only
+			        within the buffer that holds it. The encoded output
+			        does not change.</li>
+			    <li>A free format bitrate above 640 kbit/s, set through
+			        the library, is encoded at 640 kbit/s, the limit of
+			        the <i>lame</i> frontend. It no longer stops the
+			        program at the first frame.</li>
+			    <li><i>lame_print_config()</i> and
+			        <i>lame_print_internals()</i> no longer crash on an
+			        invalid instance; they do nothing, as the other calls
+			        do.</li>
+			    <li><i>lame --verbose</i> and <i>lame_print_internals()</i>
+			        no longer name an MPEG-2 stream MPEG-2.5.</li>
+			    <li><i>lame_get_size_mp3buffer()</i> no longer reports an
+			        error when it is called before the first frame is
+			        encoded.</li>
+			    <li>When the encoder finds that the bits it has written
+			        disagree with its bit reservoir, <i>lame</i> stops with
+			        an error instead of finishing with a damaged file. The
+			        encode call fails with <i>LAME_INTERNALERROR</i>, and so
+			        does every later encode or flush call.</li>
+			    <li>New library function
+			        <i>lame_get_asm_optimizations()</i>, which reports
+			        whether an encoder instance still allows a given
+			        instruction-set family. The matching setter has always
+			        existed, but there was no way to read the setting back,
+			        and no way at all to find out whether a family a program
+			        asked for was one this version of the library knows -
+			        the setter accepts an unknown family and silently does
+			        nothing.</li>
+			    <li>The adaptive absolute threshold of hearing (ATH)
+			        setting can now be read back after the encoder has
+			        been initialized. It starts out as "not chosen yet"
+			        and the encoder then picks a scheme, but the choice
+			        was not recorded, so a program which had not set the
+			        value itself could never find out which scheme its
+			        encode was using. Which scheme gets picked is
+			        unchanged, and so is the encoded audio.</li>
+			    <li>Reading the temporal masking setting back before
+			        the encoder was initialized aborted the program on a
+			        build with assertions enabled, which is the default.
+			        The value at that point is the "not chosen yet"
+			        marker, and the check did not allow for it. It is
+			        now returned like any other unset setting.</li>
+			    <li>These setters reject NaN and infinite values and
+			        keep the previous value: <i>lame_set_scale()</i> and its
+			        per-channel variants,
+			        <i>lame_set_compression_ratio()</i>,
+			        <i>lame_set_VBR_quality()</i>,
+			        <i>lame_set_ATHlower()</i> and
+			        <i>lame_set_athaa_sensitivity()</i>.
+			        <i>lame_set_msfix()</i> ignores such values.</li>
+			    <li>A library built without libmpg123 now refuses to
+			        create a decoder instead of handing back one that
+			        fails on every use. Such a build cannot decode at
+			        all, but only the gapless entry point said so; the
+			        plain one returned a decoder whose first use failed,
+			        which looks like a problem with the input rather
+			        than with the build. Both now return nothing, so a
+			        caller learns it before reading any data. Programs
+			        that check the result of <i>hip_decode_init()</i>
+			        need no change; one that does not will fail at the
+			        same place it did before. A small memory leak on
+			        that path is gone with it.</li>
+			    <li><i>hip_decode1_headersB()</i> also reports the
+			        encoder delay and padding when it needs more input. Both
+			        are -1 until the stream has provided them.</li>
+			    <li>VBR scalefactors stay above their minimum when bits
+			        are reduced. A granule that ran out of bits could be
+			        given a scalefactor below the minimum of its band,
+			        which aborted builds with assertions enabled. Only
+			        such a bit-starved granule is affected. Bug ticket
+			        <i class="ticket">[ #490 ]</i>.</li>
+			    <li><i>lame_init_params()</i> fails if the output sample
+			        rate is more than 128 times the input sample rate.</li>
+			    <li><i>lame_init_params()</i> fails if the minimum VBR
+			        bitrate is higher than the maximum. In <i>lame</i>, this
+			        is <i>-b</i> higher than <i>-B</i> together with
+			        <i>-V</i> or <i>--abr</i>.</li>
+			    <li>With <i>--strictly-enforce-ISO</i>, VBR and ABR
+			        streams stay within the buffer size the MP3 standard
+			        allows, whatever <i>-b</i> is set to.</li>
+			    <li><i>lame_get_maximum_number_of_samples()</i> returns
+			        a sample count whose MP3 data always fits into the
+			        buffer size passed to it, including the tags written at
+			        the start of the stream.</li>
+			    <li>The encode functions return <i>LAME_BADINPUTDATA</i>
+			        for a negative sample count. An encode or flush call
+			        without an output buffer returns -1 as soon as it has
+			        data to write.</li>
+			    <li>The encode functions return <i>LAME_BADINPUTDATA</i>
+			        for a sample louder than 4096 times full scale after
+			        scaling. <i>lame_set_scale()</i> and its per-channel
+			        variants reject a factor above 4096, and so do
+			        <i>lame</i>'s <i>--scale</i>, <i>--scale-l</i> and
+			        <i>--scale-r</i>.</li>
+			    <li>If the encoder cannot fit a frame into the available
+			        bits, that encode call and all later ones return
+			        <i>LAME_INTERNALERROR</i>.</li>
+			    <li>The resampler reports a failed allocation instead of
+			        crashing on it. It allocated its FIR input and filter
+			        buffers without checking the result, then dereferenced
+			        them while precomputing the filter coefficients.</li>
+			    <li>A Windows program built with <i>__stdcall</i> as its
+			        default calling convention no longer crashes when LAME
+			        calls a report function it set with
+			        <i>lame_set_msgf()</i>, <i>lame_set_errorf()</i> or
+			        <i>lame_set_debugf()</i>.</li>
+			    <li><i>lame_set_preset()</i> returns -1 for a value that is
+			        no preset, and changes nothing.</li>
+			    <li>A program that calls <i>lame_init_params()</i> again
+			        after it failed gets the same encoder as a new
+			        instance. The failed call no longer changes the
+			        program's settings, and the second call no longer
+			        keeps tables of the first one.</li>
+			</ul>
+		    </li>
+		    <li><b>Windows components</b>
+			<ul>
+			    <li>On Windows, the command-line tools built with MinGW
+			        lost characters outside the active code page, both in
+			        the command line itself and in filenames, so a file the
+			        user can see could not be opened by name. Patch by
+			        Maya R. Odinezenko, patch ticket
+			        <i class="ticket">[ #104 ]</i>.</li>
+			    <li>The settings of the Windows ACM codec and of the
+			        DirectShow filter are easier to use. The codec's
+			        dialog has two tabs: one for the formats it offers to
+			        programs, one for how it encodes them. Both follow the
+			        font and text size of the desktop, work from the
+			        keyboard, and give the same settings the same names.</li>
+			    <li>New in the ACM codec: VBR formats, the choice of which
+			        kinds of format (CBR, ABR, VBR) programs see, the
+			        encoding quality, limits for the VBR bitrate, and the
+			        advanced settings of the DirectShow filter. New in the
+			        DirectShow filter: average bitrate (ABR), the private
+			        bit, and turning the bit reservoir off, also for
+			        programs through the new interface
+			        <i>IAudioEncoderProperties2</i>. Without saved settings
+			        both start with LAME's own defaults, and both encode
+			        VBR as the lame program does.</li>
+			    <li>Many fixes make the ACM codec and the DirectShow filter
+			        more reliable. They build with a current Visual Studio
+			        and need no runtime installed. They work with more
+			        programs, among them DirectShow's ACM Wrapper and
+			        programs that bring the codec along instead of
+			        installing it. They no longer lose audio at the end of
+			        a stream or after a seek, no longer crash, hang or leak
+			        memory on unusual requests, keep their settings, and no
+			        longer write messages into the program's error output.
+			        Their file version shows the LAME version. They no
+			        longer offer dual channel, which LAME does not
+			        implement. Settings
+			        and filter graphs saved by an earlier version still
+			        load; an ABR format that a program saved from the
+			        codec's list, and the codec's channel mode, may have
+			        to be chosen again. Bug tickets
+			        <i class="ticket">[ #362 ]</i>, <i class="ticket">[ #416 ]</i>,
+			        <i class="ticket">[ #424 ]</i> and
+			        <i class="ticket">[ #511 ]</i> (reported by Julio Jose).</li>
+			    <li><i>lame_enc.dll</i> no longer writes LAME's messages
+			        into the standard error of the program that uses it;
+			        the messages go to the debug output.</li>
+			    <li><i>lame_enc.dll</i> rejects a stream that asks for a
+			        VBR method it does not support.</li>
+			    <li>When LAME rejects a setting, such as an output sample
+			        rate MP3 does not have, <i>beInitStream()</i> of
+			        <i>lame_enc.dll</i> fails instead of encoding with
+			        settings the program did not ask for.</li>
+			    <li><i>lame_enc.dll</i> no longer leaks an encoder when
+			        <i>beInitStream()</i> fails; it closes the stream and
+			        returns no stream handle.</li>
+			    <li><i>lame_enc.dll</i> rounds an ABR bitrate to the
+			        nearest kbit/s, for the ABR preset as for the ABR
+			        setting.</li>
+			    <li>The CBR preset of <i>lame_enc.dll</i> encodes a bitrate
+			        below 8 kbit/s at 8 kbit/s and one above 320 kbit/s at
+			        320 kbit/s, as the ABR preset does, instead of at 128
+			        kbit/s.</li>
+			    <li>The Visual Studio build has been brought up to
+			        date: the solutions and project files agree with
+			        each other and with the autotools build; the nmake
+			        build runs out of tree and no longer writes its
+			        generated <i>config.h</i> into the source tree; the
+			        build file names no longer name one Visual Studio
+			        release, since a range of toolsets works; the
+			        solutions are in the <i>.slnx</i> format; and every
+			        target in them is built and reported by the Windows
+			        build matrix.</li>
+			    <li>On Windows, a short 8.3 path converts back to its
+			        long form correctly; it could previously leave the
+			        resulting name unterminated or copy the wrong number
+			        of characters.</li>
+			</ul>
+		    </li>
+		    <li><b>Build and portability</b>
+			<ul>
+			    <li>LAME builds without compiler warnings on GCC, Clang
+			        and MSVC, including the 64-bit narrowing conversions
+			        and the obsolete empty parameter lists the frontend
+			        still carried. Most were harmless, but the cleanup
+			        also corrected some undefined behavior. The encoder
+			        output is unchanged. The narrowing conversions and
+			        part of the parameter list cleanup are based on
+			        patches by Maya R. Odinezenko.</li>
+			    <li>The frontends link against the shared library again.
+			        Two documented decoder hooks the bundled frontends
+			        use were missing from its export list, so
+			        <i>--enable-dynamic-frontends</i> failed with
+			        undefined symbols. Bug ticket
+			        <i class="ticket">[ #515 ]</i>.</li>
+			    <li>The terminal library the console progress display
+			        uses is detected correctly. The configure check asked
+			        for a symbol that display does not call, and tried
+			        the candidate libraries in the opposite of the
+			        intended order, so it could select a library whose
+			        header and binary disagree - which broke the build on
+			        MSYS2. Bug ticket
+			        <i class="ticket">[ #436 ]</i>.</li>
+			    <li>The installed pkg-config file <i>lame.pc</i> now
+			        names the libraries libmp3lame itself links
+			        against, so a program built against a static
+			        libmp3lame through <i>pkg-config --static</i>
+			        resolves them. Reported with a patch by Maarten,
+			        bug ticket <i class="ticket">[ #526 ]</i>.</li>
+			    <li>The command-line tools build in a configuration that
+			        has langinfo but not iconv. The <i>setlocale()</i>
+			        call that prepares the character-set conversion was
+			        guarded on langinfo alone while its header include
+			        required both. Patch by Maya R. Odinezenko.</li>
+			    <li>The command-line tools build on systems whose C
+			        library has no <i>strnlen</i>, such as Mac OS&nbsp;X
+			        10.5. Reported by Robert Kausch.</li>
+			    <li>LAME builds with a toolchain that cannot restrict
+			        which symbols a shared library exports, such as
+			        <i>tcc</i>. <i>libmp3lame</i> then exports every
+			        symbol it defines rather than only its documented
+			        interface, and configure says so. Reported by Elio
+			        Blanca.</li>
+			    <li>A build configured with <i>--enable-debug</i> traps
+			        floating point exceptions on more systems. The
+			        trapping that option adds is compiled wherever the
+			        platform offers a way to arm the exceptions, which
+			        now includes the BSDs; where it offers none, a debug
+			        build simply does not trap them. Reported by Sylvain
+			        Carette, bug ticket
+			        <i class="ticket">[ #514 ]</i>.</li>
+			</ul>
+		    </li>
+		    <li><b>mp3x and mp3rtp</b>
+			<ul>
+			    <li><i>mp3rtp</i> stops with an error when the encoder
+			        fails at the end of the stream.</li>
+			    <li><i>mp3rtp</i> stops with an error when an option
+			        value is rejected or the input cannot be read. Its
+			        <i>--help</i> exits with status 0.</li>
+			    <li>The <i>mp3x</i> frame analyzer has been migrated from
+			        GTK&nbsp;1.2 to GTK&nbsp;4 (4.10 or later). It keeps
+			        all existing features and gains opening and replacing a
+			        file from within the program, a list of recent files,
+			        and PNG export of the graphs. On Windows it is only
+			        buildable with Visual Studio, for 64&nbsp;bit. It now
+			        also has a manual page, <i>mp3x(1)</i>, describing the
+			        graphs, the display controls and the keyboard.
+			        Patch by Maya R. Odinezenko, patch ticket
+			        <i class="ticket">[ #104 ]</i>.</li>
+			    <li>The frame analyzer's spectral display shows real
+			        values again. Its per-band buffer holds doubles but
+			        was filled from the encoder's FLOAT array by a raw
+			        byte copy, so in the usual build the MDCT display was
+			        garbage. Patch by Maya R. Odinezenko.</li>
+			    <li><i>mp3rtp</i> takes a host name as its
+			        destination as well as an IPv4 or an IPv6
+			        address, and does so identically on every
+			        platform. Building it for IPv4 destinations
+			        only is still possible, and that switch now
+			        exists on Windows too.</li>
+			    <li><i>mp3rtp</i> no longer cuts its destination address
+			        short in builds without IPv6. Addresses longer than
+			        eleven characters were truncated and the stream went
+			        to a different host than the one given, without a
+			        message.</li>
+			    <li><i>mp3rtp</i> no longer closes its output file on
+			        two startup error paths that run before the file is
+			        opened - the socket setup failing, and the argument
+			        vector failing to allocate.</li>
+			    <li><i>mp3rtp</i>'s level display shows the level of the
+			        audio being encoded, also at the end of a file.</li>
+			</ul>
+		    </li>
+		    <li><b>Documentation</b>
+			<ul>
+			    <li>The manual page now describes every command-line
+			        option, having been missing fourteen of them,
+			        <i>--nogaptags</i> and <i>--flush</i> among them.
+			        Reported by an anonymous user and by lvqcl, bug
+			        ticket <i class="ticket">[ #452 ]</i>.</li>
+			    <li>The plain-text <i>USAGE</i> is generated from the
+			        HTML documentation instead of being kept beside it
+			        by hand, so the two say the same thing. It had been
+			        missing fourteen of the command-line options and
+			        misspelling <i>--resample</i>. The examples it
+			        carried are now on the <i>Usage of LAME</i> page,
+			        where the rest of the introduction is, along with
+			        two more: encoding raw PCM through a pipe, and
+			        filtering explicitly at a low bitrate. Every
+			        example in the documentation has been run.</li>
+			    <li>The settings reference describes the options that
+			        set ID3 tag fields - artist, title, album, year,
+			        comment, track, genre, artwork and the user-defined
+			        ones - and the two that choose the character set an
+			        ID3v2 tag is written in. It also records what the
+			        other accounts of these options do not: setting the
+			        same user-defined field twice replaces it rather
+			        than adding a second copy.</li>
+			    <li><i>mp3rtp</i> now has a manual page. It is installed
+			        where the program itself is, and is part of every
+			        distribution regardless of how the tree it was made
+			        from was configured. Manual page contributed by
+			        Fabian Greffrath.</li>
+			    <li>Doxygen documentation is now generated, in two
+			        flavors. The public one describes the official
+			        libmp3lame API. The internal one additionally
+			        surfaces the static internals, the Windows modules
+			        (<i>Dll</i>, <i>dshow</i>, <i>ACM</i>), the unit
+			        tests and the maintainer guides, and is the place to
+			        look when working on LAME rather than with it. Both
+			        can be generated from a release tarball. Only a small
+			        part of the source carries documentation comments so
+			        far, so both documents are still far from
+			        complete.</li>
+			    <li>The HTML documentation is installed under the
+			        directory <i>configure</i> was given, so
+			        <i>--docdir</i> now decides where it goes. Its
+			        default location is unchanged. Reported by an
+			        anonymous user, bug ticket
+			        <i class="ticket">[ #347 ]</i>.</li>
+			</ul>
+		    </li>
+		    <li><b>Maintainer infrastructure</b>
+			<ul>
+			    <li>LAME has a unit-test suite, built with CMocka and
+			        run by <i>make check</i>. It is opt-in:
+			        <i>--enable-unit-tests</i> requires CMocka through
+			        pkg-config and fails if it is absent, and an
+			        ordinary build is unaffected.</li>
+			    <li>A new <i>maintainer</i> directory holds the helper
+			        scripts used to develop and test LAME: build matrix
+			        generators, Windows dependency setup and the two
+			        comparison harnesses below. They are not needed to
+			        build or use LAME and are described in the internal
+			        documentation.</li>
+			    <li>Two harnesses compare a change against a baseline
+			        build: one measures encoding speed, the other scores
+			        the perceived quality of the encoded audio with PEAQ
+			        (ITU-R BS.1387) against a reference corpus. Most
+			        changes must not alter the bitstream at all and
+			        comparing the two files is the whole test; for a
+			        change which is meant to alter it, a byte comparison
+			        only says that something moved, and these answer
+			        whether the result is slower and whether the
+			        difference can be heard.</li>
+			    <li>In maintainer mode the GCC/Clang build compiles
+			        with additional warnings enabled and treated as
+			        errors, so a newly introduced warning fails the
+			        build. This applies only to
+			        <i>--enable-maintainer-mode</i>; ordinary and
+			        release builds are unaffected.</li>
+			    <li>An alpha or beta build made from a Subversion or git
+			        working copy names that working copy's revision in
+			        its version string. Release builds are unaffected.
+			        Based on a patch by Elio Blanca, patch ticket
+			        <i class="ticket">[ #85 ]</i>.</li>
+			</ul>
+		    </li>
+		    <li><b>Removals and deprecations</b>
+			<ul>
+			    <li>The hand-written assembler routines are gone,
+			        replaced by the vectorized C routines above, together
+			        with everything that selected them: the
+			        <i>--enable-nasm</i> option and the NASM and SSE2
+			        Visual Studio configurations. They needed an
+			        <b>external assembler</b> to build, could not be used
+			        on any 64-bit host, targeted an instruction set
+			        removed from processors in 2010, and half of the
+			        files had not been assembled by any build system in
+			        this century. Building LAME needs no external
+			        assembler on any platform now. <i>--noasm</i> keeps
+			        its three values, and <i>--vector&nbsp;none</i> runs
+			        the plain C code, which is how the vector routines are
+			        compared against it.</li>
+			    <li>The unused bundled mpglib and Amiga MPEGA decoder
+			        paths are gone. Decoding has gone through libmpg123
+			        since 3.101, so no build still selected them.
+			        Dropping the dead code also removes an unbounded
+			        recursion in the old header search that a crafted
+			        stream could have driven; the public decode
+			        interface is unchanged.</li>
+			    <li>The long-deprecated <i>--ogginput</i> option is
+			        gone; Ogg Vorbis input support was dropped long ago
+			        and the option only printed a notice.</li>
+			    <li>The RPM spec file is no longer part of the source
+			        tree or the release tarball. The RPM-based
+			        distributions build LAME from spec files of their
+			        own. Patch ticket <i class="ticket">[ #31 ]</i>.</li>
+			</ul>
+		    </li>
+		</ul>
+            </li>
+	</ul>
         <hr>
         <h3>LAME 4.0 &nbsp;July 11 2026</h3>
         <p><i>Security scores assume LAME runs under a non-privileged account. For frontend-only
@@ -233,7 +1140,7 @@
                     <li>
                         HIP decoder bug fixed: decoding mixed blocks of lower 
                         sample frequency Layer3 data resulted in internal buffer 
-                        overflow (write). Thanks to Henri Salo</i>
+                        overflow (write). Thanks to Henri Salo
                     </li>
                 </ul>
             </li>
@@ -409,6 +1316,7 @@
                             <li>Get rid of a transitional package</li>
                             <li>Much more to come...</li>
                         </ul>
+                    </li>
                     <li>Minor fix to validate the history file correctly</li>
                 </ul>
             </li>
@@ -730,6 +1638,7 @@
                             <li><span class="quality">the "out-of-bits" strategy is reworked</span>
                             </li>
                         </ul>
+                    </li>
                     <li><span class="quality">It was possible, that the "interchannel masking effects feature"
                         was used by the dual-channel-mode for bi-lingual encodings too. It was meant to work
                         on stereo L/R channels only.</span>
@@ -754,6 +1663,7 @@
                 Robert Hegemann:
                 <ul>
                     <li>Fix for Bugtracker item <i class="ticket">[ 1719593 ] Track numbers > 255 not allowed even with --id3v2-only</i>
+                    </li>
                     <li>Fix for Bugtracker item <i class="ticket">[ 1742623 ] fail(lame --mp3input -m m -b 128 --resample 8 *.mp3 **.mp3)</i><br>
                         The problem here was, the input files are MPEG-1 Layer2 files named as MP3s. Even if you leave out
                         the --mp3input switch LAME tried to decode the input files as Layer3 files because of the file name
@@ -1632,6 +2542,7 @@
                     <li><span class="quality">improvements to
                         psychoacoustics</span><span class="other">
                         (--nspsytune)</span>
+                    </li>
                     <li><span class="quality">BUG in long block
                         pre echo control fixed </span><span class="other">
                         (some out of range array access in M/S psychoacoustics)</span>
@@ -3310,6 +4221,7 @@
                         </ul>
                     </li>
                 </ul>
+            </li>
             <li>
                 In Progess:
                 <ul>
