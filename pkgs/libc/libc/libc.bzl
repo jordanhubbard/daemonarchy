@@ -99,6 +99,7 @@ COPTS = [
     "-D_USE_LG_VADDR_WIDE",
     "-ftls-model=initial-exec",
     "-Ipkgs/libc/libc/include",
+    "-Ipkgs/libc/libsys",
     "-Ipkgs/libc/libc/resolv",
     "-Ipkgs/libc/libc/net",
     "-Ipkgs/libc/libc/rpc",

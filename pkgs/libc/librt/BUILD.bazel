@@ -13,9 +13,11 @@ freebsd_lib(
         "timer.c",
         "sigev_thread.h",
         "//pkgs/libc/libc:include_hdrs",
+        "//pkgs/libc/libsys:headers",
     ],
     copts = [
         "-Ipkgs/libc/libc/include",
+        "-Ipkgs/libc/libsys",
         "-fexceptions",
         "-Wall",
     ],

@@ -14,10 +14,12 @@ freebsd_lib(
     srcs = ["//pkgs/libc/libc:gen/dlfcn.c"],
     hdrs = [
         "//pkgs/libc/libc:libdl_headers",
+        "//pkgs/libc/libsys:headers",
         "//pkgs/libc/rtld-elf:rtld_headers",
     ],
     copts = [
         "-Ipkgs/libc/libc/include",
+        "-Ipkgs/libc/libsys",
         "-Ipkgs/libc/rtld-elf",
         "-DIN_LIBDL",
         "-DPIC",

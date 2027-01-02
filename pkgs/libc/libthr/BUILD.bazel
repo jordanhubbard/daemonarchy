@@ -42,6 +42,7 @@ COPTS = [
     "-fexceptions",
     "-fno-stack-protector",
     "-Ipkgs/libc/libc/include",
+    "-Ipkgs/libc/libsys",
     "-Ipkgs/libc/libthr/thread",
     "-Ipkgs/libc/libthr/sys",
     "-Ipkgs/libc/rtld-elf",

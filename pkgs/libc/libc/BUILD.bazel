@@ -28,7 +28,7 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-exports_files(["string/memcpy.c", "string/memset.c", "string/strlcpy.c", "string/bcopy.c"])
+exports_files(["string/%s.c" % n for n in ["bcopy", "fls", "flsl", "flsll", "memcmp", "memcpy", "memset", "stpcpy", "strlcpy", "strlen"]])
 
 # ======================================================================================================
 # Native libc (Daemonarchy 1.7 BAZEL-001). Written by hand from lib/libc/Makefile and the Makefile.inc
@@ -86,10 +86,10 @@ filegroup(
 )
 
 # aarch64/string/Makefile.inc: AARCH64_STRING_FUNCS are Arm Optimized Routines files wrapped in a generated
-# <func>.S (when libc/aarch64/string has no <func>.S of its own: memmove, strchr and strrchr have), and the
+# <func>.S (when libc/aarch64/string has no <func>.S of its own: memmove, strchr, strchrnul and strrchr have), and the
 # *-mops.S ifunc files are generated the same way. They replace the machine independent <func>.c.
 _A64_FUNCS = ["memcmp", "memmove", "memrchr", "stpcpy", "strchr", "strchrnul", "strcpy", "strnlen", "strrchr"]
-_A64_GENERATED = ["memcmp", "memrchr", "stpcpy", "strchrnul", "strcpy", "strnlen"]
+_A64_GENERATED = ["memcmp", "memrchr", "stpcpy", "strcpy", "strnlen"]
 _A64_MOPS = ["memcpy-mops", "memmove-mops", "memset-mops"]
 
 genrule(
@@ -100,7 +100,7 @@ genrule(
 )
 
 _A64_STRING = [s for s in AARCH64["string_mi"] if s.split("/")[-1].rsplit(".", 1)[0] not in _A64_FUNCS] + [
-    "aarch64/string/memmove.S", "aarch64/string/strchr.S", "aarch64/string/strrchr.S",
+    "aarch64/string/memmove.S", "aarch64/string/strchr.S", "aarch64/string/strchrnul.S", "aarch64/string/strrchr.S",
 ] + [":gen_aarch64_string/" + n + ".S" for n in _A64_GENERATED + _A64_MOPS]
 
 _MAIN_COMMON = ["csu", "db", "compat43", "gdtoa", "gmon", "iconv", "inet", "isc", "locale", "nameser", "net", "nls", "posix1e", "regex", "resolv", "stdbit", "stdio", "secure", "uuid", "rpc", "xdr", "yp", "capability", "sys_c", "stdlib_c99exit", "malloc", "stdtime"]
@@ -242,7 +242,7 @@ shared_object(
     version_map = ":c_version_map",
     shared_deps = ["//pkgs/libc/libsys:libsys.so.7"],
     extra_inputs = ["//pkgs/toolchain/libcompiler_rt:libcompiler_rt_a"],
-    linkopts = ["-Wl,--auxiliary,libsys.so.7", "$(location //pkgs/toolchain/libcompiler_rt:libcompiler_rt_a)"],
+    linkopts = ["-Wl,--auxiliary,libsys.so.7", "-Wl,-znodelete", "$(location //pkgs/toolchain/libcompiler_rt:libcompiler_rt_a)"],
 )
 
 static_archive(name = "libc_a", out = "libc.a", deps = [":c_static"], visibility = ["//visibility:public"])
