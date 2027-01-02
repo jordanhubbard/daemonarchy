@@ -1,0 +1,13 @@
+--- bin/omarchy-install-dev-env.orig
++++ bin/omarchy-install-dev-env
+@@ -20,7 +20,9 @@
+
+ install_node() {
+   echo -e "Installing Node.js...\n"
+-  mise use --global node
++  # Node's upstream binary downloads do not target FreeBSD. Use its native
++  # package instead of asking mise to install a Linux runtime.
++  omarchy-pkg-add nodejs
+ }
+
+ case "$1" in

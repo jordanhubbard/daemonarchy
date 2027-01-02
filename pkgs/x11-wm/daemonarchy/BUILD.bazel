@@ -9,7 +9,7 @@ package(default_visibility = ["//visibility:public"])
 # The art that replaces Omarchy's own wherever its package would show it.
 filegroup(
     name = "branding",
-    srcs = ["src/about.txt", "src/mark.svg", "src/screensaver.txt", "src/wordmark.svg"],
+    srcs = ["src/about.txt", "src/mark.svg", "src/omarchy.ttf", "src/screensaver.txt", "src/wordmark.svg"],
 )
 
 upstream_build(

@@ -4,12 +4,15 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"])
 
-# omarchy 4.0.4 (basecamp/omarchy v4.0.4, 124 MB) as a reference component: SOURCE.json here, the tree from build/fetch/source_ref.bzl,
-# the 12 port patches applied there.  The FreeBSD layer (jordanhubbard/omarchy-freebsd 3e8359b, //pkgs/x11-wm/omarchy-freebsd) adapts the
+# omarchy 4.6.3 (basecamp/omarchy v4.6.3, 160 MB) as a reference component: SOURCE.json here, the tree from build/fetch/source_ref.bzl,
+# the 22 port patches applied there.  The FreeBSD layer (jordanhubbard/omarchy-freebsd 3e8359b, //pkgs/x11-wm/omarchy-freebsd) adapts the
 # tree with its freebsdize script and supplies the compat tools, helpers and session files.  Everything installs under the unified /usr
 # prefix (PREFIX and LOCALBASE are both /usr; the port used /usr/local).  Needs bash, perl, sed, magick (icon thumbnails) on the
 # build host and the C compiler for pdeathsig, session-reaper and omarchy-bluetooth-le.  Python is a run-time need of the helper scripts only
 # (build/closure/python-allowlist.txt, port:x11-wm/omarchy).
+# sddm/: upstream dropped SDDM for greetd (Linux-only here).  It is default/sddm and etc/sddm.conf.d of the last upstream
+# commit that had them (f9ba2ffd918d, MIT), without logo.png, which is drawn from the Daemonarchy wordmark below.
+# Dispositions of the 4.0.4 -> 4.6.3 changes: docs/omarchy-4.6.3-sync.md.
 alias(
     name = "archive",
     actual = "@source_refs//:pkgs_x11_wm_omarchy_archive",
@@ -38,6 +41,7 @@ PREFIX_SHARE="applications bash-completion chromium cups fonts fontconfig fzf he
 GNU_COREUTILS="b2sum base32 base64 basename basenc cat chgrp chmod chown chroot cksum comm cp csplit cut date dd df dir dircolors dirname du echo env expand expr factor false fmt fold groups head hostid id install join kill link ln logname ls md5sum mkdir mkfifo mknod mktemp mv nice nl nohup nproc numfmt od paste pathchk pinky pr printenv printf ptx pwd readlink realpath rm rmdir seq sha1sum sha224sum sha256sum sha384sum sha512sum shred shuf sleep sort split stdbuf stty sum sync tac tail tee test timeout touch tr true truncate tsort tty uname unexpand uniq unlink uptime users vdir wc who whoami yes"
 GNU_OTHER="stat:gnustat awk:gawk egrep:gegrep fgrep:gfgrep find:gfind getopt:getopt grep:ggrep sed:gsed xargs:gxargs"
 COMPAT_TOOLS="brightnessctl journalctl powerprofilesctl setpriv systemctl systemd-cat systemd-inhibit systemd-run timedatectl uwsm uwsm-app"
+cp -R "$here/pkgs/x11-wm/omarchy/sddm/." "$R/"
 cp "$FB"/freebsd-bin/* "$R/bin/"
 sed -e "s!%%DATADIR%%!$DATADIR!g; s!%%PREFIX%%!$P!g; s!%%LOCALBASE%%!$LB!g" \
     -e "s!%%PREFIX_SHARE%%!$(echo $PREFIX_SHARE | tr ' ' '|')!g; s!%%GNU_COREUTILS%%!$(echo $GNU_COREUTILS | tr ' ' '|')!g" \
@@ -47,6 +51,13 @@ grep -rlI -e '/usr/local/bin/python3' -e '/usr/local/bin/perl' "$R" "$W/freebsdi
   sed -i '' -e 's|/usr/local/bin/python3|/usr/bin/python3|g' -e 's|/usr/local/bin/perl|/usr/bin/perl|g' "$f"
 done
 PYTHON_CMD=/usr/bin/python3; PERL=/usr/bin/perl
+# The logo glyph (U+E900) the bar, menu and fastfetch draw is the Daemonarchy mark.  daemonarchy/src/omarchy.ttf is upstream's
+# icon font with only that glyph redrawn, so it must be regenerated whenever upstream's font changes.
+B="$here/pkgs/x11-wm/daemonarchy/src"
+F="$R/default/fonts/omarchy/omarchy.ttf"
+[ "$(sha256 -q "$F")" = d969e4c227bf39ab08ec2da68aa880159cd45c98bf666f5a646f3b4e4f03a516 ] ||
+  { echo "upstream icon font changed: regenerate pkgs/x11-wm/daemonarchy/src/omarchy.ttf" >&2; exit 1; }
+cp "$B/omarchy.ttf" "$F"
 cc -O2 -o "$W/pdeathsig" "$FB/pdeathsig.c"
 cc -O2 -o "$W/session-reaper" "$FB/session-reaper.c"
 cc -O2 -o "$W/omarchy-bluetooth-le" "$FB/omarchy-bluetooth-le.c" -lbluetooth
@@ -70,9 +81,12 @@ mkdir -p "$O$DATADIR/bin" "$O$P/bin"
   install -m 0555 "$f" "$O$P/bin/$f"
   ln -sf "../../../bin/$f" "$O$DATADIR/bin/$f"
 done)
-for d in applications config default install migrations shell themes; do
+for d in applications config default icons install migrations shell themes; do
   copytree "$R/$d" "$O$DATADIR/$d"
 done
+# Linux boot-loader and initramfs assets; of the splash only the QML the session's cover draws is used.
+rm -rf "$O$DATADIR/default/boot" "$O$DATADIR/default/initcpio" "$O$DATADIR/default/splash"
+copytree "$R/default/splash/ui" "$O$DATADIR/default/splash/ui"
 rm -rf "$O$DATADIR/applications/icons"
 install -m 0444 "$R/version" "$R/logo.txt" "$R/logo.svg" "$R/icon.txt" "$R/icon.png" "$O$DATADIR/"
 # FreeBSD support: package map, extra session units, compat tools, GNU links.
@@ -122,7 +136,6 @@ copytree "$R/default/sddm/omarchy" "$O$P/share/sddm/themes/omarchy"
 install -m 0444 "$R/default/sddm/hyprland.lua" "$O$P/share/sddm/"
 # Nothing a user sees is another project's brand: the wordmark, icon and login theme art are Daemonarchy's (the sources' licences and origin stay
 # in the packaged licence files and the documentation).
-B="$here/pkgs/x11-wm/daemonarchy/src"
 rm -f "$O$DATADIR/logo.txt" "$O$DATADIR/logo.svg" "$O$DATADIR/icon.txt" "$O$DATADIR/icon.png" "$O$P/share/sddm/themes/omarchy/logo.png"
 install -m 0444 "$B/screensaver.txt" "$O$DATADIR/logo.txt"
 install -m 0444 "$B/wordmark.svg" "$O$DATADIR/logo.svg"
@@ -144,15 +157,15 @@ install -m 0444 "$R/default/fonts/omarchy/omarchy.ttf" "$O$P/share/fonts/omarchy
      done ;;
   esac
 done)
-install -m 0444 "$R/icon.png" "$O$P/share/pixmaps/omarchy.png"
-install -m 0444 "$R/icon.png" "$O$P/share/icons/hicolor/256x256/apps/omarchy.png"
+install -m 0444 "$O$DATADIR/icon.png" "$O$P/share/pixmaps/omarchy.png"
+rsvg-convert -w 256 "$B/mark.svg" -o "$O$P/share/icons/hicolor/256x256/apps/omarchy.png"
 # The tree Arch ships in /etc/skel, copied into a user's home by seed-user on first session.
 K="$O$DATADIR/skel"
 mkdir -p "$K/.config/omarchy/branding" "$K/.local/share/applications" "$K/.local/share/nautilus-python/extensions" \
   "$K/.local/state/omarchy/migrations" "$K/.local/state/omarchy/toggles/hypr" "$K/.local/state/tensaku"
 copytree "$R/config" "$K/.config"
-install -m 0444 "$R/logo.txt" "$K/.config/omarchy/branding/screensaver.txt"
-install -m 0444 "$R/icon.txt" "$K/.config/omarchy/branding/about.txt"
+install -m 0444 "$B/screensaver.txt" "$K/.config/omarchy/branding/screensaver.txt"
+install -m 0444 "$B/about.txt" "$K/.config/omarchy/branding/about.txt"
 install -m 0444 "$R"/applications/*.desktop "$K/.local/share/applications/"
 install -m 0444 "$R"/default/nautilus-python/extensions/*.py "$K/.local/share/nautilus-python/extensions/"
 install -m 0444 "$R/default/hypr/toggles/flags.lua" "$K/.local/state/omarchy/toggles/hypr/"
@@ -168,7 +181,7 @@ find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 
     origin = "x11-wm/omarchy",
     owner = "desktop",
     pname = "omarchy",
-    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files", "//pkgs/x11-wm/daemonarchy:branding"] + glob(["patches/*"]),
+    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files", "//pkgs/x11-wm/daemonarchy:branding"] + glob(["patches/*", "sddm/**"]),
     stratum = "app",
-    version = "4.0.4",
+    version = "4.6.3",
 )
