@@ -196,6 +196,8 @@ State &State::refresh() {
   ambient = s.count("ambient") ? s["ambient"] == "1" : true;
   Settings st = read_settings(dir + "/status");
   device_error = st["mode"] == "off" ? st["reason"] : "";
+  // A device that was not there when a player last looked (USB audio still attaching, or plugged in since) is not remembered.
+  if (device_error == "no audio device" && device_present(env)) device_error.clear();
   return *this;
 }
 
@@ -913,7 +915,7 @@ bool ensure(const Env &env, double idle_exit, const std::string &self_exe) {
   if (!device_present(env)) { write_settings(dir + "/status", {{"mode", "off"}, {"reason", "no audio device"}}); return false; }
   if (player_pid(dir)) return true;
   std::string exe = self_exe.empty() ? get(env, "DAEMONARCHY_SOUND_BIN") : self_exe;
-  if (exe.empty()) return false;
+  if (exe.empty()) exe = kPlayerPath;   // a front end that is not the player itself (the dashboard, the first boot)
   pid_t pid = fork();
   if (pid < 0) return false;
   if (pid == 0) {

@@ -16,40 +16,7 @@ Json first_boot_params(const InstallConfig &config, const std::string &target) {
   p.set("hostname", jstr(config.hostname));
   p.set("user", jstr(config.accounts.empty() ? "" : config.accounts[0].name));
   p.set("ssh_enable", jbool(config.ssh_enable));
-  return p;
-}
-
-void h_first_boot(Context &ctx, const Json &p) {
-  std::string target = p.at("target").s;
-  dfb::Answers a;
-  if (const Keyboard *k = find_keyboard(p.at("keyboard").s)) {
-    a.keymap = keyboard_vt_map(*k, target + "/usr/share/vt/keymaps");       // the installed system's own keymap files decide
-    a.xkb_layout = k->xkb_layout;
-    if (a.keymap.empty() && !k->vt.empty()) ctx.say("keymap " + k->vt + " is not in the installed system; the console stays as it is");
-  }
-  a.locale = p.at("locale").s;
-  a.hostname = p.at("hostname").s;
-  a.user = p.at("user").s;
-  a.ssh_enable = p.at("ssh_enable").b;
-  std::string dir = target + "/var/db/daemonarchy";
-  for (size_t i = 1; i <= dir.size(); i++) if (i == dir.size() || dir[i] == '/') mkdir(dir.substr(0, i).c_str(), 0755);
-  FILE *f = fopen((target + "/" + dfb::ANSWERS_FILE).c_str(), "w");
-  if (!f) throw StepError("cannot write the first-boot answers");
-  std::string text = a.render();
-  bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
-  ok = fclose(f) == 0 && ok;
-  if (!ok) throw StepError("cannot write the first-boot answers");
-  if (!dfb::set_rc_var(target, "daemonarchy_first_boot_enable", "YES")) throw StepError("cannot enable the first-boot service");
-}
-
-Json wifi_params(const InstallConfig &config, const std::string &target) {
-  Json p = jobj();
-  p.set("target", jstr(target));
-  p.set("mode", jstr(config.network.mode));          // wifi: the answers name the network; otherwise the live session's saved profile, if any
-  p.set("radio", jstr(config.network.interface));
-  p.set("ssid", jstr(config.network.wifi_ssid));
-  p.set("country", jstr(config.network.wifi_country));
-  p.set("hidden", jbool(config.network.wifi_hidden));
+  if (!config.sound.empty()) p.set("sound", jstr(config.sound));
   return p;
 }
 
@@ -73,6 +40,47 @@ void put_file(const std::string &path, const std::string &data, bool append, mod
   if (!ok) throw StepError("cannot write " + path);
 }
 }  // namespace
+
+void h_first_boot(Context &ctx, const Json &p) {
+  std::string target = p.at("target").s;
+  dfb::Answers a;
+  if (const Keyboard *k = find_keyboard(p.at("keyboard").s)) {
+    a.keymap = keyboard_vt_map(*k, target + "/usr/share/vt/keymaps");       // the installed system's own keymap files decide
+    a.xkb_layout = k->xkb_layout;
+    if (a.keymap.empty() && !k->vt.empty()) ctx.say("keymap " + k->vt + " is not in the installed system; the console stays as it is");
+  }
+  a.locale = p.at("locale").s;
+  a.hostname = p.at("hostname").s;
+  a.user = p.at("user").s;
+  a.ssh_enable = p.at("ssh_enable").b;
+  if (const Json *s = p.find("sound")) a.sound = s->s;
+  std::string dir = target + "/var/db/daemonarchy";
+  for (size_t i = 1; i <= dir.size(); i++) if (i == dir.size() || dir[i] == '/') mkdir(dir.substr(0, i).c_str(), 0755);
+  FILE *f = fopen((target + "/" + dfb::ANSWERS_FILE).c_str(), "w");
+  if (!f) throw StepError("cannot write the first-boot answers");
+  std::string text = a.render();
+  bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
+  ok = fclose(f) == 0 && ok;
+  if (!ok) throw StepError("cannot write the first-boot answers");
+  if (!dfb::set_rc_var(target, "daemonarchy_first_boot_enable", "YES")) throw StepError("cannot enable the first-boot service");
+  if (!a.sound.empty()) {   // the loader passes it to kenv, where the player reads it at every boot
+    mkdir((target + "/boot").c_str(), 0755);
+    const std::string conf = target + "/boot/loader.conf.local", line = "daemonarchy.sound=\"" + a.sound + "\"\n";
+    std::string have;
+    if (!slurp_file(conf, &have) || have.find(line) == std::string::npos) put_file(conf, line, true, 0644);
+  }
+}
+
+Json wifi_params(const InstallConfig &config, const std::string &target) {
+  Json p = jobj();
+  p.set("target", jstr(target));
+  p.set("mode", jstr(config.network.mode));          // wifi: the answers name the network; otherwise the live session's saved profile, if any
+  p.set("radio", jstr(config.network.interface));
+  p.set("ssid", jstr(config.network.wifi_ssid));
+  p.set("country", jstr(config.network.wifi_country));
+  p.set("hidden", jbool(config.network.wifi_hidden));
+  return p;
+}
 
 void h_wifi(Context &ctx, const Json &p) {
   const InstallConfig &cfg = *ctx.config;

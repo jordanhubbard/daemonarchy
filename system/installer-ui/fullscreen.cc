@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+#include <sys/wait.h>
 #include "system/common/posix.hpp"
 #include "system/installer-ui/fullscreen.h"
 #include "system/installer-ui/sound.h"
@@ -777,6 +778,7 @@ class App {
     try {
       client = std::make_unique<sound::Client>(env);
       director = std::make_unique<sound::Director>(*client);
+      sound::ensure(env);   // the first stage's cue must not find the player still absent
     } catch (...) { director.reset(); client.reset(); }
   }
 
@@ -837,9 +839,11 @@ class App {
   // g or x: open the Extensions menu in a tmux window. It never touches the installation.
   void open_extensions(const std::string &category) {
     if (getenv_or("DAEMONARCHY_GAMES", "") == "off") return say("Extensions are turned off.");
-    if (!tmux.active) return say("Extensions need the tmux windows, which are not available here.");
+    // without tmux (the installer medium's console) the installed games take over the screen; downloadable extensions still need a window
+    if (!tmux.active && (category != "games" || !keyboard)) return say("Extensions need the tmux windows, which are not available here.");
     if (monitor.result) return say("The installation has finished.");
     if (access(preempt_path().c_str(), F_OK) == 0) return say("The installation needs your attention first.");
+    if (!tmux.active) { play_games = true; return; }
     std::string dir = getenv_or("DAEMONARCHY_INSTALLER_LIBEXEC", "/usr/local/libexec/daemonarchy-installer");
     std::string cmd = shell_quote(dir + "/daemonarchy-extensions") + " menu" + (category.empty() ? "" : " " + category);
     std::string run = "tmux new-window -n extensions " + shell_quote(cmd) + " >/dev/null 2>&1";
@@ -868,6 +872,8 @@ class App {
       }
     }
   }
+
+  bool play_games = false;   // set by 'g' without tmux; the loop gives the terminal to daemonarchy-games
 
   void feed_sound(const Frame &f) {
     if (!director) return;
@@ -964,6 +970,41 @@ void write_summary(const std::string &path, const std::vector<std::string> &rows
 }
 }  // namespace
 
+// The installed games on this terminal while the installation goes on (it runs as a farmd job; only this screen waits). The games are stopped as soon as
+// the installation has a result or a pairing waits for the operator, and the progress screen comes back.
+static void run_games(Monitor &monitor, App &app) {
+  std::string bin = app.getenv_or("DAEMONARCHY_GAMES_BIN", "/usr/bin/daemonarchy-games");
+  if (access(bin.c_str(), X_OK) != 0) return app.say("No games are installed on this medium.");
+  struct termios tty;
+  bool have_tty = tcgetattr(0, &tty) == 0;
+  if (have_tty) {
+    struct termios cooked = tty;
+    cooked.c_lflag |= ICANON | ECHO | ISIG;
+    cooked.c_iflag |= ICRNL;
+    tcsetattr(0, TCSANOW, &cooked);
+  }
+  std::cout.flush();
+  pid_t pid = fork();
+  if (pid == 0) {
+    execl(bin.c_str(), "daemonarchy-games", (char *)nullptr);
+    _exit(127);
+  }
+  int status = 0;
+  while (pid > 0 && waitpid(pid, &status, WNOHANG) == 0) {
+    monitor.poll();
+    Frame f{monitor, monitor.snapshot(), nullptr};
+    app.feed_sound(f);
+    if (monitor.result || app.pairing_pending() || g_signal) {
+      kill(pid, SIGTERM);
+      for (int i = 0; i < 20 && waitpid(pid, &status, WNOHANG) == 0; ++i) usleep(100000);
+      if (waitpid(pid, &status, WNOHANG) == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); }
+      break;
+    }
+    usleep(200000);
+  }
+  if (have_tty) tcsetattr(0, TCSAFLUSH, &tty);
+}
+
 int run_interactive(Monitor &monitor, std::shared_ptr<Activity> activity, const RunOptions &options, bool &finished) {
   Env env = environment();
   std::string tty;
@@ -1023,6 +1064,16 @@ int run_interactive(Monitor &monitor, std::shared_ptr<Activity> activity, const 
         next_frame = now + std::max(1.0 / fps, cost * 4);
       }
       if (app.quit) { code = *app.quit; break; }
+      if (app.play_games) {
+        app.play_games = false;
+        screen->leave(true);
+        run_games(monitor, app);
+        app.redraw = false;
+        screen = std::make_unique<Screen>(std::cout, app.colors, std::make_pair(0, 0), true, std::nullopt, true);
+        screen->enter();
+        next_frame = 0;
+        continue;
+      }
       bool waiting_for_panes = monitor.result && app.tmux.other_panes(now) > 0;
       if (monitor.result && !waiting_for_panes) {
         if (celebrate_until < 0) {

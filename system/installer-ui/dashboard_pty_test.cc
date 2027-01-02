@@ -180,6 +180,22 @@ int main(int, char **argv) {
     CHECK(out.find("DAEMONARCHY /") != std::string::npos);
     CHECK(out.find('\033') == std::string::npos);
   }
+  // 5. 'g' without tmux: the installed games take the terminal while the installation goes on, and are stopped when it has a result.
+  {
+    std::ofstream(log, std::ios::binary | std::ios::trunc) << full.substr(0, full.size() / 3);
+    unlink(status.c_str());
+    unlink(exit_file.c_str());
+    const std::string games = tmp + "/games", marker = tmp + "/played";
+    std::ofstream(games) << "#!/bin/sh\necho played > '" << marker << "'\nsleep 1\necho 0 > '" << status << "'\nexec sleep 60\n";
+    chmod(games.c_str(), 0755);
+    std::vector<std::string> with = env;
+    with.push_back("DAEMONARCHY_GAMES=");
+    with.push_back("DAEMONARCHY_GAMES_BIN=" + games);
+    Run r = run(binary, {"--exit-file", exit_file, log, status}, "g", 1.0, 30, with);
+    CHECK(!r.timed_out);
+    CHECK(r.code == 0);
+    CHECK(slurp(marker) == "played\n");
+  }
   if (failures) return 1;
   std::cout << "dashboard_pty_test: ok\n";
   return 0;

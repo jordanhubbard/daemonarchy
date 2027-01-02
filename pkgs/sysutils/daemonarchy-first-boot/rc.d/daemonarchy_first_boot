@@ -1,22 +1,37 @@
 #!/bin/sh
 #
 # PROVIDE: daemonarchy_first_boot
-# REQUIRE: FILESYSTEMS
+# REQUIRE: FILESYSTEMS cleanvar devmatch
 # BEFORE: ntpdate ntpd LOGIN
 # KEYWORD: nojail shutdown
 #
-# The clock floor on every boot, and the installer's answers once (daemonarchy-first-boot(8)).
+# The clock floor on every boot, the installer's answers once, and the boot chime (daemonarchy-first-boot(8)).
+#
+#   daemonarchy_chime_enable="NO"   in rc.conf turns the chime and welcome sound off
+#   daemonarchy.sound="off"         in loader.conf does the same (the installer writes its sound choice there)
 
 . /etc/rc.subr
 
 name=daemonarchy_first_boot
 rcvar=daemonarchy_first_boot_enable
 desc="Clock floor and the installer's first-boot answers"
-start_cmd="/usr/sbin/daemonarchy-first-boot start"
+start_cmd="daemonarchy_first_boot_start"
 stop_cmd="/usr/sbin/daemonarchy-first-boot stop"
 extra_commands="save"
 save_cmd="/usr/sbin/daemonarchy-first-boot clock save"
 
 load_rc_config $name
 : ${daemonarchy_first_boot_enable:="YES"}
+: ${daemonarchy_chime_enable:="YES"}
+
+daemonarchy_first_boot_start()
+{
+	# A screen console may make sound; a serial-only or null console is silent (1.6.x daemonarchy_greeting).
+	case " $(kenv -q console 2>/dev/null) " in
+	*" vidconsole "*|*" efi "*|*" efifb "*|"  ") export DAEMONARCHY_CONSOLE=vt ;;
+	esac
+	checkyesno daemonarchy_chime_enable || export DAEMONARCHY_SOUND=off
+	export DAEMONARCHY_SOUND_DIR=/var/run/daemonarchy-sound
+	/usr/sbin/daemonarchy-first-boot start
+}
 run_rc_command "$1"

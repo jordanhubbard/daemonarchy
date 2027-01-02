@@ -259,6 +259,7 @@ struct Collected {
   bool static_net = false;
   Json network;
   bool sources = false, report_failures = true, report_success = false;
+  std::string sound;   // empty: automatic
 };
 
 void ask_keyboard(Prompter &p, Collected &a, const InterviewEnv &env) {
@@ -421,6 +422,7 @@ Json build_interview_json(const Collected &a, const std::string &pid, const std:
   out.set("locale", jstr(a.locale));
   out.set("swap_mib", jint(a.swap_mib));
   out.set("ssh_enable", jbool(a.ssh_enable));
+  if (!a.sound.empty()) out.set("sound", jstr(a.sound));
   out.set("root_password_hash", jstr(a.root_hash));
   Json acct = jobj();
   acct.set("name", jstr(a.user));
@@ -456,6 +458,7 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
   if (!env.load_keymap) env.load_keymap = system_load_keymap;
   if (!env.console_is_vt) env.console_is_vt = system_console_is_vt;
   if (!env.cue) env.cue = [](const std::string &n) { dfb::play_cue(n); };
+  if (!env.set_sound) env.set_sound = [](const std::string &m) { dfb::set_sound(m); };
   int64_t ram = env.ram;
   if (ram <= 0) {
     try { ram = machine_ram(); } catch (const std::exception &) { ram = 0; }
@@ -498,11 +501,18 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
   while (i <= review) {
     p.step((int)i + 1, (int)review + 1, i == review ? "Review" : screens[i].title);
     try {
-      if (i < review) { screens[i].ask(); i++; continue; }
+      if (i < review) { screens[i].ask(); i++; env.cue("whoosh"); continue; }
       std::vector<std::pair<std::string, std::string>> items = {{"install", "Install now"}};
       for (size_t k = 0; k < review; k++) if (std::string(screens[k].title) != "Reports") items.push_back({std::to_string(k), std::string("Change: ") + screens[k].title});
+      items.push_back({"sound", "Installer sound: " + (a.sound.empty() ? std::string("automatic") : a.sound)});
       std::string pick = p.choose("Review your choices, then install:\n\n" + format_review_summary(a, ptitle), items);
       if (pick == "install") { env.cue("commit"); break; }
+      if (pick == "sound") {
+        a.sound = p.choose_from("Installer sound", {{"on", "On"}, {"quiet", "Quiet (only the moments that matter)"}, {"off", "Off"}}, a.sound.empty() ? "on" : a.sound);
+        env.set_sound(a.sound);
+        env.cue("select");
+        continue;
+      }
       i = (size_t)std::stoul(pick);
     } catch (const GoBack &) {
       if (i == 0) throw Cancelled("cancelled");

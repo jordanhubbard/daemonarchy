@@ -120,7 +120,7 @@ InstallConfig parse_config(const Json &data) {
   static const std::set<std::string> known{"format", "disk", "profile", "confirm_erase", "hostname", "timezone", "locale", "pool",
                                            "boot_environment", "keyboard", "ssh_enable", "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash",
                                            "network", "sources", "trusted_keys", "allow_unsigned_dev", "crash_reporting", "manifest",
-                                           "confirm_unverified_manifest", "source", "source_set", "source_git"};
+                                           "confirm_unverified_manifest", "source", "source_set", "source_git", "sound"};
   std::vector<std::string> extra;
   for (auto &kv : data.o) if (!known.count(kv.first)) extra.push_back(kv.first);
   std::sort(extra.begin(), extra.end());
@@ -192,6 +192,10 @@ InstallConfig parse_config(const Json &data) {
   need(kb != nullptr, "keyboard", pyr(c.keyboard) + " is not a known keyboard layout");
   c.keyboard = kb->code;
   c.ssh_enable = get_bool(data, "ssh_enable");
+  if (const Json *s = data.find("sound")) {
+    need(s->is(Json::String) && (s->s == "on" || s->s == "quiet" || s->s == "off"), "sound", "must be on, quiet or off");
+    c.sound = s->s;
+  }
   need(c.swap_mib <= 64 * 1024, "swap_mib", "at most 65536 MiB");
   c.confirm_unverified_manifest = get_bool(data, "confirm_unverified_manifest");
   return c;
@@ -221,6 +225,7 @@ Json InstallConfig::redacted() const {
   o.set("locale", jstr(locale));
   o.set("keyboard", jstr(keyboard));
   o.set("ssh_enable", jbool(ssh_enable));
+  if (!sound.empty()) o.set("sound", jstr(sound));
   o.set("pool", jstr(pool));
   o.set("boot_environment", jstr(boot_environment));
   o.set("esp_mib", jint(esp_mib));

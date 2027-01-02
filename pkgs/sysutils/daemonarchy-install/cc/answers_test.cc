@@ -43,12 +43,12 @@ int main() {
     std::vector<std::string> seen, notes;
     Json j = parse_answers("# an unattended install\ndisk=nda0\nencrypt_installation=false\nkeyboard=us\nusername=tester\npassword=changeme\n"
                            "full_name=\"Daemonarchy User\"\nemail_address=user@example.com\nhostname=daemonarchy\ntimezone=America/Los_Angeles\n"
-                           "wifi_ssid=Home\nsound=off\n", &notes, fake_hash(&seen));
+                           "wifi_ssid=Home\ndisk_snapshot=no\n", &notes, fake_hash(&seen));
     CHECK(j.at("disk").s == "nda0" && j.at("hostname").s == "daemonarchy" && j.at("timezone").s == "America/Los_Angeles" && j.at("keyboard").s == "us");
     CHECK(j.at("accounts").a[0].at("name").s == "tester" && j.at("accounts").a[0].at("full_name").s == "Daemonarchy User");
     CHECK(j.at("accounts").a[0].at("password_hash").s == HASH && j.at("root_password_hash").s == HASH);
     CHECK(seen.size() == 1 && seen[0] == "changeme\n");                 // hashed once; root shares it
-    CHECK((notes == std::vector<std::string>{"email_address", "sound", "wifi_ssid"}));
+    CHECK((notes == std::vector<std::string>{"disk_snapshot", "email_address", "wifi_ssid"}));
     CHECK(!has(j.pretty(), "changeme"));
   }
   // quoting is data: no expansion, no execution

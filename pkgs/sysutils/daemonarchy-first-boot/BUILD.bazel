@@ -14,7 +14,8 @@ cc_library(
     name = "chime",
     srcs = ["chime.cc"],
     hdrs = ["chime.h"],
-    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    copts = ["-std=c++20", "-Wall", "-Wextra"],
+    deps = ["//system/installer-ui:sound"],
 )
 
 cc_library(

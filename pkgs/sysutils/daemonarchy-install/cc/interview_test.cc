@@ -181,6 +181,7 @@ static int run_all() {
     env.kenv = [](const std::string &) { return std::string(); };
     std::vector<std::string> cues, keymaps;
     env.cue = [&](const std::string &c) { cues.push_back(c); };
+    env.set_sound = [](const std::string &) {};
     env.load_keymap = [&](const std::string &m) { keymaps.push_back(m); };
     const std::string GOOD = "correct horse battery";
     Profile chosen = profile("base-amd64", "amd64");
@@ -198,7 +199,7 @@ static int run_all() {
     CHECK(j.at("accounts").a[0].at("groups").a.size() == 1 && j.at("accounts").a[0].at("groups").a[0].s == "wheel" && !j.at("accounts").a[0].find("ssh_keys"));
     CHECK(!j.find("network") && !j.find("source"));
     CHECK(j.at("crash_reporting").at("install_failures").b == false && j.at("sources").a.size() == 1 && j.at("trusted_keys").a[0].s == "k:abc");
-    CHECK(cues.size() == 1 && cues[0] == "commit");                      // the install was confirmed: one cue
+    CHECK(std::count(cues.begin(), cues.end(), "commit") == 1 && cues.back() == "commit");                      // the install was confirmed: one cue
     std::string o = t.out.str();
     CHECK(has(o, "1/10: Keyboard") && has(o, "7/10: Disk") && has(o, "10/10: Review") && has(o, "ERASED") && has(o, "nda0: 954 GiB"));
     CHECK(has(o, "Disk nda0") && !has(o, "da0  30") && !has(o, "nda1  477") && has(o, "Time zone: where are you?") && has(o, "swap space of 4 GiB"));
@@ -259,7 +260,7 @@ static int run_all() {
     g_case = "rv";
     Plain rv(ENTERS.substr(0, ENTERS.size() - 1) + "6\nrenamed\n\n\n\nnda0\n\n\n\n\n", {GOOD, GOOD});
     Json rj = interview(rv.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
-    CHECK(rj.at("hostname").s == "renamed" && has(rv.out.str(), "6. Change: Host name") && cues.size() == 1);
+    CHECK(rj.at("hostname").s == "renamed" && has(rv.out.str(), "6. Change: Host name") && std::count(cues.begin(), cues.end(), "commit") == 1);
 
     // the keyboard preview: a layout with a keymap file is loaded live and kept or chosen again
     std::string kdir = "/tmp/interview_test_vt." + std::to_string(getpid());
