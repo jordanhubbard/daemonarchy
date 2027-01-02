@@ -1,13 +1,15 @@
 load("//pkgs/drivers:kmod.bzl", "kmod")
 
 kmod(
-    name = "fwe",
-    kmod = "if_fwe",
+    name = "ir",
     srcs = [
+        "s:dev/ir/ir.c",
+        "s:dev/ir/ir_decode.c",
+        "s:dev/ir/ir_keymap.c",
         "g:bus_if.h",
         "g:device_if.h",
-        "g:opt_inet.h",
-        "s:dev/firewire/if_fwe.c",
+        "g:opt_evdev.h",
+        "g:opt_kbd.h",
     ],
     m_files = {
         "bus_if": "kern/bus_if.m",

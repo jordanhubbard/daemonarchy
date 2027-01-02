@@ -24,6 +24,11 @@ kmod(
         "s:dev/rtwn/rtl8188e/pci/r88ee_attach.c",
         "s:dev/rtwn/rtl8188e/pci/r88ee_init.c",
         "s:dev/rtwn/rtl8188e/pci/r88ee_rx.c",
+        "s:dev/rtwn/rtl8723b/pci/r23be_attach.c",
+        "s:dev/rtwn/rtl8723b/pci/r23be_init.c",
+        "s:dev/rtwn/rtl8723b/pci/r23be_rom.c",
+        "s:dev/rtwn/rtl8723b/pci/r23be_rx.c",
+        "s:dev/rtwn/rtl8723b/pci/r23be_tx.c",
     ],
     m_files = {
         "bus_if": "kern/bus_if.m",

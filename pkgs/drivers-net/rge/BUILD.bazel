@@ -8,13 +8,17 @@ kmod(
         "s:dev/rge/if_rge_hw.c",
         "s:dev/rge/if_rge_stats.c",
         "s:dev/rge/if_rge_sysctl.c",
+        "g:opt_inet.h",
         "g:device_if.h",
         "g:bus_if.h",
         "g:pci_if.h",
+        "g:opt_platform.h",
+        "g:ofw_bus_if.h",
     ],
     m_files = {
         "bus_if": "kern/bus_if.m",
         "device_if": "kern/device_if.m",
+        "ofw_bus_if": "dev/ofw/ofw_bus_if.m",
         "pci_if": "dev/pci/pci_if.m",
     },
 )

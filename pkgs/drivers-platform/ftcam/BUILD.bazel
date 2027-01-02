@@ -1,0 +1,25 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "ftcam",
+    srcs = [
+        "s:dev/ftcam/ftcam.c",
+        "s:dev/ftcam/ftcam_hw.c",
+        "s:dev/ftcam/ftcam_isp.c",
+        "g:acpi_if.h",
+        "g:bus_if.h",
+        "g:device_if.h",
+        "g:pci_if.h",
+        "g:video_if.h",
+        "g:vnode_if.h",
+        "g:opt_acpi.h",
+    ],
+    m_files = {
+        "acpi_if": "dev/acpica/acpi_if.m",
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+        "pci_if": "dev/pci/pci_if.m",
+        "video_if": "dev/video/video_if.m",
+    },
+    archs = ["amd64"],
+)

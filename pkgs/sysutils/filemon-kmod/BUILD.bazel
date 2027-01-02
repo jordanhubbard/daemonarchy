@@ -3,4 +3,12 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 kmod(
     name = "filemon",
     srcs = ["s:dev/filemon/filemon.c", "g:vnode_if.h"],
+    export_syms_kind = "list",
+    export_syms = [
+        "filemon_log_chdir",
+        "filemon_log_link",
+        "filemon_log_open",
+        "filemon_log_rename",
+        "filemon_log_unlink",
+    ],
 )

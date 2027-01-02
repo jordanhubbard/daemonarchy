@@ -1,0 +1,14 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "rtwnrtl8723be",
+    kmod = "rtwn-rtl8723befw",
+    srcs = ["g:rtwn-rtl8723befw.c"],
+    firmws = ["rtwn-rtl8723befw.fw:rtwn-rtl8723befw:111"],
+    firmw_paths = {
+        "rtwn-rtl8723befw.fw": "$W/rtwn-rtl8723befw.fw",
+    },
+    gen_rules = {
+        "rtwn-rtl8723befw.fw": "uudecode -p $S/contrib/dev/rtwn/rtwn-rtl8723befw.fw.uu > rtwn-rtl8723befw.fw",
+    },
+)
