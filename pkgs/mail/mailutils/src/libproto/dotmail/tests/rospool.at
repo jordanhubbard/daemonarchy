@@ -1,0 +1,358 @@
+# GNU Mailutils -- a suite of utilities for electronic mail
+# Copyright (C) 2019-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([read-only spool directory])
+
+AT_CHECK([
+mkdir mailspool
+AT_DATA([mailspool/inbox],
+[Received: (from hare@wonder.land) 
+	by wonder.land id 3301
+	for alice@wonder.land; Mon, 29 Jul 2002 22:00:06 +0100
+Date: Mon, 29 Jul 2002 22:00:01 +0100
+From: March Hare  <hare@wonder.land>
+Message-Id: <200207292200.3301@wonder.land>
+To: Alice  <alice@wonder.land>
+Subject: Invitation
+X-IMAPbase:                   10                    9
+X-UID: 1
+
+Have some wine
+.
+Received: (from alice@wonder.land) 
+	by wonder.land id 3302
+	for hare@wonder.land; Mon, 29 Jul 2002 22:00:07 +0100
+Date: Mon, 29 Jul 2002 22:00:02 +0100
+From: Alice  <alice@wonder.land>
+Message-Id: <200207292200.3302@wonder.land>
+To: March Hare  <hare@wonder.land>
+Subject: Re: Invitation
+X-UID: 2
+
+I don't see any wine
+.
+Received: (from hare@wonder.land) 
+	by wonder.land id 3303
+	for alice@wonder.land; Mon, 29 Jul 2002 22:00:08 +0100
+Date: Mon, 29 Jul 2002 22:00:03 +0100
+From: March Hare  <hare@wonder.land>
+Message-Id: <200207292200.3303@wonder.land>
+To: Alice  <alice@wonder.land>
+Subject: Re: Invitation
+X-UID: 3
+
+There isn't any
+.
+Received: (from alice@wonder.land) 
+	by wonder.land id 3304
+	for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date: Mon, 29 Jul 2002 22:00:04 +0100
+From: Alice  <alice@wonder.land>
+Message-Id: <200207292200.3304@wonder.land>
+To: March Hare  <hare@wonder.land>
+Subject: Re: Invitation
+X-UID: 4
+
+Then it wasn't very civil of you to offer it
+.
+Received: (from hare@wonder.land) 
+	by wonder.land id 3305
+	for alice@wonder.land; Mon, 29 Jul 2002 22:00:10 +0100
+Date: Mon, 29 Jul 2002 22:00:05 +0100
+From: March Hare  <hare@wonder.land>
+Message-Id: <200207292200.3305@wonder.land>
+To: Alice  <alice@wonder.land>
+Subject: Re: Invitation
+X-UID: 5
+
+It wasn't very civil of you to sit down without being invited
+.
+Received: (from alice@wonder.land) 
+	by wonder.land id 3306
+	for hare@wonder.land; Mon, 29 Jul 2002 22:00:11 +0100
+Date: Mon, 29 Jul 2002 22:00:06 +0100
+From: Alice  <alice@wonder.land>
+Message-Id: <200207292200.3306@wonder.land>
+To: March Hare  <hare@wonder.land>
+Subject: Re: Invitation
+X-UID: 6
+
+I didn't know it was YOUR table, it's laid for a
+great many more than three.
+.
+])
+cp mailspool/inbox mailspool/inbox1
+cp mailspool/inbox mailspool/inbox2
+chmod -w mailspool
+])
+# --------------------------
+
+AT_DATA([commands],
+[3
+set_deleted
+expunge
+count
+# Message 4 becomes 3 after expunge. Re-select it.
+3
+uid
+headers
+])
+
+AT_CHECK([mbop -m mailspool/inbox < commands],
+[0],
+[3 current message
+3 set_deleted: OK
+expunge: OK
+count: 5
+3 current message
+3 uid: 4
+3 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:4
+
+])
+
+AT_DATA([commands1],
+[1
+set_deleted
+2
+set_deleted
+5
+set_deleted
+expunge
+count
+1
+uid
+headers
+2
+uid
+headers
+3
+uid
+headers
+])
+
+AT_CHECK([mbop -m mailspool/inbox1 < commands1|x_imapbase_normalize],
+[0],
+[1 current message
+1 set_deleted: OK
+2 current message
+2 set_deleted: OK
+5 current message
+5 set_deleted: OK
+expunge: OK
+count: 3
+1 current message
+1 uid: 3
+1 headers: Received:(from hare@wonder.land) by wonder.land id 3303 for alice@wonder.land; Mon, 29 Jul 2002 22:00:08 +0100
+Date:Mon, 29 Jul 2002 22:00:03 +0100
+From:March Hare  <hare@wonder.land>
+Message-Id:<200207292200.3303@wonder.land>
+To:Alice  <alice@wonder.land>
+Subject:Re: Invitation
+X-IMAPbase:10 9
+X-UID:3
+
+2 current message
+2 uid: 4
+2 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:4
+
+3 current message
+3 uid: 6
+3 headers: Received:(from alice@wonder.land) by wonder.land id 3306 for hare@wonder.land; Mon, 29 Jul 2002 22:00:11 +0100
+Date:Mon, 29 Jul 2002 22:00:06 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3306@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:6
+
+])
+
+# ##
+AT_DATA([commands1a],
+[count
+1
+uid
+headers
+2
+uid
+headers
+3
+uid
+headers
+])
+
+AT_CHECK([mbop -m mailspool/inbox1 < commands1a|x_imapbase_normalize],
+[0],
+[count: 3
+1 current message
+1 uid: 3
+1 headers: Received:(from hare@wonder.land) by wonder.land id 3303 for alice@wonder.land; Mon, 29 Jul 2002 22:00:08 +0100
+Date:Mon, 29 Jul 2002 22:00:03 +0100
+From:March Hare  <hare@wonder.land>
+Message-Id:<200207292200.3303@wonder.land>
+To:Alice  <alice@wonder.land>
+Subject:Re: Invitation
+X-IMAPbase:10 9
+X-UID:3
+
+2 current message
+2 uid: 4
+2 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:4
+
+3 current message
+3 uid: 6
+3 headers: Received:(from alice@wonder.land) by wonder.land id 3306 for hare@wonder.land; Mon, 29 Jul 2002 22:00:11 +0100
+Date:Mon, 29 Jul 2002 22:00:06 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3306@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:6
+
+])
+
+# ##
+AT_DATA([commands2],
+[1
+set_deleted
+3
+set_deleted
+5
+set_deleted
+expunge
+count
+1
+uid
+headers
+2
+uid
+headers
+3
+uid
+headers
+])
+
+AT_CHECK([mbop -m mailspool/inbox2 < commands2|x_imapbase_normalize],
+[0],
+[1 current message
+1 set_deleted: OK
+3 current message
+3 set_deleted: OK
+5 current message
+5 set_deleted: OK
+expunge: OK
+count: 3
+1 current message
+1 uid: 2
+1 headers: Received:(from alice@wonder.land) by wonder.land id 3302 for hare@wonder.land; Mon, 29 Jul 2002 22:00:07 +0100
+Date:Mon, 29 Jul 2002 22:00:02 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3302@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-IMAPbase:10 9
+X-UID:2
+
+2 current message
+2 uid: 4
+2 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:4
+
+3 current message
+3 uid: 6
+3 headers: Received:(from alice@wonder.land) by wonder.land id 3306 for hare@wonder.land; Mon, 29 Jul 2002 22:00:11 +0100
+Date:Mon, 29 Jul 2002 22:00:06 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3306@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:6
+
+])
+
+AT_DATA([commands2a],
+[count
+1
+uid
+headers
+2
+uid
+headers
+3
+uid
+headers
+])
+
+AT_CHECK([mbop -m mailspool/inbox2 < commands2a|x_imapbase_normalize],
+[0],
+[count: 3
+1 current message
+1 uid: 2
+1 headers: Received:(from alice@wonder.land) by wonder.land id 3302 for hare@wonder.land; Mon, 29 Jul 2002 22:00:07 +0100
+Date:Mon, 29 Jul 2002 22:00:02 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3302@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-IMAPbase:10 9
+X-UID:2
+
+2 current message
+2 uid: 4
+2 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:4
+
+3 current message
+3 uid: 6
+3 headers: Received:(from alice@wonder.land) by wonder.land id 3306 for hare@wonder.land; Mon, 29 Jul 2002 22:00:11 +0100
+Date:Mon, 29 Jul 2002 22:00:06 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3306@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+X-UID:6
+
+])
+
+AT_CLEANUP

@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/dyne/frei0r/tar.gz/v${FREI0R_VERSION}",
+ "sha256": "22ac75376236f75df6e2d17bb84ce366b93d80f01f9ac1c5b1810eefac940b3e",
+ "strip_prefix": "frei0r-3.4.0",
+ "version": "v${FREI0R_VERSION}",
+ "license": "GPLv2+",
+ "origin": "graphics/frei0r",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-src_filter_CMakeLists.txt",
+  "patches/patch-src_mixer2_CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d0bcf5d0189ddec15594e30bd2ff79883f24654c69c95a7a2e1c29b59cc57632",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1247,6 +1247,145 @@ static int do_import(const std::vector<std::string> &args) {
   return 0;
 }
 
+// ---- reproducible tar (bazel_archive) ----
+namespace {
+
+class ReproTar {
+ public:
+  explicit ReproTar(const std::string &path) : path_(path), f_(fopen(path.c_str(), "wb")) {
+    if (!f_) throw Error("cannot write " + path);
+  }
+  ~ReproTar() {
+    if (f_) fclose(f_);
+  }
+
+  // Everything below root/rel, and rel itself.
+  void add(const std::string &root, const std::string &rel, const std::set<std::string> &exclude) {
+    if (exclude.count(rel)) return;
+    std::string p = root + "/" + rel;
+    struct stat st;
+    if (lstat(p.c_str(), &st) != 0) throw Error("cannot stat " + p);
+    if (S_ISDIR(st.st_mode)) {
+      entry(rel + "/", 0755, '5', "", 0);
+      DIR *d = opendir(p.c_str());
+      if (!d) throw Error("cannot open " + p);
+      std::vector<std::string> names;
+      while (struct dirent *e = readdir(d)) {
+        std::string n = e->d_name;
+        if (n != "." && n != "..") names.push_back(n);
+      }
+      closedir(d);
+      std::sort(names.begin(), names.end());
+      for (auto &n : names) add(root, rel + "/" + n, exclude);
+    } else if (S_ISLNK(st.st_mode)) {
+      std::string target(static_cast<size_t>(st.st_size) + 4096, '\0');
+      ssize_t k = readlink(p.c_str(), &target[0], target.size());
+      if (k < 0) throw Error("readlink " + p);
+      target.resize(static_cast<size_t>(k));
+      entry(rel, 0777, '2', target, 0);
+    } else if (S_ISREG(st.st_mode)) {
+      unsigned mode = (st.st_mode & 0111) ? 0755 : 0644;
+      if (st.st_nlink > 1) {
+        auto first = links_.emplace(std::make_pair(st.st_dev, st.st_ino), rel);
+        if (!first.second) {
+          entry(rel, mode, '1', first.first->second, 0);
+          return;
+        }
+      }
+      entry(rel, mode, '0', "", static_cast<unsigned long long>(st.st_size));
+      copy(p, static_cast<unsigned long long>(st.st_size));
+    } else {
+      throw Error("not a file, directory or symbolic link: " + p);
+    }
+  }
+
+  void close() {
+    put(std::string(1024, '\0'));
+    if (fclose(f_) != 0) {
+      f_ = nullptr;
+      throw Error("cannot close " + path_);
+    }
+    f_ = nullptr;
+  }
+
+ private:
+  void put(const std::string &bytes) {
+    if (!bytes.empty() && fwrite(bytes.data(), 1, bytes.size(), f_) != bytes.size()) throw Error("write failed: " + path_);
+  }
+  void pad(unsigned long long size) {
+    if (size % 512) put(std::string(512 - size % 512, '\0'));
+  }
+  void copy(const std::string &p, unsigned long long size) {
+    FILE *in = fopen(p.c_str(), "rb");
+    if (!in) throw Error("cannot read " + p);
+    std::string buf(1 << 16, '\0');
+    unsigned long long done = 0;
+    while (size_t n = fread(&buf[0], 1, buf.size(), in)) {
+      done += n;
+      put(buf.substr(0, n));
+    }
+    fclose(in);
+    if (done != size) throw Error("changed while being archived: " + p);
+    pad(size);
+  }
+  void header(const std::string &name, unsigned mode, unsigned long long size, char type, const std::string &link) {
+    std::string h(512, '\0');
+    auto at = [&](size_t off, size_t len, const std::string &v) { h.replace(off, std::min(len, v.size()), v.substr(0, len)); };
+    auto oct = [&](size_t off, size_t len, unsigned long long v) {
+      char b[32];
+      snprintf(b, sizeof b, "%0*llo", static_cast<int>(len - 1), v);
+      at(off, len - 1, b);
+    };
+    at(0, 100, name);
+    oct(100, 8, mode);
+    oct(108, 8, 0);   // uid
+    oct(116, 8, 0);   // gid
+    oct(124, 12, size);
+    oct(136, 12, 0);  // mtime
+    at(148, 8, "        ");
+    h[156] = type;
+    at(157, 100, link);
+    at(257, 8, std::string("ustar\0" "00", 8));
+    unsigned sum = 0;
+    for (unsigned char c : h) sum += c;
+    char b[16];
+    snprintf(b, sizeof b, "%06o", sum);
+    h.replace(148, 7, std::string(b) + '\0');
+    put(h);
+  }
+  static std::string record(const std::string &k, const std::string &v) {
+    size_t body = k.size() + v.size() + 3, n = body;
+    while (n != body + std::to_string(n).size()) n = body + std::to_string(n).size();
+    return std::to_string(n) + " " + k + "=" + v + "\n";
+  }
+  void entry(const std::string &name, unsigned mode, char type, const std::string &link, unsigned long long size) {
+    std::string pax;
+    if (name.size() > 100) pax += record("path", name);
+    if (link.size() > 100) pax += record("linkpath", link);
+    if (size >= (1ULL << 33)) pax += record("size", std::to_string(size));
+    if (!pax.empty()) {
+      header("././@PaxHeader", 0644, pax.size(), 'x', "");
+      put(pax);
+      pad(pax.size());
+    }
+    header(name, mode, size >= (1ULL << 33) ? 0 : size, type, link);
+  }
+
+  std::string path_;
+  FILE *f_;
+  std::map<std::pair<dev_t, ino_t>, std::string> links_;
+};
+
+}  // namespace
+
+void write_archive(const std::string &out, const std::string &root, const std::vector<std::string> &members, const std::set<std::string> &exclude) {
+  ReproTar tar(out);
+  std::vector<std::string> sorted = members;
+  std::sort(sorted.begin(), sorted.end());
+  for (auto &m : sorted) tar.add(root, m, exclude);
+  tar.close();
+}
+
 // ======================================================================================================================================
 // command line
 // ======================================================================================================================================
@@ -1255,6 +1394,7 @@ static const char *kUsage =
     "usage: srcref check SOURCE.json                    exit 1 with the reasons when a required field is missing\n"
     "       srcref finish SOURCE.json DEST PKGDIR       patch, delete, drop backups and verify result_digest of the tree in DEST\n"
     "       srcref digest DIR                           print the tree digest\n"
+    "       srcref archive OUT.tar ROOT EXCLUDE... -- MEMBER...   reproducible tar of the members (paths below ROOT)\n"
     "       srcref arch                                 the host architecture (amd64 or aarch64; SOURCE_REF_ARCH overrides)\n"
     "       srcref magic FILE                           archive type: tar.gz tar.xz tar.bz2 tar.zst tar.lz tar zip\n"
     "       srcref unlz IN OUT                          decode an lzip file\n"
@@ -1280,6 +1420,12 @@ int cli_main(int argc, char **argv) {
       return 0;
     }
     if (cmd == "digest" && a.size() == 2) { std::cout << tree_digest(a[1]) << "\n"; return 0; }
+    if (cmd == "archive" && a.size() >= 5) {
+      auto sep = std::find(a.begin() + 3, a.end(), "--");
+      if (sep == a.end() || sep + 1 == a.end()) { std::cerr << kUsage; return 2; }
+      write_archive(a[1], a[2], std::vector<std::string>(sep + 1, a.end()), std::set<std::string>(a.begin() + 3, sep));
+      return 0;
+    }
     if (cmd == "arch" && a.size() == 1) { std::cout << host_arch() << "\n"; return 0; }
     if (cmd == "magic" && a.size() == 2) {
       std::string head = read_head(a[1], 8);

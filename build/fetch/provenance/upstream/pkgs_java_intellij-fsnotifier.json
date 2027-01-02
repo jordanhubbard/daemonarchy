@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/worthwhileit/bsd-fsnotifier-b96f269f637058461df482f4cf55037a5968d7a8_GL0.tar.gz",
+ "version": "20230112",
+ "license": "APACHE20",
+ "origin": "java/intellij-fsnotifier",
+ "package": "//pkgs/java/intellij-fsnotifier",
+ "tarball_sha256": "ad983f510f9fa6191c301759b785eeac2f2a2006e23416dd01abc0ad5b95e793",
+ "imported_patches": [],
+ "result_digest": "94135762bbd233523bd96e8851fe7f1d550da37585036ae717bd50df86908455",
+ "dropped_build_files": []
+}

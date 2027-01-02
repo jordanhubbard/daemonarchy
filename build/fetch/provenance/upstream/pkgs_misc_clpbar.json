@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bar_1.11.1.tar.gz",
+ "version": "1.11.1",
+ "license": "",
+ "origin": "misc/clpbar",
+ "package": "//pkgs/misc/clpbar",
+ "tarball_sha256": "fa0f5ec5c8400316c2f4debdc6cdcb80e186e668c2e4471df4fec7bfcd626503",
+ "imported_patches": [],
+ "result_digest": "24aba8ba9d2acf76d65ca50a5c9f95b6fda6565aeb99ca9d9c054bfafee2cf30",
+ "dropped_build_files": []
+}

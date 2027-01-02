@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/dyne/frei0r/tar.gz/v${FREI0R_VERSION}",
+ "version": "v${FREI0R_VERSION}",
+ "license": "GPLv2+",
+ "origin": "graphics/frei0r",
+ "package": "//pkgs/graphics/frei0r",
+ "tarball_sha256": "22ac75376236f75df6e2d17bb84ce366b93d80f01f9ac1c5b1810eefac940b3e",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-src_filter_CMakeLists.txt",
+  "patches/patch-src_mixer2_CMakeLists.txt"
+ ],
+ "result_digest": "d0bcf5d0189ddec15594e30bd2ff79883f24654c69c95a7a2e1c29b59cc57632",
+ "dropped_build_files": []
+}

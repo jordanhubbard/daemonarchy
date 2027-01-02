@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mailutils-3.21.tar.xz",
+ "version": "3.21",
+ "license": "GPLv3+",
+ "origin": "mail/mailutils",
+ "package": "//pkgs/mail/mailutils",
+ "tarball_sha256": "e47c1edc699b8d6675fdbc77db3a84ae837f18e1f2094fe29d48bb58a97ef5e9",
+ "imported_patches": [],
+ "result_digest": "de96d9e945a8532aab6dfb3f4cda86db3c0217f40e283c241f22c9fb38da2a0e",
+ "dropped_build_files": []
+}

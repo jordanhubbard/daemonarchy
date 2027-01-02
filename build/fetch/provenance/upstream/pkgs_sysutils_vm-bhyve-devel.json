@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/freebsd/vm-bhyve/tar.gz/v1.7.99-87-g8655428",
+ "version": "v1.7.99-87-g8655428",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/vm-bhyve-devel",
+ "package": "//pkgs/sysutils/vm-bhyve-devel",
+ "tarball_sha256": "460f4585f9a4e7d285576707bd40d8acd98fb1a234f070b0fd686bb7cf4ddc57",
+ "imported_patches": [],
+ "result_digest": "8c6b057034292a2a27cc09b95993a6e81bc36dc52c2752622e3732c0d6a30f69",
+ "dropped_build_files": []
+}

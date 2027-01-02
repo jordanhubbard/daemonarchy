@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libzmf-0.0.2.tar.xz",
+ "version": "0.0.2",
+ "license": "MPL20",
+ "origin": "graphics/libzmf",
+ "package": "//pkgs/graphics/libzmf",
+ "tarball_sha256": "27051a30cb057fdb5d5de65a1f165c7153dc76e27fe62251cbb86639eb2caf22",
+ "imported_patches": [],
+ "result_digest": "8a44996ef5a6e0e6dfcbeea5ca5cbb1671613db0c9c6058dc629d6f61e2c8dba",
+ "dropped_build_files": []
+}

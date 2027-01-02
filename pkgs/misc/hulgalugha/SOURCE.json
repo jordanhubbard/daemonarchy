@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/hulgalugha-1.0.tar.bz2",
+ "sha256": "6274c52a645549c18658d5be8ada99909dc29e95ad55d7638c0165d286905ae6",
+ "strip_prefix": "hulgalugha-1.0",
+ "version": "1.0",
+ "license": "",
+ "origin": "misc/hulgalugha",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d9970997bc626c9dbf49fc5f40473f1d5431280536b470d172602e912418e96e"
+}

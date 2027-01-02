@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -68,6 +69,9 @@ std::string digest_for(const Json &d);
 void finish_tree(const Json &d, const std::string &dest, const std::string &pkgdir);
 
 // ---- archives ----
+// A reproducible tar of `members` (paths relative to `root`) into `out`: entries in byte order, owner 0, no names, mtime 0, modes 0755 for
+// directories and executables and 0644 otherwise, pax headers only for what ustar cannot hold. `exclude` are paths (and everything below them).
+void write_archive(const std::string &out, const std::string &root, const std::vector<std::string> &members, const std::set<std::string> &exclude);
 std::string lzip_decompress(const std::string &data);
 std::string sniff_archive(const std::string &data);  // tar.gz tar.xz tar.bz2 tar.zst tar.lz tar zip
 struct ZipEntry { std::string name, data; };

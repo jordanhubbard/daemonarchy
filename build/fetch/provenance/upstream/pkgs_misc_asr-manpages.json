@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/asr.pages.tar.gz",
+ "version": "20000406",
+ "license": "",
+ "origin": "misc/asr-manpages",
+ "package": "//pkgs/misc/asr-manpages",
+ "tarball_sha256": "2c022e871b1af1b1dfd9ff1329a537e48c85ab8da3489ce744d68168b15d23c0",
+ "imported_patches": [],
+ "result_digest": "5ddda07d1472d917543717ddb61d23057365095f9bfb11281062e799543560d9",
+ "dropped_build_files": []
+}

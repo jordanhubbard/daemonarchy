@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2018 Matt Churchyard <churchers@gmail.com>
+
+VERSION=1.8-devel
+VERSION_BSD=$(uname -K)
+PATH=${PATH}:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin
+
+. /etc/rc.subr
+load_rc_config "vm"
+
+# check informational commands
+cmd::parse_info "$@"
+
+# we should be enabled in rc.conf
+# or call it using forcestart
+[ -z "$rc_force" ] && ! checkyesno vm_enable && util::err "\$vm_enable is not enabled in /etc/rc.conf!"
+
+# check we can run bhyve
+util::check_bhyve_support
+
+# init for zfs
+zfs::init
+
+# create directories as needed
+[ ! -d "${vm_dir}" ] && util::err "\$vm_dir has not been configured or is not a valid directory"
+[ ! -d "${vm_dir}/.config" ] && mkdir "${vm_dir}/.config"
+[ ! -e "${vm_dir}/.config/null.iso" ] && touch "${vm_dir}/.config/null.iso"
+[ ! -d "${vm_dir}/.templates" ] && mkdir "${vm_dir}/.templates"
+[ ! -d "${vm_dir}/.iso" ] && mkdir "${vm_dir}/.iso"
+[ ! -d "${vm_dir}/.img" ] && mkdir "${vm_dir}/.img"
+
+# load core configuration
+config::core::load
+datastore::load
+
+# run the requested command
+cmd::parse "$@"

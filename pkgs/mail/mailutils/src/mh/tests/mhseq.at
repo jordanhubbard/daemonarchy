@@ -1,0 +1,557 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2010-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_BANNER(mhseq)
+m4_pushdef([MH_KEYWORDS],[mhseq mh-sequences])
+
+dnl ---------------------------------------------------------------
+
+MH_CHECK([mhseq: existing message number],[mhseq00],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 1
+],
+[0],
+[1
+])
+
+MH_CHECK([mhseq: not existing message number],[mhseq01],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 100
+],
+[1],
+[],
+dnl FIXME: See FIXME 3 in mhpath.at
+[mhseq: message 100 does not exist
+])
+
+MH_CHECK([mhseq: contiguous message range],[mhseq02],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 2-5
+],
+[0],
+[2
+3
+4
+5
+])
+
+MH_CHECK([mhseq: reversed contiguous message range],[mhseq03],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 5-2
+],
+[0],
+[2
+3
+4
+5
+])
+
+MH_CHECK([mhseq: reversed non-contiguous message range],[mhseq04],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/3 Mail/inbox/4
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 5-2
+],
+[0],
+[2
+5
+])
+
+MH_CHECK([mhseq: message range (left fixup)],[mhseq05],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1-5
+],
+[0],
+[3
+4
+5
+])
+
+MH_CHECK([mhseq: message range (right fixup)],[mhseq06],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/4 Mail/inbox/5
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1-5
+],
+[0],
+[1
+2
+3
+])
+
+MH_CHECK([mhseq: message range (both fixups)],[mhseq07],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/5
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1-5
+],
+[0],
+[2
+3
+4
+])
+
+MH_CHECK([mhseq: non-existent message range (left)],[mhseq08],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2 Mail/inbox/3
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1-2
+],
+[1],
+[],
+[mhseq: no messages in range 1-2
+])
+
+MH_CHECK([mhseq: non-existent message range (right)],[mhseq09],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 6-10
+],
+[1],
+[],
+[mhseq: no messages in range 6-10
+])
+
+MH_CHECK([mhseq: message set addition],[mhseq10],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+mhseq 5 8-10 15-20
+],
+[0],
+[5
+8
+9
+10
+15
+16
+17
+18
+19
+20
+])
+
+MH_CHECK([mhseq: message set optimization],[mhseq11],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+rm Mail/inbox/17 Mail/inbox/19
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 5 1-10 15-20
+],
+[0],
+[1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+15
+16
+18
+20
+])
+
+MH_CHECK([mhseq: counted range (positive)],[mhseq12],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+mhseq 10:4
+],
+[0],
+[10
+11
+12
+13
+])
+
+MH_CHECK([mhseq: non-contiguous counted range (positive)],[mhseq13],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+rm Mail/inbox/12 Mail/inbox/14
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 10:4
+],
+[0],
+[10
+11
+13
+15
+])
+
+MH_CHECK([mhseq: counted range (positive, left fixup)],[mhseq14],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1:3
+],
+[0],
+[3
+4
+5
+])
+
+MH_CHECK([mhseq: counted range (positive, right fixup)],[mhseq15],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq 2:10
+],
+[0],
+[2
+3
+4
+5
+])
+
+MH_CHECK([mhseq: invalid counted range (negative)],[mhseq16],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 10:2
+],
+[1],
+[],
+[mhseq: no messages in range 10:2
+])
+
+MH_CHECK([mhseq: counted range (negative)],[mhseq17],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+mhseq 10:-4
+],
+[0],
+[7
+8
+9
+10
+])
+
+MH_CHECK([mhseq: non-contiguous counted range (negative)],[mhseq18],[
+mbox2dir -m Mail/inbox $spooldir/teaparty.mbox
+rm Mail/inbox/8 Mail/inbox/6
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 10:-4
+],
+[0],
+[5
+7
+9
+10
+])
+
+MH_CHECK([mhseq: counted range (negative, left fixup)],[mhseq19],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 4:-30
+],
+[0],
+[3
+4
+])
+
+MH_CHECK([mhseq: counted range (negative, right fixup)],[mhseq20],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 4:30
+],
+[0],
+[4
+5
+])
+
+MH_CHECK([mhseq: invalid counted range (negative)],[mhseq21],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1 Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 1:-30
+],
+[1],
+[],
+[mhseq: no messages in range 1:-30
+])
+
+MH_CHECK([mhseq: cur],[mhseq22 cur],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq cur
+],
+[0],
+[3
+])
+
+MH_CHECK([mhseq: cur:n -- default direction],[mhseq23 cur:n],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq cur:2
+],
+[0],
+[3
+4
+])
+
+MH_CHECK([mhseq: cur:n -- explicit dir (negative)],[mhseq24 cur:n cur:n-],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq cur:-2
+],
+[0],
+[2
+3
+])
+
+MH_CHECK([mhseq: cur:n -- explicit dir (positive)],[mhseq25 cur:n cur:n+],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq cur:+2
+],
+[0],
+[3
+4
+])
+
+MH_CHECK([mhseq: next],[mhseq26 next],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+rm Mail/inbox/4
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq next
+],
+[0],
+[5
+])
+
+MH_CHECK([mhseq: next:n -- default direction],[mhseq27 next:n],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq next:2
+],
+[0],
+[4
+5
+])
+
+MH_CHECK([mhseq: prev],[mhseq28 prev],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+rm Mail/inbox/2
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq prev
+],
+[0],
+[1
+])
+
+MH_CHECK([mhseq: prev:n -- default direction],[mhseq29 prev:n],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "cur: 3" > Mail/inbox/.mh_sequences
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq prev:2
+],
+[0],
+[1
+2
+])
+
+MH_CHECK([mhseq: first],[mhseq30 first],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq first
+],
+[0],
+[2
+])
+
+MH_CHECK([mhseq: first:n -- default direction],[mhseq31 first:n],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+rm Mail/inbox/1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq first:2
+],
+[0],
+[2
+3
+])
+
+MH_CHECK([mhseq: last],[mhseq32 last],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq last
+],
+[0],
+[5
+])
+
+MH_CHECK([mhseq: last:n -- default direction],[mhseq33 last:n],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+mhseq last:2
+],
+[0],
+[4
+5
+])
+
+MH_CHECK([mhseq: sparse increasing message range (left fixup in the middle)],
+[mhseq34],[
+AT_CHECK([AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+])
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 5-15
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse increasing message range (right fixup in the middle)],
+[mhseq35],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 8-17
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse increasing message range (both fixups in the middle)],
+[mhseq36],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 5-17
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse decreasing message range (left fixup in the middle)],
+[mhseq37],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 15-5
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse decreasing message range (right fixup in the middle)],
+[mhseq38],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 17-8
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse decreasing message range (both fixups in the middle)],
+[mhseq39],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 17-5
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse counted range (positive, fixup)],
+[mhseq40],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 3:2
+],
+[0],
+[8
+15
+])
+
+MH_CHECK([mhseq: sparse counted range (negative, fixup)],
+[mhseq41],[
+AT_DATA([names],
+[1
+2
+8
+15
+20
+])
+mbox2dir -m -i names Mail/inbox $spooldir/mbox1
+MUT_MBCHMOD(Mail/inbox, 700)
+mhseq 17:-3
+],
+[0],
+[2
+8
+15
+])
+
+
+m4_popdef([MH_KEYWORDS])
+# End of mhseq.at

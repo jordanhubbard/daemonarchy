@@ -1,0 +1,171 @@
+This is gpgme.info, produced by makeinfo version 6.8 from gpgme.texi.
+
+Copyright © 2002–2008, 2010, 2012–2018 g10 Code GmbH.
+
+     Permission is granted to copy, distribute and/or modify this
+     document under the terms of the GNU General Public License as
+     published by the Free Software Foundation; either version 3 of the
+     License, or (at your option) any later version.  The text of the
+     license can be found in the section entitled “Copying”.
+
+   This document is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+Public License for more details.
+INFO-DIR-SECTION GNU Libraries
+START-INFO-DIR-ENTRY
+* GPGME: (gpgme).          Adding support for cryptography to your program.
+END-INFO-DIR-ENTRY
+
+   This file documents the GPGME library.
+
+   This is Edition 2.1.1-beta9, last updated 22 June 2026, of ‘The
+‘GnuPG Made Easy’ Reference Manual’, for Version 2.1.1-beta9.
+
+   Copyright © 2002–2008, 2010, 2012–2018 g10 Code GmbH.
+
+     Permission is granted to copy, distribute and/or modify this
+     document under the terms of the GNU General Public License as
+     published by the Free Software Foundation; either version 3 of the
+     License, or (at your option) any later version.  The text of the
+     license can be found in the section entitled “Copying”.
+
+   This document is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+Public License for more details.
+
+
+Indirect:
+gpgme.info-1: 1680
+gpgme.info-2: 303687
+
+Tag Table:
+(Indirect)
+Node: Top1680
+Node: Introduction9114
+Node: Getting Started9904
+Node: Features11365
+Node: Overview12753
+Node: Preparation13862
+Node: Header14859
+Node: Building the Source15606
+Node: Largefile Support (LFS)17996
+Node: Using Automake23413
+Node: Using Libtool25125
+Node: Library Version Check25422
+Node: Signal Handling31881
+Node: Multi-Threading33151
+Ref: Multi-Threading-Footnote-134567
+Node: Protocols and Engines34990
+Node: Engine Version Check37741
+Node: Engine Information40790
+Node: Engine Configuration44650
+Node: OpenPGP45954
+Node: Cryptographic Message Syntax46294
+Node: Assuan46607
+Node: Algorithms46981
+Ref: Algorithms-Footnote-147460
+Node: Public Key Algorithms47588
+Node: Hash Algorithms50190
+Node: Error Handling51404
+Node: Error Values53278
+Node: Error Sources58481
+Node: Error Codes60921
+Node: Error Strings65942
+Node: Exchanging Data67749
+Node: Creating Data Buffers69634
+Node: Memory Based Data Buffers70150
+Node: File Based Data Buffers73583
+Node: Callback Based Data Buffers76696
+Node: Destroying Data Buffers80887
+Node: Manipulating Data Buffers82394
+Node: Data Buffer I/O Operations82886
+Node: Data Buffer Meta-Data85259
+Node: Data Buffer Convenience90840
+Node: Contexts93114
+Node: Creating Contexts94233
+Node: Destroying Contexts95080
+Node: Result Management95419
+Node: Context Attributes97000
+Node: Protocol Selection98167
+Node: Crypto Engine99213
+Node: Setting the Sender101102
+Node: ASCII Armor102625
+Node: Text Mode103254
+Node: Offline Mode104188
+Node: Pinentry Mode105719
+Node: Included Certificates107613
+Node: Key Listing Mode109059
+Node: Passphrase Callback115381
+Node: Progress Meter Callback118943
+Node: Status Message Callback120928
+Node: Context Flags122693
+Node: Locale131450
+Node: Additional Logs133042
+Node: Key Management135240
+Node: Key objects136464
+Node: Listing Keys154906
+Node: Information About Keys163559
+Node: Manipulating Keys164867
+Node: Generating Keys168855
+Node: Signing Keys187793
+Node: Exporting Keys193552
+Node: Importing Keys201141
+Ref: Importing Keys-Footnote-1210009
+Node: Deleting Keys210137
+Node: Changing Passphrases212560
+Node: Changing TOFU Data213887
+Node: Advanced Key Editing215995
+Node: Crypto Operations218728
+Node: Decrypt220048
+Node: Verify229649
+Node: Decrypt and Verify245972
+Node: Sign248827
+Node: Selecting Signers249391
+Node: Creating a Signature250950
+Node: Signature Notation Data257436
+Node: Encrypt260303
+Node: Encrypting a Plaintext260674
+Node: Random277904
+Node: Getting Random278180
+Node: Miscellaneous280009
+Node: Running other Programs280421
+Node: Using the Assuan protocol282584
+Node: Checking for updates285382
+Node: Run Control290199
+Node: Waiting For Completion290943
+Node: Using External Event Loops293068
+Node: I/O Callback Interface295040
+Node: Registering I/O Callbacks299968
+Node: I/O Callback Example303687
+Node: I/O Callback Example GTK+310312
+Node: I/O Callback Example GDK312101
+Node: I/O Callback Example Qt313743
+Node: Cancellation316031
+Node: UI Server Protocol318339
+Ref: UI Server Protocol-Footnote-1319774
+Node: UI Server Encrypt319893
+Node: UI Server Sign325251
+Node: UI Server Decrypt327604
+Node: UI Server Verify329259
+Node: UI Server Set Input Files332831
+Node: UI Server Sign/Encrypt Files333901
+Node: UI Server Verify/Decrypt Files335709
+Node: UI Server Import/Export Keys337585
+Node: UI Server Checksum Files338647
+Node: Miscellaneous UI Server Commands340865
+Ref: command SENDER342796
+Node: Debugging344498
+Node: Deprecated Functions346657
+Node: Library Copying357360
+Node: Copying385580
+Node: Concept Index423330
+Node: Function and Data Index438188
+
+End Tag Table
+
+
+Local Variables:
+coding: utf-8
+End:

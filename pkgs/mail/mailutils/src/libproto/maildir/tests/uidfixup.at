@@ -1,0 +1,46 @@
+# GNU Mailutils -- a suite of utilities for electronic mail -*- autotest -*-
+# Copyright (C) 2020-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([uid fixup])
+AT_DATA([names],
+[cur/1284628225.M17468P3883Q0.Trurl:2,
+cur/1284628225.M19181P3883Q1.Trurl:2,S
+cur/1284628225.M20118P3883Q2.Trurl:2,
+cur/1284628225.M21284P3883Q3.Trurl:2,
+cur/1284628225.M22502P3883Q4.Trurl:2,
+])
+
+AT_CHECK([mbox2dir -i names -p -v 10 inbox $spooldir/mbox1])
+
+AT_CHECK([
+mbop -m inbox count
+
+find inbox/cur -type f | sort
+
+# The following pipeline returns 0 if UID fixup has updated the uidvalidity
+# value:
+sed -e 's/ *//' inbox/.mu-prop | grep -v '^uid-validity:10$' | grep uid-validity >/dev/null
+],
+[0],
+[count: 5
+inbox/cur/1284628225.M17468P3883Q0.Trurl,u=1:2,
+inbox/cur/1284628225.M19181P3883Q1.Trurl,u=2:2,S
+inbox/cur/1284628225.M20118P3883Q2.Trurl,u=3:2,
+inbox/cur/1284628225.M21284P3883Q3.Trurl,u=4:2,
+inbox/cur/1284628225.M22502P3883Q4.Trurl,u=5:2,
+])
+
+AT_CLEANUP

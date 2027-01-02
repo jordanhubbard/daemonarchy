@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/csstidy-source-1.4.zip",
+ "sha256": "3295977b597ed77622a3402dbbf5445242796e70a102a513493b270a026132cd",
+ "strip_prefix": "",
+ "version": "1.4",
+ "license": "GPLv2",
+ "origin": "www/csstidy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e8ce287a67c5671930fff117af01c1a80ca6bba46981ad2d6a140c38f0da5879"
+}

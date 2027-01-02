@@ -54,6 +54,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/archivers/draco:draco"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/archivers/draco:draco_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/archivers/extract-xiso:extract-xiso"
     },
     {
@@ -106,6 +114,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/archivers/lzfse:lzfse"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/archivers/lzfse:lzfse_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/archivers/lzo2:lzo2"
     },
     {
@@ -118,11 +134,27 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/archivers/quazip:quazip"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/archivers/quazip:quazip_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/archivers/snappy:snappy"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/archivers/snappy:snappy_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/archivers/unlzx:unlzx"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/archivers/unlzx:unlzx_nix"
     },
     {
       "default": true,
@@ -150,7 +182,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/audio/chromaprint:chromaprint"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/chromaprint:chromaprint_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/audio/cliamp:cliamp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/codec2:codec2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/codec2:codec2_nix"
     },
     {
       "default": true,
@@ -190,11 +238,35 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/audio/lame:lame"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/lame:lame_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/audio/liba52:liba52"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/audio/liba52:liba52_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libcanberra:libcanberra"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libcanberra:libcanberra_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libdiscid:libdiscid"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libdiscid:libdiscid_nix"
     },
     {
       "default": true,
@@ -211,6 +283,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/audio/libid3tag:libid3tag_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libmikmod:libmikmod"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libmikmod:libmikmod_nix"
     },
     {
       "default": true,
@@ -234,6 +314,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/audio/libopenmpt:libopenmpt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libopenmpt:libopenmpt_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/audio/libresidfp:libresidfp"
     },
     {
@@ -247,6 +335,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/audio/libshout:libshout_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libsndfile:libsndfile"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/libsndfile:libsndfile_nix"
     },
     {
       "default": true,
@@ -270,7 +366,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/audio/minimp3:minimp3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/minimp3:minimp3_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/audio/mpg123:mpg123"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/murmur-cli:murmur-cli"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/murmur-cli:murmur-cli_nix"
     },
     {
       "default": true,
@@ -299,6 +411,22 @@
     {
       "default": true,
       "ref": "bazel://pkgs/audio/portmidi:portmidi_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/rnnoise:rnnoise"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/rnnoise:rnnoise_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/rtmidi:rtmidi"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/rtmidi:rtmidi_nix"
     },
     {
       "default": true,
@@ -362,11 +490,35 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/audio/zita-convolver:zita-convolver"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/audio/zita-convolver:zita-convolver_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/audio/zita-resampler:zita-resampler"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/audio/zita-resampler:zita-resampler_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/benchmarks/nuttcp:nuttcp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/benchmarks/nuttcp:nuttcp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/benchmarks/vegeta:vegeta"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/benchmarks/vegeta:vegeta_nix"
     },
     {
       "default": true,
@@ -410,7 +562,27 @@
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/comms/rtl-sdr:rtl-sdr"
+      "ref": "bazel://pkgs/comms/libimobiledevice-glue:libimobiledevice-glue"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/comms/libimobiledevice-glue:libimobiledevice-glue_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/comms/libimobiledevice:libimobiledevice"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/comms/libimobiledevice:libimobiledevice_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/comms/libusbmuxd:libusbmuxd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/comms/libusbmuxd:libusbmuxd_nix"
     },
     {
       "default": true,
@@ -462,6 +634,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/databases/adodb5:adodb5"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/databases/adodb5:adodb5_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/databases/gdbm:gdbm"
     },
     {
@@ -510,6 +690,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/databases/sqlcipher:sqlcipher"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/databases/sqlcipher:sqlcipher_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/databases/tokyocabinet:tokyocabinet"
     },
     {
@@ -531,6 +719,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/abseil:abseil"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/apache-commons-io:apache-commons-io"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/apache-commons-io:apache-commons-io_nix"
     },
     {
       "default": true,
@@ -614,11 +810,31 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/bison:bison"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/boehm-gc:boehm-gc"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/devel/boost:boost"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/c4core:c4core"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/c4core:c4core_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/camp:camp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/camp:camp_nix"
     },
     {
       "default": true,
@@ -639,6 +855,22 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/cargo-c:cargo-c"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/catch2:catch2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/catch2:catch2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/catch:catch"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/catch:catch_nix"
     },
     {
       "default": true,
@@ -690,11 +922,31 @@
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/devel/cunit:cunit"
+      "ref": "bazel://pkgs/devel/cunit:cunit_nix"
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/devel/cunit:cunit_nix"
+      "ref": "bazel://pkgs/devel/cvs-syncmail:cvs-syncmail"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/cvs-syncmail:cvs-syncmail_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/cvs2cl:cvs2cl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/cvs2cl:cvs2cl_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/cvs2html:cvs2html"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/cvs2html:cvs2html_nix"
     },
     {
       "default": true,
@@ -706,11 +958,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/date:date"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/date:date_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/dbus:dbus"
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/devel/dotconf:dotconf"
+      "ref": "bazel://pkgs/devel/desktop-file-utils:desktop-file-utils"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/desktop-file-utils:desktop-file-utils_nix"
     },
     {
       "default": true,
@@ -730,7 +994,31 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/esbuild:esbuild"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/esbuild:esbuild_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/evdev-proto:evdev-proto"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/flatbuffers:flatbuffers"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/flatbuffers:flatbuffers_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/flexjson:flexjson"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/flexjson:flexjson_nix"
     },
     {
       "default": true,
@@ -802,6 +1090,22 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/golint:golint"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/golint:golint_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/google-perftools:google-perftools"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/google-perftools:google-perftools_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/gperf:gperf"
     },
     {
@@ -811,6 +1115,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/gsettings-desktop-schemas:gsettings-desktop-schemas"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/gumbo:gumbo"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/gumbo:gumbo_nix"
     },
     {
       "default": true,
@@ -862,6 +1174,38 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/jackson-annotations:jackson-annotations"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jackson-annotations:jackson-annotations_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jackson-core:jackson-core"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jackson-core:jackson-core_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jakarta-annotation-api:jakarta-annotation-api"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jakarta-annotation-api:jakarta-annotation-api_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jansson:jansson"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jansson:jansson_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/json-c:json-c"
     },
     {
@@ -874,7 +1218,47 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/jsoncpp:jsoncpp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/jsoncpp:jsoncpp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kdsingleapplication:kdsingleapplication"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kdsingleapplication:kdsingleapplication_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/kf6-extra-cmake-modules:kf6-extra-cmake-modules"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kf6-kitemmodels:kf6-kitemmodels"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kf6-kitemmodels:kf6-kitemmodels_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kf6-threadweaver:kf6-threadweaver"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/kf6-threadweaver:kf6-threadweaver_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/lcov:lcov"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/lcov:lcov_nix"
     },
     {
       "default": true,
@@ -922,6 +1306,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/libcdb:libcdb"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libcdb:libcdb_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/libcjson:libcjson"
     },
     {
@@ -942,7 +1334,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/libdatrie:libdatrie"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libdatrie:libdatrie_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/libepoll-shim:libepoll-shim"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libev:libev"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libev:libev_nix"
     },
     {
       "default": true,
@@ -954,7 +1362,19 @@
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/devel/libffi:libffi"
+      "ref": "bazel://pkgs/devel/libfmt:libfmt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libfmt:libfmt_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libfwnt:libfwnt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libfwnt:libfwnt_nix"
     },
     {
       "default": true,
@@ -975,6 +1395,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/libjitterentropy:libjitterentropy_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/liblpm:liblpm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/liblpm:liblpm_nix"
     },
     {
       "default": true,
@@ -1014,6 +1442,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/libthai:libthai"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libthai:libthai_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/libthreadar:libthreadar"
     },
     {
@@ -1026,6 +1462,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/libunistring:libunistring"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libunistring:libunistring_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/libuv:libuv"
     },
     {
@@ -1034,11 +1478,27 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/libvterm:libvterm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/libvterm:libvterm_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/loguru:loguru"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/devel/loguru:loguru_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/makedepend:makedepend"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/makedepend:makedepend_nix"
     },
     {
       "default": true,
@@ -1058,6 +1518,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/nasm:nasm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/nasm:nasm_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/nlohmann-json:nlohmann-json"
     },
     {
@@ -1067,6 +1535,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/nspr:nspr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/nss_wrapper:nss_wrapper"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/nss_wrapper:nss_wrapper_nix"
     },
     {
       "default": true,
@@ -1094,6 +1570,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/p8-platform:p8-platform"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/p8-platform:p8-platform_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/pcre2:pcre2"
     },
     {
@@ -1107,6 +1591,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/physfs:physfs_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/popt:popt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/popt:popt_nix"
     },
     {
       "default": true,
@@ -1134,11 +1626,35 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/pybind11:pybind11"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/pybind11:pybind11_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/qbe:qbe"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/devel/qbe:qbe_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/qca:qca"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/qca:qca_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/qcoro:qcoro"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/qcoro:qcoro_nix"
     },
     {
       "default": true,
@@ -1154,6 +1670,22 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/ragel:ragel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/ragel:ragel_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/range-v3:range-v3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/range-v3:range-v3_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/rapidfuzz-cpp:rapidfuzz-cpp"
     },
     {
@@ -1166,7 +1698,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/re2c:re2c"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/re2c:re2c_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/readline:readline"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/recycle:recycle"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/recycle:recycle_nix"
     },
     {
       "default": true,
@@ -1178,6 +1726,22 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/rust-bindgen-cli:rust-bindgen-cli"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/rust-bindgen-cli:rust-bindgen-cli_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/samurai:samurai"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/samurai:samurai_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/shapelib:shapelib"
     },
     {
@@ -1186,11 +1750,59 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/shtool:shtool"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/shtool:shtool_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/simde:simde"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/simde:simde_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/simdjson:simdjson"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/simdjson:simdjson_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/skalibs:skalibs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/skalibs:skalibs_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/spatialindex:spatialindex"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/devel/spatialindex:spatialindex_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/spdlog:spdlog"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/spdlog:spdlog_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/spice-protocol:spice-protocol"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/spice-protocol:spice-protocol_nix"
     },
     {
       "default": true,
@@ -1203,6 +1815,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/sse2neon:sse2neon_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/svn_load_dirs:svn_load_dirs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/svn_load_dirs:svn_load_dirs_nix"
     },
     {
       "default": true,
@@ -1230,6 +1850,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/tnt:tnt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/tnt:tnt_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/tobi-try:tobi-try"
     },
     {
@@ -1239,6 +1867,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/tomlplusplus:tomlplusplus"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/tradcpp:tradcpp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/tradcpp:tradcpp_nix"
     },
     {
       "default": true,
@@ -1258,7 +1894,31 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/vc:vc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/vc:vc_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/woff2:woff2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/xorg-macros:xorg-macros"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/xorg-macros:xorg-macros_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/xtl-quant-stack:xtl-quant-stack"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/xtl-quant-stack:xtl-quant-stack_nix"
     },
     {
       "default": true,
@@ -1271,6 +1931,22 @@
     {
       "default": true,
       "ref": "bazel://pkgs/devel/xxhash:xxhash"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/yaegi:yaegi"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/yaegi:yaegi_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/yajl:yajl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/yajl:yajl_nix"
     },
     {
       "default": true,
@@ -1298,6 +1974,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/devel/zix:zix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/devel/zix:zix_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/devel/zziplib:zziplib"
     },
     {
@@ -1306,11 +1990,35 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/dns/c-ares:c-ares"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/dns/c-ares:c-ares_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/dns/libidn2:libidn2"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/dns/libpsl:libpsl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/dns/public_suffix_list:public_suffix_list"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/dns/public_suffix_list:public_suffix_list_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/dns/rdap:rdap"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/dns/rdap:rdap_nix"
     },
     {
       "default": true,
@@ -1342,11 +2050,131 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/editors/joe:joe"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/editors/joe:joe_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/editors/treeform:treeform"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/editors/treeform:treeform_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/scan_ffs:scan_ffs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/scan_ffs:scan_ffs_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/ufs_copy:ufs_copy"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/ufs_copy:ufs_copy_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/zfs-stats:zfs-stats"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/filesystems/zfs-stats:zfs-stats_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/ftp/curl:curl"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/ftp/tnftp:tnftp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/ftp/tnftp:tnftp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/cowsay:cowsay"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/cowsay:cowsay_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/exhaust-doc:exhaust-doc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/exhaust-doc:exhaust-doc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/sex:sex"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/sex:sex_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/wordsearch:wordsearch"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/games/wordsearch:wordsearch_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/german/hyphen:hyphen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/german/hyphen:hyphen_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/alembic:alembic"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/alembic:alembic_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/blend2d:blend2d"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/blend2d:blend2d_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/cairo:cairo"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/chafa:chafa"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/chafa:chafa_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/charls:charls"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/charls:charls_nix"
     },
     {
       "default": true,
@@ -1366,7 +2194,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/frei0r:frei0r"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/frei0r:frei0r_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/gdk-pixbuf:gdk-pixbuf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/geos:geos"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/geos:geos_nix"
     },
     {
       "default": true,
@@ -2126,6 +2970,30 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/icoutils:icoutils"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/icoutils:icoutils_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/jalbum:jalbum"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/jalbum:jalbum_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/jasper:jasper"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/jasper:jasper_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/jbigkit:jbigkit"
     },
     {
@@ -2134,7 +3002,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/kcolorpicker:kcolorpicker"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/kcolorpicker:kcolorpicker_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/lcms2:lcms2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/leptonica:leptonica"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/leptonica:leptonica_nix"
     },
     {
       "default": true,
@@ -2150,6 +3034,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/libcdr01:libcdr01"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libcdr01:libcdr01_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/libdrm:libdrm"
     },
     {
@@ -2162,7 +3054,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/libgeotiff:libgeotiff"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libgeotiff:libgeotiff_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/libglvnd:libglvnd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libgphoto2:libgphoto2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libgphoto2:libgphoto2_nix"
     },
     {
       "default": true,
@@ -2174,7 +3082,39 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/libliftoff:libliftoff"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libliftoff:libliftoff_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/libplacebo:libplacebo"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libpotrace:libpotrace"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libpotrace:libpotrace_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libqrencode:libqrencode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libqrencode:libqrencode_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libraw:libraw"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libraw:libraw_nix"
     },
     {
       "default": true,
@@ -2182,11 +3122,83 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/libsixel:libsixel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libsixel:libsixel_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libspiro:libspiro"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libspiro:libspiro_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libultrahdr:libultrahdr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libultrahdr:libultrahdr_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libzmf:libzmf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/libzmf:libzmf_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/mesa:mesa"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/graphics/nvidia-texture-tools:nvidia-texture-tools"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/nvidia-texture-tools:nvidia-texture-tools_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/openjpeg:openjpeg"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/openjpeg:openjpeg_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/openjph:openjph"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/openjph:openjph_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/phplot:phplot"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/phplot:phplot_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/graphics/png:png"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/qr-code-generator:qr-code-generator"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/qr-code-generator:qr-code-generator_nix"
     },
     {
       "default": true,
@@ -2199,6 +3211,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/graphics/qt6-wayland:qt6-wayland"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/sane-backends:sane-backends"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/graphics/sane-backends:sane-backends_nix"
     },
     {
       "default": true,
@@ -2234,11 +3254,127 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/irc/icbirc:icbirc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/irc/icbirc:icbirc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/irc/irssi:irssi"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/irc/irssi:irssi_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/font-ipa:font-ipa"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/font-ipa:font-ipa_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/font-vlgothic:font-vlgothic"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/font-vlgothic:font-vlgothic_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/skk-jisyo:skk-jisyo"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/skk-jisyo:skk-jisyo_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/unidic-to-mozc:unidic-to-mozc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/japanese/unidic-to-mozc:unidic-to-mozc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/hamcrest:hamcrest"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/hamcrest:hamcrest_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/intellij-fsnotifier:intellij-fsnotifier"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/intellij-fsnotifier:intellij-fsnotifier_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/junit:junit"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/junit:junit_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/visualvm:visualvm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/java/visualvm:visualvm_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/hanyangfonts:hanyangfonts"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/hanyangfonts:hanyangfonts_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/hmconv:hmconv"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/hmconv:hmconv_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/libhangul:libhangul"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/korean/libhangul:libhangul_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/lang/duktape-lib:duktape-lib"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/lang/fasm:fasm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/fasm:fasm_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/lang/gawk:gawk"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/go-bootstrap:go-bootstrap"
     },
     {
       "default": true,
@@ -2250,7 +3386,55 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/lang/luajit-openresty:luajit-openresty"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/luajit-openresty:luajit-openresty_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/perl542:perl542"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/perl542:perl542_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/pkl:pkl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/pkl:pkl_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-attrs:py312-attrs"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/lang/py312-docopt:py312-docopt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-jinja2:py312-jinja2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-mako:py312-mako"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-markupsafe:py312-markupsafe"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-packaging:py312-packaging"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/py312-ply:py312-ply"
     },
     {
       "default": true,
@@ -2270,11 +3454,31 @@
     },
     {
       "default": true,
-      "ref": "bazel://pkgs/lang/python312:python312"
+      "ref": "bazel://pkgs/lang/python-mode.el:python-mode.el"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/python-mode.el:python-mode.el_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/quickjs:quickjs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/quickjs:quickjs_nix"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/lang/rust:rust"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/typescript-go:typescript-go"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/lang/typescript-go:typescript-go_nix"
     },
     {
       "default": true,
@@ -2283,6 +3487,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/linux-compat/linux_base-rl9:linux_base-rl9"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/linux-compat/linuxdrv_alsa:linuxdrv_alsa_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/linux-compat/linuxdrv_alsa:linuxdrv_alsa_pkg"
     },
     {
       "default": true,
@@ -2310,6 +3522,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/linux-compat/linuxdrv_pci:linuxdrv_pci_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/linux-compat/linuxdrv_pci:linuxdrv_pci_pkg"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/linux-compat/linuxdrv_platform_of:linuxdrv_platform_of_nix"
     },
     {
@@ -2326,11 +3546,139 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/mail/bsd-vacation:bsd-vacation"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/bsd-vacation:bsd-vacation_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/mail/dovecot:dovecot"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/mail/imaptools:imaptools"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/imaptools:imaptools_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/libspf2:libspf2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/libspf2:libspf2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/mbox2imap:mbox2imap"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/mbox2imap:mbox2imap_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/mbox2mdir:mbox2mdir"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/mbox2mdir:mbox2mdir_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/phpmailer7:phpmailer7"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/phpmailer7:phpmailer7_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/postfix-logwatch:postfix-logwatch"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/postfix-logwatch:postfix-logwatch_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/roundcube-larry:roundcube-larry"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/mail/roundcube-larry:roundcube-larry_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/Imath:Imath"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/Imath:Imath_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/coin-or-data-netlib:coin-or-data-netlib"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/coin-or-data-netlib:coin-or-data-netlib_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/coin-or-data-sample:coin-or-data-sample"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/coin-or-data-sample:coin-or-data-sample_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/eigen3:eigen3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/eigen3:eigen3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/faiss:faiss"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/faiss:faiss_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/fast_float:fast_float"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/fast_float:fast_float_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/fftw3:fftw3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/fftw3:fftw3_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/math/flann:flann"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/glm:glm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/glm:glm_nix"
     },
     {
       "default": true,
@@ -2346,6 +3694,46 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/math/gsl:gsl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/gsl:gsl_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/jlatexmath:jlatexmath"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/jlatexmath:jlatexmath_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libccd:libccd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libccd:libccd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libqalculate:libqalculate"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libqalculate:libqalculate_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libtommath:libtommath"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/libtommath:libtommath_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/math/lingeling:lingeling"
     },
     {
@@ -2354,7 +3742,39 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/math/lrcalc:lrcalc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/lrcalc:lrcalc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/m4ri:m4ri"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/m4ri:m4ri_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/matio:matio"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/matio:matio_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/math/mpc:mpc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/mpdecimal:mpdecimal"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/mpdecimal:mpdecimal_nix"
     },
     {
       "default": true,
@@ -2362,7 +3782,79 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/math/mppp:mppp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/mppp:mppp_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/math/muparser:muparser"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/polyclipper:polyclipper"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/polyclipper:polyclipper_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/secp256k1:secp256k1"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/secp256k1:secp256k1_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/z3:z3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/math/z3:z3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/asr-manpages:asr-manpages"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/asr-manpages:asr-manpages_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/clpbar:clpbar"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/clpbar:clpbar_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/ftdi-eeprom:ftdi-eeprom"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/ftdi-eeprom:ftdi-eeprom_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/hicolor-icon-theme:hicolor-icon-theme"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/hicolor-icon-theme:hicolor-icon-theme_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/hulgalugha:hulgalugha"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/hulgalugha:hulgalugha_nix"
     },
     {
       "default": true,
@@ -2378,7 +3870,79 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/misc/mtx:mtx"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/mtx:mtx_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/shuffle:shuffle"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/shuffle:shuffle_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/soapysdr:soapysdr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/soapysdr:soapysdr_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/sssnips:sssnips"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/sssnips:sssnips_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/team:team"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/team:team_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/misc/ttfx:ttfx"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/usbids:usbids"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/usbids:usbids_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/vxl:vxl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/misc/vxl:vxl_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/assimp:assimp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/assimp:assimp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/bitstream:bitstream"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/bitstream:bitstream_nix"
     },
     {
       "default": true,
@@ -2390,7 +3954,39 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/multimedia/ffmpegthumbnailer:ffmpegthumbnailer"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/ffmpegthumbnailer:ffmpegthumbnailer_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/ffnvcodec-headers:ffnvcodec-headers"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/ffnvcodec-headers:ffnvcodec-headers_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/multimedia/libass:libass"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libdc1394:libdc1394"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libdc1394:libdc1394_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libdca:libdca"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libdca:libdca_nix"
     },
     {
       "default": true,
@@ -2398,7 +3994,43 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/multimedia/libdv:libdv"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libdv:libdv_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/librist:librist"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/librist:librist_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libudfread:libudfread"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libudfread:libudfread_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libvdpau:libvdpau"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/libvdpau:libvdpau_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/multimedia/mpv:mpv"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/omabooth:omabooth"
     },
     {
       "default": true,
@@ -2418,6 +4050,90 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/multimedia/svt-av1:svt-av1"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/svt-av1:svt-av1_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/totem-pl-parser:totem-pl-parser"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/totem-pl-parser:totem-pl-parser_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/v4l_compat:v4l_compat"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/xporthdmv:xporthdmv"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/xporthdmv:xporthdmv_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/yamdi:yamdi"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/multimedia/yamdi:yamdi_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-im/libnice:libnice"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-im/libnice:libnice_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-mgmt/icinga-php-library:icinga-php-library"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-mgmt/icinga-php-library:icinga-php-library_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-mgmt/ipcalc:ipcalc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net-mgmt/ipcalc:ipcalc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/apache-commons-net:apache-commons-net"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/apache-commons-net:apache-commons-net_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/arpdig:arpdig"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/arpdig:arpdig_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/asio:asio"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/asio:asio_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/net/bctoolbox:bctoolbox"
     },
     {
@@ -2426,7 +4142,155 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/net/dual-dhclient-daemon:dual-dhclient-daemon"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/dual-dhclient-daemon:dual-dhclient-daemon_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/enet:enet"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/enet:enet_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/fping:fping"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/fping:fping_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/freeradius-client:freeradius-client"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/freeradius-client:freeradius-client_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/net/glib-networking:glib-networking"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/gotthard:gotthard"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/gotthard:gotthard_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/graphpath:graphpath"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/graphpath:graphpath_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/gssdp:gssdp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/gssdp:gssdp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libdnet:libdnet"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libdnet:libdnet_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libmaxminddb:libmaxminddb"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libmaxminddb:libmaxminddb_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libnet:libnet"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libnet:libnet_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libnfs:libnfs_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libngtcp2:libngtcp2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libngtcp2:libngtcp2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libpaho-mqtt3:libpaho-mqtt3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libpaho-mqtt3:libpaho-mqtt3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/librsync:librsync"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/librsync:librsync_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libslirp:libslirp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libslirp:libslirp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libsrtp2:libsrtp2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/libsrtp2:libsrtp2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/mbtget:mbtget"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/mbtget:mbtget_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/nusoap:nusoap"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/nusoap:nusoap_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/proxychains-ng:proxychains-ng"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/proxychains-ng:proxychains-ng_nix"
     },
     {
       "default": true,
@@ -2439,6 +4303,46 @@
     {
       "default": true,
       "ref": "bazel://pkgs/net/rsync:rsync"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/sflowtool:sflowtool"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/sflowtool:sflowtool_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/suckblow:suckblow"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/suckblow:suckblow_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/tcplog_dumper:tcplog_dumper"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/tcplog_dumper:tcplog_dumper_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/tcpshow:tcpshow"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/tcpshow:tcpshow_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/usbredir:usbredir"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/usbredir:usbredir_nix"
     },
     {
       "default": true,
@@ -2646,11 +4550,123 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/net/wireguard-tools:wireguard-tools"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/net/wireguard-tools:wireguard-tools_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/abcm2ps:abcm2ps"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/abcm2ps:abcm2ps_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/adobe-cmaps:adobe-cmaps"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/adobe-cmaps:adobe-cmaps_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/dvips2ascii:dvips2ascii"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/dvips2ascii:dvips2ascii_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/print/freetype2:freetype2"
     },
     {
       "default": true,
       "ref": "bazel://pkgs/print/harfbuzz:harfbuzz"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/latexdiff:latexdiff"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/latexdiff:latexdiff_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libharu:libharu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libharu:libharu_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libmspub01:libmspub01"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libmspub01:libmspub01_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libotf:libotf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libotf:libotf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libpagemaker:libpagemaker"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/libpagemaker:libpagemaker_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/qpdf:qpdf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/print/qpdf:qpdf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/coordgenlibs:coordgenlibs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/coordgenlibs:coordgenlibs_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/maeparser:maeparser"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/maeparser:maeparser_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/sz3:sz3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/sz3:sz3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/udunits:udunits"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/science/udunits:udunits_nix"
     },
     {
       "default": true,
@@ -2666,7 +4682,63 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/diffcode:diffcode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/diffcode:diffcode_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/doas:doas"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/doas:doas_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/gcr:gcr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/gnupg1:gnupg1"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/gnupg1:gnupg1_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/gpgme:gpgme"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/gpgme:gpgme_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libargon2:libargon2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libargon2:libargon2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libassuan:libassuan"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libassuan:libassuan_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libcaes:libcaes"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libcaes:libcaes_nix"
     },
     {
       "default": true,
@@ -2682,6 +4754,30 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/libntlm:libntlm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libntlm:libntlm_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libotr:libotr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libotr:libotr_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libretls:libretls"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libretls:libretls_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/libsecret:libsecret"
     },
     {
@@ -2690,7 +4786,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/libssh2:libssh2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libssh2:libssh2_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/libtasn1:libtasn1"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libtatsu:libtatsu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/libtatsu:libtatsu_nix"
     },
     {
       "default": true,
@@ -2702,6 +4814,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/mbedtls3:mbedtls3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/mbedtls3:mbedtls3_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/nettle:nettle"
     },
     {
@@ -2710,7 +4830,55 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/olm:olm"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/olm:olm_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/opendoas:opendoas"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/opendoas:opendoas_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/p11-kit:p11-kit"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/pam_worker:pam_worker"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/pam_worker:pam_worker_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/pkcs11-helper:pkcs11-helper"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/pkcs11-helper:pkcs11-helper_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/rotate:rotate"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/rotate:rotate_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/stunnel:stunnel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/stunnel:stunnel_nix"
     },
     {
       "default": true,
@@ -2730,6 +4898,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/security/tthsum:tthsum"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/security/tthsum:tthsum_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/security/ykpers:ykpers"
     },
     {
@@ -2738,7 +4914,47 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/shells/antibody:antibody"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/shells/antibody:antibody_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/shells/bash:bash"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/shells/rc:rc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/shells/rc:rc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/aird:aird"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/aird:aird_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/and:and"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/and:and_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/bsdfan:bsdfan"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/bsdfan:bsdfan_nix"
     },
     {
       "default": true,
@@ -2746,11 +4962,123 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/sysutils/checkrestart:checkrestart"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/checkrestart:checkrestart_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cmocka:cmocka"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cmocka:cmocka_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cmospwd:cmospwd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cmospwd:cmospwd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cni-epair:cni-epair"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/cni-epair:cni-epair_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/dmidecode:dmidecode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/dmidecode:dmidecode_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/sysutils/dtc:dtc"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/sysutils/ebsnvme-id:ebsnvme-id"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/ebsnvme-id:ebsnvme-id_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/edid-decode:edid-decode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/edid-decode:edid-decode_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/egress-monitor:egress-monitor"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/egress-monitor:egress-monitor_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/eppctl:eppctl"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/eppctl:eppctl_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/extrace-freebsd:extrace-freebsd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/extrace-freebsd:extrace-freebsd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/f-upgrade:f-upgrade"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/f-upgrade:f-upgrade_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/filemon:filemon"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/filemon:filemon_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/flog:flog"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/flog:flog_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/sysutils/herdr:herdr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/jruls:jruls"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/jruls:jruls_nix"
     },
     {
       "default": true,
@@ -2766,7 +5094,75 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/sysutils/liburcu:liburcu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/liburcu:liburcu_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/lsblk:lsblk"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/lsblk:lsblk_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/mfid:mfid"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/mfid:mfid_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/minimunin:minimunin"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/minimunin:minimunin_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/mping:mping"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/mping:mping_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/ngbuddy:ngbuddy"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/ngbuddy:ngbuddy_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/sysutils/nix:nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/obliterate:obliterate"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/obliterate:obliterate_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/parallel:parallel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/parallel:parallel_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/patchelf:patchelf_nix"
     },
     {
       "default": true,
@@ -2778,7 +5174,63 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/sysutils/pstack:pstack"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/pstack:pstack_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/pwgen:pwgen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/pwgen:pwgen_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/rdate:rdate"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/rdate:rdate_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/sysutils/seatd:seatd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/sec:sec"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/sec:sec_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/smart:smart"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/smart:smart_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/smartmontools:smartmontools"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/smartmontools:smartmontools_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/ssd_report:ssd_report"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/ssd_report:ssd_report_nix"
     },
     {
       "default": true,
@@ -2794,6 +5246,70 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/sysutils/vm-bhyve-devel:vm-bhyve-devel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/sysutils/vm-bhyve-devel:vm-bhyve-devel_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/aspell-ispell:aspell-ispell"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/aspell-ispell:aspell-ispell_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/clucene:clucene"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/clucene:clucene_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/cmark:cmark"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/cmark:cmark_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/cy-hunspell:cy-hunspell"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/cy-hunspell:cy-hunspell_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/diffutils:diffutils"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/diffutils:diffutils_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/docbook-xsd:docbook-xsd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/docbook-xsd:docbook-xsd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/el-hyphen:el-hyphen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/el-hyphen:el-hyphen_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/enchant2:enchant2"
     },
     {
@@ -2806,7 +5322,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/textproc/hexcode:hexcode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/hexcode:hexcode_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/hyphen:hyphen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/is-hyphen:is-hyphen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/is-hyphen:is-hyphen_nix"
     },
     {
       "default": true,
@@ -2818,11 +5350,67 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/textproc/kf6-kcodecs:kf6-kcodecs"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/kf6-kcodecs:kf6-kcodecs_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libexttextcat:libexttextcat"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libexttextcat:libexttextcat_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/libfyaml:libfyaml"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/textproc/liblrdf:liblrdf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/liblrdf:liblrdf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libqxp:libqxp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libqxp:libqxp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/librevenge:librevenge"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/librevenge:librevenge_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/libsass:libsass"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libunibreak:libunibreak"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libunibreak:libunibreak_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libwpd010:libwpd010"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/libwpd010:libwpd010_nix"
     },
     {
       "default": true,
@@ -2842,6 +5430,14 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/textproc/mp_doccer:mp_doccer"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/mp_doccer:mp_doccer_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/pugixml:pugixml"
     },
     {
@@ -2850,7 +5446,103 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/textproc/scdoc:scdoc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/scdoc:scdoc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/sk-hunspell:sk-hunspell"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/sk-hunspell:sk-hunspell_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/textproc/snowballstemmer:snowballstemmer"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/sv-mythes:sv-mythes"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/sv-mythes:sv-mythes_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/ti-hunspell:ti-hunspell"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/ti-hunspell:ti-hunspell_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/tinyxml2:tinyxml2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/tinyxml2:tinyxml2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/uchardet:uchardet"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/uchardet:uchardet_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/utf8proc:utf8proc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/utf8proc:utf8proc_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xerces-c3:xerces-c3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xerces-c3:xerces-c3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xerces-j:xerces-j"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xerces-j:xerces-j_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xhtml1-xsd:xhtml1-xsd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xhtml1-xsd:xhtml1-xsd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xml-commons:xml-commons"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xml-commons:xml-commons_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xmlcatmgr:xmlcatmgr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/textproc/xmlcatmgr:xmlcatmgr_nix"
     },
     {
       "default": true,
@@ -2858,7 +5550,67 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/www/aria2:aria2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/aria2:aria2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/chromium:chromium"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/ckeditor:ckeditor"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/ckeditor:ckeditor_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/csstidy:csstidy"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/csstidy:csstidy_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/ddgr:ddgr"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/ddgr:ddgr_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/www/epiphany:epiphany"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/fcgi:fcgi"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/fcgi:fcgi_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/kdsoap:kdsoap"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/kdsoap:kdsoap_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/libdatachannel:libdatachannel"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/libdatachannel:libdatachannel_nix"
     },
     {
       "default": true,
@@ -2866,7 +5618,79 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/www/libnghttp3:libnghttp3"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/libnghttp3:libnghttp3_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/llhttp:llhttp"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/llhttp:llhttp_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/neon:neon"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/neon:neon_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/www/nghttp2:nghttp2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-form-input:nginx-module-form-input"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-form-input:nginx-module-form-input_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-redis2:nginx-module-redis2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-redis2:nginx-module-redis2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-slowfs-cache:nginx-module-slowfs-cache"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/nginx-module-slowfs-cache:nginx-module-slowfs-cache_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/srt:srt"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/srt:srt_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/tidy-html5:tidy-html5"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/tidy-html5:tidy-html5_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/tinyproxy:tinyproxy"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/tinyproxy:tinyproxy_nix"
     },
     {
       "default": true,
@@ -2878,11 +5702,155 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/www/websocketd:websocketd"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/websocketd:websocketd_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/wslay:wslay"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/www/wslay:wslay_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/amigafonts:amigafonts"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/amigafonts:amigafonts_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/artwiz-aleczapka-se:artwiz-aleczapka-se"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/artwiz-aleczapka-se:artwiz-aleczapka-se_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/bdftopcf:bdftopcf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/bdftopcf:bdftopcf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/bpmf-special:bpmf-special"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/bpmf-special:bpmf-special_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/c64bdf:c64bdf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/c64bdf:c64bdf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/commit-mono:commit-mono"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/commit-mono:commit-mono_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/dejavu:dejavu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/dejavu:dejavu_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/encodings:encodings"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/encodings:encodings_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/firacode:firacode"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/firacode:firacode_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/font-tex-gyre-bonum-math:font-tex-gyre-bonum-math"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/font-tex-gyre-bonum-math:font-tex-gyre-bonum-math_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11-fonts/fontconfig:fontconfig"
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/x11-fonts/freefont-ttf:freefont-ttf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/freefont-ttf:freefont-ttf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/geist-sans:geist-sans"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/geist-sans:geist-sans_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/gnu-unifont:gnu-unifont"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/gnu-unifont:gnu-unifont_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/gohufont:gohufont"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/gohufont:gohufont_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11-fonts/ia-writer-fonts:ia-writer-fonts"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/league-gothic:league-gothic"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/league-gothic:league-gothic_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/league-spartan:league-spartan"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/league-spartan:league-spartan_nix"
     },
     {
       "default": true,
@@ -2894,7 +5862,159 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/x11-fonts/liberation-fonts-ttf:liberation-fonts-ttf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/liberation-fonts-ttf:liberation-fonts-ttf_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11-fonts/libfontenc:libfontenc"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/materialdesign-ttf:materialdesign-ttf"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/materialdesign-ttf:materialdesign-ttf_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/mkfontscale:mkfontscale"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/mkfontscale:mkfontscale_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-emoji:noto-emoji"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-emoji:noto-emoji_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-arabic-ui:noto-sans-arabic-ui"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-arabic-ui:noto-sans-arabic-ui_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-devanagari:noto-sans-devanagari"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-devanagari:noto-sans-devanagari_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-math:noto-sans-math"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-math:noto-sans-math_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-mono:noto-sans-mono"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-mono:noto-sans-mono_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-myanmar:noto-sans-myanmar"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-myanmar:noto-sans-myanmar_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-symbols2:noto-sans-symbols2"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-symbols2:noto-sans-symbols2_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-symbols:noto-sans-symbols"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans-symbols:noto-sans-symbols_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans:noto-sans"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-sans:noto-sans_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif-khmer:noto-serif-khmer"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif-khmer:noto-serif-khmer_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif-telugu:noto-serif-telugu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif-telugu:noto-serif-telugu_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif:noto-serif"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/noto-serif:noto-serif_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/raleway:raleway"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/raleway:raleway_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/tamzen:tamzen"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/tamzen:tamzen_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/tmu:tmu"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/tmu:tmu_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/urw-base35-fonts:urw-base35-fonts"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-fonts/urw-base35-fonts:urw-base35-fonts_nix"
     },
     {
       "default": true,
@@ -2902,7 +6022,31 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/x11-themes/xapp-symbolic-icons:xapp-symbolic-icons"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-themes/xapp-symbolic-icons:xapp-symbolic-icons_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11-toolkits/aquamarine:aquamarine"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/bwidget:bwidget"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/bwidget:bwidget_nix"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/girara:girara"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/girara:girara_nix"
     },
     {
       "default": true,
@@ -2915,6 +6059,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/x11-toolkits/gtk40:gtk40"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/kf6-kwidgetsaddons:kf6-kwidgetsaddons"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11-toolkits/kf6-kwidgetsaddons:kf6-kwidgetsaddons_nix"
     },
     {
       "default": true,
@@ -2947,6 +6099,14 @@
     {
       "default": true,
       "ref": "bazel://pkgs/x11-wm/omarchy:omarchy"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11/grim:grim"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11/grim:grim_nix"
     },
     {
       "default": true,
@@ -3026,6 +6186,10 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/x11/libxcvt:libxcvt_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11/libxkbcommon:libxkbcommon"
     },
     {
@@ -3058,7 +6222,23 @@
     },
     {
       "default": true,
+      "ref": "bazel://pkgs/x11/plasma-wayland-protocols:plasma-wayland-protocols"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11/plasma-wayland-protocols:plasma-wayland-protocols_nix"
+    },
+    {
+      "default": true,
       "ref": "bazel://pkgs/x11/quickshell:quickshell"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11/wl-clipboard:wl-clipboard"
+    },
+    {
+      "default": true,
+      "ref": "bazel://pkgs/x11/wl-clipboard:wl-clipboard_nix"
     },
     {
       "default": true,

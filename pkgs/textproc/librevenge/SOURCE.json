@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/librevenge-0.0.6.tar.xz",
+ "sha256": "19eacf5ce55d7fe6a990a45142589cdf7da0c7b68701797f133482cb44f189fa",
+ "strip_prefix": "librevenge-0.0.6",
+ "version": "0.0.6",
+ "license": "LGPL21 MPL20",
+ "origin": "textproc/librevenge",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "25abd9bce3b73c5eacfdff219c3fe8bf17143643a624fb00f269f0071e9030fb"
+}

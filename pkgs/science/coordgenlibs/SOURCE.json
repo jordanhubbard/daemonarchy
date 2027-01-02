@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/schrodinger/coordgenlibs/tar.gz/v3.0.2",
+ "sha256": "f67697434f7fec03bca150a6d84ea0e8409f6ec49d5aab43badc5833098ff4e3",
+ "strip_prefix": "coordgenlibs-3.0.2",
+ "version": "v3.0.2",
+ "license": "BSD3CLAUSE",
+ "origin": "science/coordgenlibs",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e746d846421c2f4273bb2970d3bd2b2b1b680ca74080b9c915d5a001ea3114ba",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

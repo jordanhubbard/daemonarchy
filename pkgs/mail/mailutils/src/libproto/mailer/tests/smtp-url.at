@@ -1,0 +1,145 @@
+# GNU Mailutils -- a suite of utilities for electronic mail  -*- autotest -*-
+# Copyright (C) 2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+AT_SETUP([SMTP URL])
+AT_DATA([msg],[dnl
+From: mailutils@localhost
+To: root@example.org
+Subject: test
+
+test message
+])
+
+SEND_CHECK([sends "smtp://127.0.0.1:$1;ehlo=localhost" msg gray@example.org],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 1
+RCPT[0]: <gray@example.org>
+LENGTH: 77
+From: mailutils@localhost
+To: root@example.org
+Subject: test
+
+test message
+.
+
+])
+
+SEND_CHECK([sends "smtp://127.0.0.1:$1;ehlo=localhost;strip-domain" msg],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 1
+RCPT[0]: <root>
+LENGTH: 77
+From: mailutils@localhost
+To: root@example.org
+Subject: test
+
+test message
+.
+
+])
+
+SEND_CHECK([dnl
+sends "smtp://127.0.0.1:$1;ehlo=localhost;strip-domain;domain=gnu.org" msg],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 1
+RCPT[0]: <root@gnu.org>
+LENGTH: 77
+From: mailutils@localhost
+To: root@example.org
+Subject: test
+
+test message
+.
+
+])
+
+AT_DATA([msg1],[dnl
+From: mailutils@localhost
+To: root@example.org
+Cc: bar@baz.com, foo@bar.com
+Bcc: quux@example.org
+Subject: test
+
+test message
+])
+
+SEND_CHECK([sends "smtp://127.0.0.1:$1;ehlo=localhost" msg1],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 4
+RCPT[0]: <root@example.org>
+RCPT[1]: <bar@baz.com>
+RCPT[2]: <foo@bar.com>
+RCPT[3]: <quux@example.org>
+LENGTH: 106
+From: mailutils@localhost
+To: root@example.org
+Cc: bar@baz.com, foo@bar.com
+Subject: test
+
+test message
+.
+
+])
+
+SEND_CHECK([dnl
+sends "smtp://127.0.0.1:$1;ehlo=localhost;recipient-headers=cc,to" msg1],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 3
+RCPT[0]: <bar@baz.com>
+RCPT[1]: <foo@bar.com>
+RCPT[2]: <root@example.org>
+LENGTH: 106
+From: mailutils@localhost
+To: root@example.org
+Cc: bar@baz.com, foo@bar.com
+Subject: test
+
+test message
+.
+
+])
+
+SEND_CHECK([dnl
+sends "smtp://127.0.0.1:$1;ehlo=localhost;read-recipients" msg1 gray@example.org],
+[MSGID: 0001
+DOMAIN: localhost
+SENDER: <mailutils@localhost>
+NRCPT: 5
+RCPT[0]: <gray@example.org>
+RCPT[1]: <root@example.org>
+RCPT[2]: <bar@baz.com>
+RCPT[3]: <foo@bar.com>
+RCPT[4]: <quux@example.org>
+LENGTH: 106
+From: mailutils@localhost
+To: root@example.org
+Cc: bar@baz.com, foo@bar.com
+Subject: test
+
+test message
+.
+
+])
+AT_CLEANUP

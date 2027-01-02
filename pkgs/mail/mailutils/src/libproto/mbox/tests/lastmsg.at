@@ -1,0 +1,79 @@
+# GNU Mailutils -- a suite of utilities for electronic mail -*- autotest -*-
+# Copyright (C) 2022-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([last message])
+
+#
+# 1. Normally terminated last message
+#
+AT_DATA([normal.mbox],
+[From gray@example.net Mon Feb  8 00:00:00 2022
+From: gray@example.net
+To: root@gray@example.org
+Subject: one line
+
+One line
+
+])
+AT_CHECK([mbop -r -m normal.mbox 1\; body_lines\; body_size\; body_text],
+[0],
+[1 current message
+1 body_lines: 1
+1 body_size: 9
+1 body_text: One line
+
+])
+
+#
+# 2. Last message without newline terminator.
+#
+AT_DATA([nl.mbox],
+[From gray@example.net Mon Feb  8 00:00:00 2022
+From: gray@example.net
+To: root@gray@example.org
+Subject: one line
+
+One line
+])
+AT_CHECK([mbop -r -m nl.mbox 1\; body_lines\; body_size\; body_text],
+[0],
+[1 current message
+1 body_lines: 1
+1 body_size: 9
+1 body_text: One line
+
+])
+
+#
+# 3. Last message not terminated with newline.
+#
+AT_CHECK([bs=$(wc -c nl.mbox | sed -e 's/^ *//' -e 's/ .*//')
+dd if=nl.mbox of=nonl.mbox bs=$((bs - 1)) count=1
+],
+[0],
+[ignore],
+[ignore])
+
+AT_CHECK([mbop -r -m nonl.mbox 1\; body_lines\; body_size\; body_text],
+[0],
+[1 current message
+1 body_lines: 0
+1 body_size: 8
+1 body_text: One line
+])
+
+AT_CLEANUP
+

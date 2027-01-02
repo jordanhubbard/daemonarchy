@@ -1,0 +1,16 @@
+{
+ "url": "https://codeload.github.com/assimp/assimp/tar.gz/v6.0.5",
+ "version": "v6.0.5",
+ "license": "BSD3CLAUSE",
+ "origin": "multimedia/assimp",
+ "package": "//pkgs/multimedia/assimp",
+ "tarball_sha256": "edf3749559c2b7d1f758ffb66fc5bec62186221e623b7f2e8969f17ee46ecb6f",
+ "imported_patches": [],
+ "result_digest": "e7df37a5dcf95519724b3ed27fc439a34f5a126f67b315a7f76d8ccdbd9a12a2",
+ "dropped_build_files": [
+  "contrib/googletest/BUILD.bazel",
+  "contrib/googletest/WORKSPACE",
+  "contrib/googletest/googlemock/test/BUILD.bazel",
+  "contrib/googletest/googletest/test/BUILD.bazel"
+ ]
+}

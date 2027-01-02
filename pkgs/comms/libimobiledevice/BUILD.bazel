@@ -63,7 +63,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.4.0",
-    deps = ["//pkgs/devel/libplist:pkg", "//pkgs/comms/libimobiledevice-glue:pkg", "//pkgs/comms/libusbmuxd:pkg", "//pkgs/security/libtatsu:pkg"],
+    deps = ["//pkgs/devel/libplist:pkg", "//pkgs/comms/libimobiledevice-glue", "//pkgs/comms/libusbmuxd", "//pkgs/security/libtatsu"],
 )
 
 nix_pkg(

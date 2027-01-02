@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/bluescarni/mppp/tar.gz/v2.0.0",
+ "version": "v2.0.0",
+ "license": "MPL20",
+ "origin": "math/mppp",
+ "package": "//pkgs/math/mppp",
+ "tarball_sha256": "699a882b8506b2e3c555a42300ad473302bfac3d35a931898816a401ed5fc5f3",
+ "imported_patches": [],
+ "result_digest": "20511c44cc8409a86d7b41d4612cdffc4f0bdcaed99ed60366bf5f0ab28af44e",
+ "dropped_build_files": []
+}

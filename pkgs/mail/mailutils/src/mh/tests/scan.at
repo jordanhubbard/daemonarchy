@@ -1,0 +1,157 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2010-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_BANNER(scan)
+
+m4_pushdef([MH_KEYWORDS],[scan])
+
+MH_CHECK([scan],[scan00],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "Current-Folder: inbox" > Mail/context
+scan | sed 's/ *$//'
+],
+[0],
+[   1  12/28 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+   2  12/28 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   3  07/13 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   4  07/13 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   5  07/13 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+])
+
+MH_CHECK([scan -folder],[scan01 scan-folder],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan +inbox | sed 's/ *$//'
+],
+[0],
+[   1  12/28 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+   2  12/28 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   3  07/13 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   4  07/13 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   5  07/13 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+])
+
+MH_CHECK([scan -format],[scan02 scan-format],[
+mbox2dir -m Mail/mbox1 $spooldir/mbox1
+scan +mbox1 -format '%4(msg) %{from} - %{to}'
+],
+[0],
+[   1 Foo Bar <foobar@nonexistent.net> - Bar <bar@dontmailme.org>
+   2 Bar <bar@dontmailme.org> - Foo Bar <foobar@nonexistent.net>
+   3 Sergey Poznyakoff <gray@example.net> - Foo Bar <foobar@nonexistent.net>
+   4 Sergey Poznyakoff <gray@example.net> - Foo Bar <foobar@nonexistent.net>
+   5 Sergey Poznyakoff <gray@example.net> - Foo Bar <foobar@nonexistent.net>
+])
+
+MH_CHECK([scan -form],[scan03 scan-form],[
+mbox2dir -m Mail/mbox1 $spooldir/mbox1
+echo '%4(msg) %(decode(friendly{from})) - %(decode(friendly{to}))' > formfile
+scan +mbox1 -form formfile
+],
+[0],
+[   1 Foo Bar - Bar
+   2 Bar - Foo Bar
+   3 Sergey Poznyakoff - Foo Bar
+   4 Sergey Poznyakoff - Foo Bar
+   5 Sergey Poznyakoff - Foo Bar
+])
+
+MH_CHECK([scan -reverse],[scan04 scan-reverse],[
+mbox2dir -m Mail/mbox1 $spooldir/mbox1
+scan +mbox1 -reverse | sed 's/ *$//'
+],
+[0],
+[   5  07/13 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+   4  07/13 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   3  07/13 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   2  12/28 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   1  12/28 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+])
+
+MH_CHECK([Local mailbox],[scan05 local-mailbox],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+echo "Local-Mailbox: gray@example.net" >> $MH
+scan | sed 's/ *$//'
+],
+[0],
+[   1  12/28 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+   2  12/28 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   3  07/13 To:Foo Bar         Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   4  07/13 To:Foo Bar         Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   5  07/13 To:Foo Bar         Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+])
+
+MH_CHECK([default format],[scan06 scan.default],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan -form $MHETCDIR/scan.default| sed 's/ *$//'
+],
+[0],
+[   1  12/28 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+   2  12/28 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   3  07/13 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   4  07/13 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   5  07/13 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+])
+
+MH_CHECK([mailx format],[scan07 scan.mailx],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan -form $MHETCDIR/scan.mailx| sed 's/ *$//'
+],
+[0],
+[ N    1 Foo Bar           Fri Dec 28 22:18 Jabberwocky
+ N    2 Bar               Fri Dec 28 23:28 Re: Jabberwocky
+ N    3 Sergey Poznyakoff Sat Jul 13 00:43 Simple MIME
+ N    4 Sergey Poznyakoff Sat Jul 13 00:50 Nested MIME
+ N    5 Sergey Poznyakoff Sat Jul 13 00:43 Empty MIME Parts
+])
+
+MH_CHECK([size format],[scan08 scan.size],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan -form $MHETCDIR/scan.size| sed 's/ *$//'
+],
+[0],
+[   1  12/28  1254 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy
+   2  12/28   534 Bar                Re: Jabberwocky<<It seems very pretty, but
+   3  07/13  1569 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content
+   4  07/13  3399 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content
+   5  07/13   857 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Co
+])
+
+MH_CHECK([time format],[scan08 scan.time],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan -form $MHETCDIR/scan.time| sed 's/ *$//'
+],
+[0],
+[   1  12/28 22:18+02 Foo Bar            Jabberwocky<<`Twas brillig, and the sli
+   2  12/28 23:28+02 Bar                Re: Jabberwocky<<It seems very pretty,
+   3  07/13 00:43+03 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Cont
+   4  07/13 00:50+03 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Cont
+   5  07/13 00:43+03 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0
+])
+
+MH_CHECK([timely format],[scan09 scan.timely],[
+mbox2dir -m Mail/inbox $spooldir/mbox1
+scan -form $MHETCDIR/scan.timely| sed 's/ *$//'
+],
+[0],
+[   1  Dec01 Foo Bar            Jabberwocky<<`Twas brillig, and the slithy toves
+   2  Dec01 Bar                Re: Jabberwocky<<It seems very pretty, but it's
+   3  Jul02 Sergey Poznyakoff  Simple MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   4  Jul02 Sergey Poznyakoff  Nested MIME<<------- =_aaaaaaaaaa0 Content-Type:
+   5  Jul02 Sergey Poznyakoff  Empty MIME Parts<<------- =_aaaaaaaaaa0 Content-
+])
+
+m4_popdef[MH_KEYWORDS])
+# End of scan.at
