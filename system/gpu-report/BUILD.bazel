@@ -8,8 +8,14 @@ COPTS = ["-std=c++17", "-Wall", "-Wextra"]
 
 cc_library(
     name = "gpu_report_lib",
-    srcs = ["gpu_report.cpp"],
-    hdrs = ["gpu_report.hpp"],
+    srcs = [
+        "gpu_report.cpp",
+        "pi_report.cpp",
+    ],
+    hdrs = [
+        "gpu_report.hpp",
+        "pi_report.hpp",
+    ],
     copts = COPTS,
     linkopts = select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
@@ -36,5 +42,12 @@ cc_test(
         "//tests:fixtures/gpu-report/msi-nvidia-smi.csv",
         "//tests:fixtures/gpu-report/msi-pciconf.txt",
     ],
+    deps = [":gpu_report_lib"],
+)
+
+cc_test(
+    name = "pi_report_test",
+    srcs = ["pi_report_test.cpp"],
+    copts = COPTS,
     deps = [":gpu_report_lib"],
 )

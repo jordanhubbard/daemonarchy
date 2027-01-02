@@ -109,11 +109,8 @@ CM5 report an unknown model to this firmware, and get no firmware copy.
 
 ## Graphics
 
-- **Raspberry Pi 4 and Pi 5.** The kernel modules `v3d.ko` and `vc4.ko`, with the `drm_shmem_helper` and `drm_dma_helper` modules they need, come
-  from the pinned Raspberry Pi Linux kernel package (`//pkgs/drivers-gpu/rpi-videocore-linux`). They are unmodified and are not compiled from
-  GPL sources. The Linux binary loader (`//pkgs/kernel/linuxdrv`) relocates and runs them. The Raspberry Pi kernel build uses 4 KiB pages, as
-  FreeBSD arm64 does, and the loader refuses modules built for 16 KiB pages. Mesa uses the `v3d` device for GLES 3 rendering and the `vc4`
-  device for scan-out.
+- **Raspberry Pi 4 and Pi 5.** No GPU acceleration: the desktop renders on the CPU into the firmware's framebuffer. The VideoCore work
+  so far, and what remains, is in [VideoCore on the Pi 5](#videocore-on-the-pi-5) below.
 - **QEMU with virtio-gpu.** The `drm-612-kmod` port builds the VirtIO GPU stack on aarch64. The installer writes a loader line that
   preloads `virtio_gpu_drm`, so the DRM driver attaches before the console driver at boot. The graphics service attaches the device again
   before SDDM starts. Rendering is in software (Mesa's llvmpipe). Hardware 3D (VirGL) is not supported.
@@ -122,6 +119,48 @@ The Aquamarine compositor renders with `kms_swrast` when no 3D is available. Tha
 aarch64 build of `drm-612-kmod` allows render clients to use the three dumb-buffer ioctls (`MODE_CREATE_DUMB`, `MODE_MAP_DUMB` and
 `MODE_DESTROY_DUMB`). A render client can already allocate and map GEM objects, and a dumb buffer exposes nothing more: it still cannot
 become DRM master or set a mode. The amd64 module is unchanged.
+
+## VideoCore on the Pi 5
+
+**State (2027-01-02): no acceleration; nothing here has run on a Pi.**
+
+**The binary-module path does not drive hardware.** `//pkgs/drivers-gpu/rpi-videocore-linux` packages the Raspberry Pi kernel's `v3d.ko`
+and `vc4.ko`, and `//pkgs/kernel/linuxdrv` relocates them; `rpi_videocore_binary_test` runs their init and probe functions in a user
+process against register blocks that are ordinary memory. The kernel providers behind that test are placeholders: of the DRM symbols, the
+GEM, GPU scheduler, sync object, DMA fence and KMS functions return zero without doing anything; clocks, resets and power are no-ops;
+`devm_ioremap` returns allocated memory instead of the device; there is no `mmap` on the DRM device; and no kernel code synthesises a
+platform device. Loading these modules on a Pi would not render, and can be expected to panic. Do not load them.
+
+**How the Pi 5 presents the GPU.** The rpi5-uefi v0.3 firmware boots FreeBSD with ACPI tables, which have no VideoCore node, and no
+device tree. Switching the firmware to device-tree mode is not needed to reach the GPU (its addresses are fixed) and is not proposed:
+USB, which the installer medium and the keyboard use, works today through ACPI, and has never been run in device-tree mode here. The
+values below are from `bcm2712-rpi-5-b.dtb` of Raspberry Pi Linux 6.12.96 (the D0 board's file agrees). The older DTB inside the
+rpi5-uefi release lacks the SMS region.
+
+| V3D 7.1 on BCM2712 | Value |
+|---|---|
+| hub, core 0, SMS registers | `0x1002000000` (16 KiB), `0x1002008000` (24 KiB), `0x1002030800` (0x700) |
+| interrupts | SPI 250 and 249 (GIC INTID 282 and 281) |
+| clock | firmware clock 5, through the mailbox at `0x107c013880` |
+| power domain and reset | `bcm2712-pm` at `0x107d200000`, domain 1, reset 0 |
+
+**What runs on the Pi now: a reachability check.** From the installer medium's shell (Ctrl-C at the first dialog), run
+
+```
+daemonarchy-gpu-report
+```
+
+It logs each step to `/var/log/daemonarchy-gpu.log` and to `GPULOG.TXT` on the stick's EFI partition, which any computer can read:
+board, firmware mode, framebuffer driver, `/dev/dri` nodes, renderer, the power manager's graphics register, the firmware's answer
+about the V3D clock, and the V3D identification registers. Nothing at boot touches the GPU, so the machine always boots as before. The
+register read is the one step that could stop the machine. It is taken only when the firmware reports the clock on; the log says so
+before the read, and a later run skips the step if the read never returned.
+
+**What acceleration takes.** A `v3d` driver on the in-tree `drm.ko`, which already carries the DRM core, GEM shmem helper, GPU
+scheduler and sync objects that `v3d` uses, with a FreeBSD attach that builds the device from the table above, then Mesa's `v3d` driver
+through `kmsro` with `efifb_drm` for display. Linux `v3d` is licensed GPL-2.0+, and the loader specification rules out compiling GPL
+driver sources, so this needs the operator's decision. The other route, completing the binary interface, means implementing the Linux
+6.12 DRM core's binary ABI behind some 270 symbols. `vc4` (native display) is later work either way.
 
 ## Building the images
 

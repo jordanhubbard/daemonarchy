@@ -84,6 +84,8 @@ def arm64_system():
                     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live": "usr/local/libexec/daemonarchy-installer/daemonarchy-live:755",
                     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell": "usr/local/libexec/daemonarchy-installer/daemonarchy-live-shell:755",
                     "//release:live/logo.txt": "usr/local/share/daemonarchy-installer/logo.txt:644",
+                    # Raspberry Pi 5 V3D reachability probe, loaded only by daemonarchy-gpu-report (docs/aarch64.md).
+                    "//pkgs/drivers-gpu/rpi-v3d-probe:v3dprobe": "boot/modules/v3dprobe.ko:555",
                 },
                 dirs = {
                     "dev": "755",

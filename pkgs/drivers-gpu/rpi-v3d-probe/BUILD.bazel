@@ -1,0 +1,10 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+# v3dprobe.ko: read-only check of the Raspberry Pi 5 VideoCore VII (V3D 7.1) as the board presents it under UEFI/ACPI. It is not a
+# driver: it answers whether the block can be reached at all (docs/aarch64.md, "VideoCore on the Pi 5"). Run by
+# `daemonarchy-gpu-report`; nothing loads it at boot.
+kmod(
+    name = "v3dprobe",
+    srcs = ["l:v3dprobe.c"],
+    archs = ["arm64"],
+)
