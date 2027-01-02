@@ -98,6 +98,19 @@ everything   advisory  amd64    FAILED          3126     3120       1        5
 
 Gates are per manifest. A manifest you name yourself is advisory unless you pass `--gate NAME=blocking`; a `--targets` list is blocking for `world` and `release` and advisory for `ports`; `farmctl build ports --gate everything=blocking` makes the all-ports build fail the command.
 
+## Manifests are nodes of the graph
+
+Each manifest is also a Bazel target, one per ABI: `//profiles/graph:<name>-<abi>` (`//profiles/graph:desktop-amd64`). Its deps are the manifest's resolved roots and the manifests it includes, generated from `profiles/<name>.manifest.json` by `//build/manifest:graph.bzl`, so the JSON stays the only list. It is a meta-package: building it builds its whole closure, dependencies first, with the host requirements of everything in it, and its output is the release index `<name>-<abi>.release-index.json` (`daemonarchy-release-index/1`: the members, the files of each, and the refs that have no target yet).
+
+```sh
+farmctl build --farm //profiles/graph:desktop-amd64   # like any node: the graph, leaves first, over the farm
+bazel build //profiles/graph:desktop-amd64            # the same target on one FreeBSD host
+```
+
+A run that names a manifest (`--manifest NAME`, `world`, `ports`, `release`) adds its node to the targets, so the index is built last and is blocked if any member failed. A manifest FILE of your own has no node, nor does a run without the graph (`--no-graph`, or a failed query).
+
+What is not a property of the graph, and stays with the driver: whether a manifest is blocking or advisory, that `everything` runs in the background at a lower priority, `--only`, `--resume` and the ledger, and the per-manifest report. The index lists outputs; it is not signed or published. Bazel skips a target whose dependency is incompatible with the platform, so a manifest that names, for an ABI, a package which cannot build on it produces no index for that ABI. A worker that builds the node itself fetches the outputs of its closure unless `chunk_flags` says otherwise. The rules that resolve refs exist twice, in `graph.bzl` and in `release_build.cpp` (which still resolves them for `--list` and the report before there is a tree to query): change them together.
+
 ## The everything manifest
 
 `profiles/everything.manifest.json` is generated, not edited: `farmctl build everything-manifest [--tree DIR] --write` scans `pkgs/**/BUILD.bazel` for `upstream_build`, `daemonarchy_pkg` and `nix_pkg` rules, skips what `.bazelignore` prunes, and writes `base` and `desktop` as `includes` plus one root per package, sorted. Regenerate it in the change that adds or removes packages. `release_build_test` validates the shipped manifests against the schema and the generator's rules.

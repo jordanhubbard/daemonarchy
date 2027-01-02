@@ -55,6 +55,9 @@ struct Resolved {
 // manifest or an ABI the manifest does not support.
 bool resolve(Loader& loader, const Json& manifest, const std::string& abi, Resolved* out, std::string* err);
 
+// The graph node of a shipped manifest for one ABI is kManifestNodePrefix + NAME + "-" + ABI (//build/manifest:graph.bzl).
+inline constexpr char kManifestNodePrefix[] = "//profiles/graph:";
+
 // ---- refs to Bazel labels ------------------------------------------------------------------------------------------------------------------
 struct Targets {
   std::vector<std::string> labels;                       // sorted, each once
