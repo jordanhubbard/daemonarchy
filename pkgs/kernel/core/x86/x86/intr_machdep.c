@@ -115,9 +115,10 @@ static void	intrcnt_register(struct intsrc *is);
  *
  * SI_ORDER_FIRST: Initialize locks and pics TAILQ, xen_hvm_cpu_init
  * SI_ORDER_SECOND: Xen PICs
- * SI_ORDER_THIRD: Add I/O APIC PICs, alloc MSI, Xen and GPIO IRQ ranges
+ * SI_ORDER_THIRD: Add I/O APIC PICs, alloc MSI and Xen IRQ ranges
  * SI_ORDER_FOURTH: Add 8259A PICs
- * SI_ORDER_FOURTH + 1: Finalize interrupt count and add interrupt sources
+ * SI_ORDER_FOURTH + 1: Add GPIO pin PIC, alloc GPIO IRQ range
+ * SI_ORDER_FOURTH + 2: Finalize interrupt count and add interrupt sources
  * SI_ORDER_MIDDLE: SMP interrupt counters
  * SI_ORDER_ANY: Enable interrupts on BSP
  */
@@ -207,7 +208,11 @@ intr_init_sources(void *arg)
 			pic->pic_register_sources(pic);
 	}
 }
-SYSINIT(intr_init_sources, SI_SUB_INTR, SI_ORDER_FOURTH + 1, intr_init_sources,
+/*
+ * SI_ORDER_FOURTH + 2 orders this after gpio_intr_init(), the last to grow
+ * num_io_irqs.
+ */
+SYSINIT(intr_init_sources, SI_SUB_INTR, SI_ORDER_FOURTH + 2, intr_init_sources,
     NULL);
 
 /*

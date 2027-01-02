@@ -117,11 +117,10 @@ gpio_intr_mode_is_level(uint32_t mode)
 }
 
 /*
- * Reserve the IRQ block.  Called from apic_setup_io() after the MSI and
- * Xen blocks, before intr_init_sources() sizes the interrupt tables.
+ * Reserve the IRQ block for GPIO pins and register the PIC.
  */
-void
-gpio_intr_init(void)
+static void
+gpio_intr_init(void *dummy __unused)
 {
 	if (num_gpio_irqs == 0)
 		return;
@@ -137,6 +136,14 @@ gpio_intr_init(void)
 	intr_register_pic(&gpio_intr_pic);
 	gpio_intr_enabled = true;
 }
+
+/*
+ * SI_ORDER_FOURTH + 1 orders this after every other IRQ range is sized: the I/O
+ * APIC pins, MSI and Xen at SI_ORDER_THIRD, or the ISA IRQs that atpic_init()
+ * claims at SI_ORDER_FOURTH when there are no I/O APICs.
+ */
+SYSINIT(gpio_intr_init, SI_SUB_INTR, SI_ORDER_FOURTH + 1, gpio_intr_init,
+    NULL);
 
 static void
 gpio_intr_enable_source(struct intsrc *isrc)
