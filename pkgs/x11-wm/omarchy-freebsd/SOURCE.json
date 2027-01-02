@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/jordanhubbard/omarchy-freebsd/tar.gz/3e8359b47c28a28fe9fa3b16d5fa27603c9864b6",
- "sha256": "1ebd74ca10cb43764506fee9c548a6ae81fdc295a1b8b2789905cec0bd96f893",
- "strip_prefix": "omarchy-freebsd-3e8359b47c28a28fe9fa3b16d5fa27603c9864b6",
- "version": "3e8359b",
+ "url": "https://codeload.github.com/jordanhubbard/omarchy-freebsd/tar.gz/9533c50bc67961dc63b8264e1e83c773fa8847cf",
+ "sha256": "e56617465792843cf6d38f5d975e9cca8284ab52878649b276cc5d631b4519e0",
+ "strip_prefix": "omarchy-freebsd-9533c50bc67961dc63b8264e1e83c773fa8847cf",
+ "version": "9533c50",
  "license": "MIT",
  "origin": "x11-wm/omarchy-freebsd",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "3bb7218d9aebfb0c94dcc01609ebd810e462fb6d6cb9851a6837259bf029c5f6"
+ "result_digest": "a7c6a0a72b5f5a7b602630e65bae023cf3e0aa68102d043ad7dbf7c177bd0946"
 }

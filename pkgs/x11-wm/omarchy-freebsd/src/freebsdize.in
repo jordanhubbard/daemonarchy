@@ -58,24 +58,33 @@ keep_install = {"install.package", "install.webapp", "install.tui",
                 "install.style", "install.style.theme", "install.style.background"}
 keep_remove = {"remove.package", "remove.webapp", "remove.tui", "remove.theme"}
 unsupported = (
-    "style.unlock", "system.hibernate", "setup.direct-boot", "setup.reset",
+    "style.unlock", "appearance.unlock", "system.hibernate", "setup.direct-boot", "setup.reset",
     "setup.security", "setup.network.dns", "setup.network.qr", "setup.default.agent",
     "trigger.capture.screenrecord", "trigger.toggle.crash-capture",
     "trigger.hardware.hybrid-gpu", "trigger.hardware.touchpad-haptics",
-    "trigger.share", "update.channel", "update.config.plymouth",
+    "trigger.share", "update.channel", "update.kernel", "update.config.plymouth",
     "update.firmware", "update.password.drive", "update.hardware",
     "setup.default.browser.chrome", "setup.default.browser.brave",
     "setup.default.browser.brave-origin", "setup.default.browser.edge",
     "setup.default.browser.zen", "setup.default.editor.cursor",
     "setup.default.editor.sublime",
     "trigger.tests.network-speedtest", "trigger.tests.disk-speedtest",
+    # 4.6: systemd-boot snapshots, Linux dictation engines, hostnamectl, the
+    # pacman mirror editions, unpackaged applications and renamed toggle rows.
+    "system.snapshots", "setup.default.dictation", "setup.default.browser.ladybird",
+    "setup.default.editor.plain", "setup.network.hostname", "setup.region.edition",
+    "trigger.toggle.crash-capture-on", "trigger.toggle.crash-capture-off",
+    "trigger.hardware.hybrid-gpu-on", "trigger.hardware.hybrid-gpu-off",
 )
 rows = []
 blocked_commands = {"omarchy-dns", "omarchy-network-band", "omarchy-network-qr",
                     "omarchy-network-password", "omarchy-network-speedtest",
                     "omarchy-disk-speedtest", "omarchy-dev-install-ydoo",
                     "omarchy-dev-pkg-test"}
-retained_commands = set()
+# omarchy-snapshot is this system's own boot environment command.
+retained_commands = {"omarchy-snapshot"}
+native_labels = {}
+handbook_seen = False
 for line in path.read_text().splitlines():
     stripped = line.strip().rstrip(",")
     if not stripped.startswith('"'):
@@ -89,8 +98,11 @@ for line in path.read_text().splitlines():
         blocked_commands.update(re.findall(r"omarchy-[a-zA-Z0-9-]+", value.get("action", "")))
         continue
     retained_commands.update(re.findall(r"omarchy-[a-zA-Z0-9-]+", value.get("action", "")))
+    original_label = value.get("label")
     if key == "learn.arch":
-        value.update(icon="", label="Daemonarchy Handbook", action="daemonarchy-help handbook")
+        handbook_seen = True
+        native_labels[key] = "Daemonarchy Handbook"
+        value.update(icon="\uf02d", label="Daemonarchy Handbook", action="daemonarchy-help handbook")
     elif key == "learn.omarchy":
         value.update(label="Daemonarchy Guide", action="daemonarchy-help")
     elif key == "learn.community":
@@ -99,12 +111,45 @@ for line in path.read_text().splitlines():
         old, new = ("helix", "hx") if key.endswith(".helix") else ("zeditor", "zedit")
         for field in ("action", "when", "checked"):
             value[field] = value.get(field, "").replace(old, new)
+        # Upstream 4.5 drops these guards because its default package set
+        # installs the editors. Native FreeBSD editors remain optional.
+        value["when"] = value["when"] or "omarchy-cmd-present " + new
     elif key == "update.omarchy":
         value["label"] = "Daemonarchy"
+    elif key == "update.password":
+        # 4.6 rekeys a LUKS drive here; there is only the login password.
+        value["action"] = "omarchy-launch-floating-terminal-with-presentation passwd"
+    elif key == "system.firmware":
+        # The EFI loader publishes this on both amd64 and arm64. The exit
+        # worker checks the actual firmware capability before closing apps.
+        value["when"] = "kenv -q efi-version >/dev/null 2>&1"
     elif key in {"install.package", "remove.package"}:
         value.update(icon="󰏖", label="Packages", action="uwsm-app -- octopkg")
+    if value.get("label") != original_label:
+        native_labels[key] = value["label"]
     rows.append("  " + json.dumps(key) + ": " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ",")
+# Final 4.6 removed the Arch documentation row. Keep the native handbook
+# entry available under the existing menu id and protect its label below.
+if not handbook_seen:
+    key = "learn.arch"
+    value = {"icon": "\uf02d", "label": "Daemonarchy Handbook", "action": "daemonarchy-help handbook"}
+    closing = [index for index, line in enumerate(rows) if line.strip() == "}"]
+    if len(closing) != 1:
+        raise ValueError("Review the upstream menu closing row before packaging")
+    rows.insert(closing[0], "  " + json.dumps(key) + ": " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ",")
+    native_labels[key] = value["label"]
 path.write_text("\n".join(rows) + "\n")
+# Omarchy 4.5 translates defaults after parsing them. Its Linux catalog labels
+# must not overwrite the FreeBSD captions above. Native captions use English
+# until their own translations are reviewed; other translated fields survive.
+for catalog_path in (path.parents[1] / "i18n").glob("*/menu.json"):
+    catalog = json.loads(catalog_path.read_text())
+    for key, label in native_labels.items():
+        if catalog_path.parent.name == "en":
+            catalog.setdefault(key, {})["label"] = label
+        elif isinstance(catalog.get(key), dict):
+            catalog[key].pop("label", None)
+    catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
 # Keep packaged filenames for compatibility but hide unsupported CLI routes and
 # fail before touching services, disks or downloading Linux software.
 bin_dir = path.parents[2] / "bin"
@@ -124,6 +169,8 @@ from pathlib import Path
 import sys
 tree = Path(sys.argv[1])
 blocked = {
+    "omarchy-kernel", "omarchy-boot-direct", "omarchy-system-login",
+    "omarchy-sudo-passwordless", "omarchy-drive-password",
     "omarchy-dev-install-ydoo", "omarchy-dev-pkg-test",
     "omarchy-refresh-limine", "omarchy-refresh-plymouth", "omarchy-refresh-pacman",
     "omarchy-install-hermes-cli", "omarchy-install-openclaw-cli",
@@ -161,7 +208,8 @@ for path in (tree / "bin").glob("omarchy-*"):
             first, separator, rest = text.partition("\n")
             path.write_text(first + separator + "# omarchy:hidden=true\n" + rest)
 # These notifications advertise removed setup paths, not native package UIs.
-for name in ("setup-agent.hook", "install-voxtype.hook", "setup-fingerprint.hook"):
+for name in ("setup-agent.hook", "install-voxtype.hook", "setup-fingerprint.hook",
+             "camera-tuning.sh", "superwhisper.sh"):
     hook = tree / "install/user/first-run" / name
     if hook.is_file():
         hook.write_text("#!/bin/sh\n# Unsupported upstream setup is not offered on FreeBSD.\nexit 0\n")
@@ -172,21 +220,28 @@ from pathlib import Path
 import sys
 widgets = Path(sys.argv[1]) / "shell/plugins/bar/widgets"
 indicator = widgets / "Indicators.qml"
+# These depend on Linux-only capture, gliff /proc probes, or root-policy and
+# systemd expiry/package hooks that have not been ported. Do not offer them
+# until a native implementation and its lifecycle have been qualified.
+unsupported_indicators = {"Dictation", "ScreenRecording", "PasswordlessSudo", "PasswordlessLogin", "RemoteSession"}
 if indicator.is_file():
     text = indicator.read_text()
-    text = text.replace('"Dictation", ', '').replace('"ScreenRecording", ', '')
+    for name in unsupported_indicators:
+        text = text.replace(json.dumps(name) + ', ', '')
     old = 'if (id !== "") result.push(item)'
-    new = 'if (id !== "" && id !== "Dictation" && id !== "ScreenRecording") result.push(item)'
-    if old not in text and new not in text:
+    previous = 'if (id !== "" && id !== "Dictation" && id !== "ScreenRecording") result.push(item)'
+    previous_native = 'if (id !== "" && id !== "Dictation" && id !== "PasswordlessSudo" && id !== "RemoteSession" && id !== "ScreenRecording") result.push(item)'
+    new = 'if (id !== ""' + ''.join(' && id !== ' + json.dumps(name) for name in sorted(unsupported_indicators)) + ') result.push(item)'
+    if old not in text and previous not in text and previous_native not in text and new not in text:
         raise ValueError("Review the upstream indicator settings filter before packaging")
-    indicator.write_text(text.replace(old, new))
+    indicator.write_text(text.replace(old, new).replace(previous, new).replace(previous_native, new))
 manifest = widgets / "Indicators.manifest.json"
 if manifest.is_file():
     data = json.loads(manifest.read_text())
     for setting in data["barWidget"]["schema"]:
         if setting.get("key") == "items":
             setting["options"] = [option for option in setting["options"]
-                                  if option.get("value") not in {"Dictation", "ScreenRecording"}]
+                                  if option.get("value") not in unsupported_indicators]
     manifest.write_text(json.dumps(data, indent=2) + "\n")
 PYBAR
   # Bindings are also user-facing launch points. Keep useful keys only where
@@ -227,6 +282,46 @@ MISEGUARD
     } >"$mise_work.new"
     mv "$mise_work.new" "$mise_work"
   fi
+  # Migrations added after upstream 4.0.4 mostly repair Arch installations
+  # (pacman, systemd units, udev, mkinitcpio, /etc/fstab) or add software from
+  # its repositories. Some would defer forever here and hold back every later
+  # one, and others would run sudo. So each is a no-op (keeping its name, so it
+  # is marked done) unless it is listed below as only touching the user's own
+  # configuration. Review each new upstream migration when syncing.
+  local migration name
+  local user_config_migrations=" 1787679775 1790042972 1791376887 1791470456 1791640449 1791696584
+    1791698594 1791705142 1791875754 1791968925 1791969355 1792020559 1792259038 1792648436
+    1793179949 1793461630 1793467369 1794341736 1796068910 1796068911 "
+  user_config_migrations=${user_config_migrations//$'\n'/ }
+  for migration in "$tree"/migrations/*.sh; do
+    [[ -f $migration ]] || continue
+    name=${migration##*/}
+    name=${name%.sh}
+    # 1786609204 is the first migration that 4.0.4 did not have.
+    ((name >= 1786609204)) || continue
+    [[ $user_config_migrations == *" $name "* ]] && continue
+    printf '%s\n' '# Arch-only upstream migration: nothing to do on FreeBSD.' 'exit 0' >"$migration"
+  done
+  # 4.6 replaced udiskie with an automounter built on udisksctl and lsblk.
+  if [[ -f $tree/default/hypr/autostart.lua ]]; then
+    sed -i '' 's|"sleep 2 && " .. o.launch("omarchy-drive-automount")|o.launch("udiskie --automount --no-notify --no-tray")|' \
+      "$tree/default/hypr/autostart.lua"
+  fi
+  # 4.6 replaced Nautilus with upstream's own file manager, which is not here.
+  local files_command
+  for files_command in omarchy-launch-files omarchy-launch-files-cwd omarchy-theme-bg-install; do
+    [[ -f $tree/bin/$files_command ]] || continue
+    sed -i '' -e 's/uwsm-app -- folio/uwsm-app -- nautilus --new-window/' -e 's/^folio /nautilus --new-window /' \
+      "$tree/bin/$files_command"
+  done
+  # FreeBSD pkill(1) has no --require-handler, and BSD grep spells NUL after a
+  # file name --null.
+  if [[ -f $tree/bin/omarchy-restart-terminal ]]; then
+    sed -i '' 's/ --require-handler//' "$tree/bin/omarchy-restart-terminal"
+  fi
+  if [[ -f $tree/default/bash/completions ]]; then
+    sed -i '' 's/grep -HZ /grep -H --null /' "$tree/default/bash/completions"
+  fi
   # Keep the metadata format and omarchy-* binaries the router discovers.
   # Only its public routes/help use Daemonarchy's name.
   if [[ -f $tree/bin/omarchy ]]; then
@@ -257,6 +352,43 @@ MISEGUARD
         /local stem=.*file_binary#omarchy-/ { print "  stem=${stem#daemonarchy-}" }
         /metadata_value=.*BASH_REMATCH/ { print "      metadata_value=${metadata_value//omarchy /daemonarchy }" }
       ' >"$tree/bin/daemonarchy"
+    # Final 4.6 shares a batched collector between metadata and group lookup.
+    "$PYTHON_CMD" - "$tree/bin/daemonarchy" <<'PYROUTER'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+if "collect_command_files() {" in text:
+    start = text.index("collect_command_files() {")
+    end = text.index("\n}\n", start) + 2
+    original = text[start:end]
+    updated = original.replace('  local prefix="$2"', '''  local prefix="$2"
+  local prefixes=("$prefix")
+  case "$prefix" in
+    omarchy-*) prefixes+=("daemonarchy-${prefix#omarchy-}") ;;
+    daemonarchy-*) prefixes+=("omarchy-${prefix#daemonarchy-}") ;;
+  esac''')
+    updated = updated.replace('    for file in "$dir/$prefix"*; do',
+                              '    for prefix in "${prefixes[@]}"; do\n    for file in "$dir/$prefix"*; do')
+    updated = updated.replace('    done\n  done\n}', '    done\n    done\n  done\n}')
+    assert updated != original and 'local prefixes=' in updated
+    text = text[:start] + updated + text[end:]
+    replacements = {
+        '    awk -v limit="$METADATA_SCAN_LIMIT"': '    "%%LOCALBASE%%/bin/gawk" -v limit="$METADATA_SCAN_LIMIT"',
+        'sub(/^omarchy-/, "", stem)': 'sub(/^(omarchy|daemonarchy)-/, "", stem)',
+        '          v = m[2]': '          v = m[2]\n          gsub(/omarchy /, "daemonarchy ", v)',
+        'grep_files=("$OMARCHY_BIN_DIR"/omarchy-*)': 'grep_files=("$OMARCHY_BIN_DIR"/omarchy-* "$OMARCHY_BIN_DIR"/daemonarchy-*)',
+        'for file in "$dir/omarchy-$first"-*; do': 'for file in "$dir/omarchy-$first"-* "$dir/daemonarchy-$first"-*; do',
+        'for file in "$OMARCHY_BIN_DIR/omarchy-$group"-* "$OMARCHY_BIN_DIR/daemonarchy-$group"-*; do': 'for file in "$dir/omarchy-$group"-* "$dir/daemonarchy-$group"-*; do',
+        'resolve_binary_path "omarchy-$group" && return 0': '{ resolve_binary_path "daemonarchy-$group" || resolve_binary_path "omarchy-$group"; } && return 0',
+        'if resolve_binary_path "omarchy-$group"; then': 'if resolve_binary_path "daemonarchy-$group" || resolve_binary_path "omarchy-$group"; then',
+        '=.*omarchy[[:space:]]+': '=.*(omarchy|daemonarchy)[[:space:]]+',
+    }
+    for before, after in replacements.items():
+        assert before in text, f"Upstream router changed: {before}"
+        text = text.replace(before, after)
+    path.write_text(text)
+PYROUTER
     chmod +x "$tree/bin/daemonarchy"
   fi
 }
@@ -270,7 +402,12 @@ brand() {
     [[ -d $tree/$d ]] && dirs+=("$tree/$d")
   done
   # The upstream agent skill describes a different operating system.
-  rm -rf "$tree/default/agents/skills/omarchy"
+  rm -rf "$tree"/default/agents/skills/{omarchy,omarchy-contribute,omarchy-diagnose-crash,omarchy-make-app}
+  # The manual command opens upstream's sites; the built-in guide replaces it.
+  if [[ -f $tree/bin/omarchy-launch-manual ]]; then
+    printf '%s\n' '#!/bin/sh' '# omarchy:summary=Open the Daemonarchy guide' 'exec daemonarchy-help "$@"' \
+      >"$tree/bin/omarchy-launch-manual"
+  fi
   # Do not send logs, or readers, to upstream's services.
   if [[ -f $tree/bin/omarchy-debug ]]; then
     sed -i '' -e '/OPTIONS=("Upload log"/s/.*/  :/' -e '/logs\.omarchy\.org/d' "$tree/bin/omarchy-debug"
@@ -285,6 +422,17 @@ brand() {
   if [[ -f $tree/bin/omarchy-theme-set-obsidian ]]; then
     sed -i '' -e 's|themes/Omarchy|themes/Daemonarchy|' -e 's|https://omarchy\.org|https://github.com/jordanhubbard/daemonarchy|' "$tree/bin/omarchy-theme-set-obsidian"
   fi
+  # Translations compound the name ("Omarchy-Menü", "Omarchyn"), which the word
+  # match below leaves alone. Catalogs hold only prose, so rename every one.
+  if [[ -d $tree/default/i18n ]]; then
+    find "$tree/default/i18n" -name '*.json' -type f -print0 |
+      xargs -0 "$PERL" -pi -e 's/Omarchy/Daemonarchy/g'
+  fi
+  local f
+  for f in "$tree"/default/polkit/*.policy "$tree"/default/themed/fcitx5-theme.conf.tpl; do
+    [[ -f $f ]] || continue
+    sed -i '' -e 's|https://omarchy\.org|https://github.com/jordanhubbard/daemonarchy|' -e 's/^Author=Omarchy$/Author=Daemonarchy/' "$f"
+  done
   local files
   files=$(find "${dirs[@]}" -type f -print0 | xargs -0 grep -lIE 'Omarchy|FreeBSD' || true)
   if [[ -n $files ]]; then
@@ -296,6 +444,38 @@ brand() {
 rewrite() {
   local tree=$1 d dirs=()
   desktop_defaults "$tree"
+  # Keep upstream's exit worker and session lifecycle, replacing only the
+  # Linux login1 capability probe with the native privileged EFI query.
+  "$PYTHON_CMD" - "$tree/bin/omarchy-system" <<'PYPOWER'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+if path.is_file():
+    text = path.read_text()
+    upstream = '''  # systemctl only finds out the firmware can't do it after the apps are gone.
+  if [[ $action == "firmware" ]]; then
+    local answer
+    answer=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanRebootToFirmwareSetup 2>/dev/null)
+    if [[ $answer != 's "yes"' ]]; then
+      return 1
+    fi
+  fi
+'''
+    native = '''  if [[ $action == "firmware" ]] && ! omarchy-firmware-setup --supported; then
+    return 1
+  fi
+'''
+    if "CanRebootToFirmwareSetup" in text:
+        if text.count(upstream) != 1:
+            raise SystemExit("freebsdize: review changed upstream firmware capability probe")
+        text = text.replace(upstream, native)
+    elif "omarchy-firmware-setup --supported" not in text and 'firmware)' in text:
+        marker = "exit_session() {\n"
+        if text.count(marker) != 1:
+            raise SystemExit("freebsdize: cannot place native firmware capability check")
+        text = text.replace(marker, marker + native)
+    path.write_text(text)
+PYPOWER
   for d in bin "${DATA_DIRS[@]}" etc; do
     [[ -d $tree/$d ]] && dirs+=("$tree/$d")
   done
@@ -308,6 +488,7 @@ rewrite() {
       -e "s#/usr/share/($PREFIX_SHARE)([/\" ]|\$)#$PREFIX/share/\1\2#g" \
       -e "s|/usr/bin/omarchy-|$PREFIX/bin/omarchy-|g" \
       -e "s#/usr/bin/(systemctl|systemd-run|timedatectl|powerprofilesctl)#$PREFIX/libexec/omarchy/compat/\1#g" \
+      -e "s#/usr/bin/python3([^A-Za-z0-9_.-]|\$)#$PYTHON_CMD\1#g" \
       -e "s#/usr/bin/($GNU_COREUTILS|grep|find)([^A-Za-z0-9_.-]|\$)#$PREFIX/libexec/omarchy/gnubin/\1\2#g" \
       -e "s#/usr/bin/(bt-agent|fcitx5|fprintd-list|gtk-update-icon-cache|herdr|hyprctl|pipewire|tailscale|updatedb)#$LOCALBASE/bin/\1#g" \
       -e "s|/usr/lib/systemd/user|$DATADIR/default/systemd/user|g" \

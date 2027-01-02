@@ -1,0 +1,26 @@
+--- shell/plugins/menu/manifest.json.orig
++++ shell/plugins/menu/manifest.json
+@@ -1,10 +1,10 @@
+ {
+   "schemaVersion": 1,
+   "id": "omarchy.menu",
+-  "name": "Omarchy menu",
++  "name": "Daemonarchy menu",
+   "version": "1.0.0",
+   "author": "Omarchy",
+-  "description": "Quickshell-powered Omarchy command menu",
++  "description": "Quickshell-powered Daemonarchy command menu",
+   "kinds": [
+     "menu",
+     "bar-widget"
+@@ -15,8 +15,8 @@
+     "barWidget": "BarWidget.qml"
+   },
+   "barWidget": {
+-    "displayName": "Omarchy menu",
+-    "description": "Launches the Omarchy menu",
++    "displayName": "Daemonarchy menu",
++    "description": "Launches the Daemonarchy menu",
+     "category": "Compositor",
+     "allowMultiple": false
+   }

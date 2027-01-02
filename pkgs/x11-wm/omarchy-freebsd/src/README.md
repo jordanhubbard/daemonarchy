@@ -1,6 +1,6 @@
 # omarchy-freebsd
 
-The FreeBSD compatibility layer for the [Omarchy](https://omarchy.org) desktop, installed by the FreeBSD port [`x11-wm/omarchy`](https://github.com/jordanhubbard/freebsd-ports/tree/omarchy/x11-wm/omarchy) together with Omarchy's own sources. Omarchy is written for Arch Linux; this is what lets it run, unchanged apart from these adaptations, on FreeBSD.
+The FreeBSD compatibility layer for the [Omarchy](https://omarchy.org) desktop, installed by the FreeBSD port [`x11-wm/omarchy`](https://github.com/jordanhubbard/daemonarchy-ports/tree/main/x11-wm/omarchy) together with Omarchy's own sources. Omarchy is written for Arch Linux; this is what lets it run, unchanged apart from these adaptations, on FreeBSD.
 
 ## Contents
 
@@ -67,6 +67,52 @@ First-session setup supplies missing MIME defaults without overwriting user
 choices. The stock local-Docker launcher and Docker setup menu entries are
 omitted: this desktop configures neither a Docker VM nor a remote engine.
 
-For desktop policy tests, set `OMARCHY_TEST_ROUTER` to Omarchy's upstream
-`bin/omarchy` (or use the installed `/usr/local/bin/omarchy`) and run
-`python3 -m unittest discover -s tests -v`.
+Omarchy 4.5's translation layer retains the FreeBSD menu captions. Native
+captions use English until reviewed translations are available. The default
+indicators include Reminder, NightLight, Dnd and StayAwake. Linux dictation,
+recording, gliff remote-session probes and passwordless-sudo grant/expiry
+hooks remain unqualified and are excluded from defaults, settings choices
+and retained indicator lists; other user plugin choices are preserved.
+The Linux passwordless-sudo command is hidden and fails before granting access.
+
+For desktop policy tests, point `OMARCHY_TEST_ROUTER` at the selected upstream
+`bin/omarchy`, `OMARCHY_TEST_MENU` at its `default/omarchy/omarchy-menu.jsonc`,
+and `OMARCHY_TEST_BINDINGS` at its `default/hypr/bindings/applications.lua`.
+Run `python3 -m unittest discover -s tests -v` in the selected native package
+environment. Browser launch tests need functional PyGObject/GIO; the QML
+settings and translation logic checks need Node and explicitly skip without it.
+
+The native session-helper tests build `pdeathsig.c` and `session-reaper.c`
+with the base compiler and exercise parent-death delivery, exit statuses,
+signal forwarding and cleanup of detached, SIGTERM-resistant descendants.
+Run them separately with `python3 -m unittest discover -s tests -p 'test_session_helpers.py' -v`. Runtime controls run
+without root, inside their own reaper scope, and check that an unrelated
+same-user sibling survives. Set `OMARCHY_TEST_ARTIFACTS` to an existing,
+traversable directory to retain binaries, the compiled ABI probe and per-case
+records. These controls do not qualify a graphical desktop session.
+
+Firmware setup uses FreeBSD's `efibootmgr` capability and request handling.
+The exit worker checks support before closing applications; a firmware request
+failure cannot fall back to an ordinary reboot. If shutdown is rejected, only
+a newly made firmware request is cleared, preserving a request already pending.
+The EFI loader environment controls menu visibility on both amd64 and arm64.
+The restricted helper needs root for `/dev/efi`; an active local wheel session
+may invoke it through polkit, while terminal callers use sudo. Command-routing
+and failure controls do not qualify a real firmware-UI reboot or graphical
+session; those still require a disposable native EFI guest.
+
+Transient workers honor `RuntimeMaxSec` using the native `timeout` process
+group. The power worker's 30-second bound includes children in that group,
+with a five-second kill grace if they ignore TERM. Numeric durations
+with optional seconds, minutes, hours or days suffixes are supported; unsupported
+duration syntax fails before the worker starts. The native regression checks
+actual daemon supervision, deadline exit, child termination and pidfile cleanup.
+This process control does not establish graphical OSD/session acceptance.
+
+Omarchy 4.6 theme changes retain FreeBSD loader and SDDM configuration. The
+Linux boot-splash color hook is inactive on FreeBSD, so signing in and changing
+a desktop theme require no administrator prompt for boot-splash credentials.
+
+## License
+
+This repository is part of the Daemonarchy project. See [LICENSE](LICENSE) and [licenses/README.md](licenses/README.md) for which files are under which license.

@@ -3,4 +3,6 @@
 # omarchy:summary=Update AUR packages if any are installed
 
 # The AUR is Arch-specific; FreeBSD packages are all upgraded by pkg(8).
+# --pending asks whether there is AUR work: never.
+[[ ${1:-} != --pending ]] || exit 1
 exit 0

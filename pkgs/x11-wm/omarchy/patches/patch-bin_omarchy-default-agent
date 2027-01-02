@@ -1,0 +1,11 @@
+--- bin/omarchy-default-agent.orig
++++ bin/omarchy-default-agent
+@@ -156,7 +156,7 @@
+       [[ -n $installer ]] && break
+       sleep 0.05
+     done
+-    printf '\033]2;Omarchy\007'
++    printf '\033]2;%s\007' "${OMARCHY_DISTRIBUTION_NAME:-Daemonarchy}"
+   fi
+ fi
+ 

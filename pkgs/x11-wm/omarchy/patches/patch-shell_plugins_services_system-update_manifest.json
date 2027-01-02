@@ -1,5 +1,5 @@
---- shell/plugins/bar/widgets/SystemUpdate.manifest.json.orig
-+++ shell/plugins/bar/widgets/SystemUpdate.manifest.json
+--- shell/plugins/services/system-update/manifest.json.orig
++++ shell/plugins/services/system-update/manifest.json
 @@ -1,10 +1,10 @@
  {
    "schemaVersion": 1,
@@ -11,10 +11,10 @@
 -  "description": "Indicates available Omarchy updates",
 +  "description": "Indicates available system updates",
    "kinds": [
+     "service",
      "bar-widget"
-   ],
-@@ -12,8 +12,8 @@
-     "barWidget": "SystemUpdate.qml"
+@@ -15,8 +15,8 @@
+     "barWidget": "BarWidget.qml"
    },
    "barWidget": {
 -    "displayName": "Omarchy update",

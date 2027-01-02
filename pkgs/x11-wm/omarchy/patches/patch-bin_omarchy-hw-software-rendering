@@ -1,0 +1,46 @@
+--- bin/omarchy-hw-software-rendering.orig
++++ bin/omarchy-hw-software-rendering
+@@ -17,6 +17,7 @@
+ import glob
+ import os
+ import re
++import subprocess
+ import sys
+ 
+ SOFTWARE_RENDERERS = ("llvmpipe", "softpipe", "software rasterizer")
+@@ -130,7 +131,7 @@
+     try:
+         fds = os.listdir(f"/proc/{pid}/fd")
+     except OSError:
+-        return []
++        return procstat_nodes(pid)
+     for fd in fds:
+         try:
+             target = os.readlink(f"/proc/{pid}/fd/{fd}")
+@@ -141,6 +142,26 @@
+     return list(nodes)
+ 
+ 
++def procstat_nodes(pid):
++    """FreeBSD has no /proc/<pid>/fd (linprocfs shows a dangling link), so ask
++    procstat(1) for the compositor's open files. Its devices are /dev/drm/N;
++    name each by its /dev/dri link, as Linux does, for pick_node."""
++    try:
++        listing = subprocess.run(["/usr/bin/procstat", "-f", str(pid)], capture_output=True,
++                                 text=True, timeout=5, check=False).stdout
++    except (OSError, subprocess.SubprocessError):
++        return []
++    links = {os.path.realpath(link): link for link in glob.glob("/dev/dri/*")}
++    nodes = set()
++    for line in listing.splitlines():
++        fields = line.split()
++        if fields and fields[-1].startswith("/dev/"):
++            link = links.get(os.path.realpath(fields[-1]))
++            if link:
++                nodes.add(link)
++    return list(nodes)
++
++
+ def gl_renderer(node):
+     egl = ctypes.CDLL("libEGL.so.1")
+     gbm = ctypes.CDLL("libgbm.so.1")

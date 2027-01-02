@@ -1,0 +1,11 @@
+--- default/wayland-sessions/omarchy.desktop.orig
++++ default/wayland-sessions/omarchy.desktop
+@@ -1,6 +1,6 @@
+ [Desktop Entry]
+-Name=Omarchy (Hyprland uwsm)
+-Comment=Omarchy Hyprland session managed by uwsm
++Name=Daemonarchy (Hyprland uwsm)
++Comment=Daemonarchy Hyprland session managed by uwsm
+ Exec=uwsm start -g -1 -e -D Hyprland hyprland.desktop
+ TryExec=uwsm
+ Type=Application

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# omarchy:summary=Keep FreeBSD boot and login configuration unchanged during theme changes
+# omarchy:hidden=true
+set -euo pipefail
+if (( $# != 0 )); then
+  echo 'Usage: omarchy-theme-set-splash' >&2
+  exit 1
+fi
+# Upstream 4.6 updates systemd-stub/Plymouth credentials and greetd colors
+# through a privileged writer. FreeBSD uses its native loader and SDDM;
+# those machine settings are not owned by a user's desktop theme. The native
+# desktop palette is already applied by the other theme hooks. In particular,
+# never invoke the Linux writer or request administrator access at login.
+exit 0
