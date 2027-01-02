@@ -207,14 +207,27 @@ def _upstream_build_impl(ctx):
     env["SRCS"] = srcs_joined if len(srcs_joined) < 100000 else ""  # a reference component (boost) has too many files for one environment variable
 
     env["STEP_LABEL"] = "//%s:%s" % (ctx.label.package, ctx.label.name)
-    inputs.append(ctx.file._steps)
+    inputs += [ctx.file._steps, ctx.file._isolate, ctx.file._normalise]
+
+    # The source files isolate.sh copies into the recipe's private directory: the recipe's own and those a dependency stages from the source tree.
+    manifest = ctx.actions.declare_file(ctx.label.name + ".srcs")
+    listed = ctx.actions.args()
+    listed.set_param_file_format("multiline")
+    listed.add_all([f for f in inputs if f.is_source])
+    ctx.actions.write(manifest, listed)
+    env["RECIPE_SRCS"] = manifest.path
+    inputs.append(manifest)
+
+    # The recipe runs in a subshell: its own EXIT trap and `exit` end it, and the clean-up of the staged tree still follows.
+    command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n. " + ctx.file._isolate.path + "\n. " + ctx.file._normalise.path + "\n" + _tool_prologue(ctx) + ". " + ctx.file._steps.path + "\n" + \
+              "set +e\n(\nset -e\n" + ctx.attr.cmd + "\n_step_done\n)\n_rc=$?\nset -e\n[ \"$_rc\" = 0 ] || exit \"$_rc\"\nrecipe_check_sources\nrecipe_normalise \"$PWD/$STAGE_OUT\"\n"
 
     ctx.actions.run_shell(
         inputs = inputs,
         outputs = [stage],
         mnemonic = "UpstreamBuild",
         progress_message = "Building upstream package %s (%s)" % (ctx.attr.pname, ctx.attr.build_system),
-        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ". " + ctx.file._steps.path + "\n" + ctx.attr.cmd + "\n_step_done\n",
+        command = command,
         env = env,
         execution_requirements = {"requires-network": "0"},
     )
@@ -270,6 +283,8 @@ _UPSTREAM_ATTRS = {
         "sbom_deps": attr.label_list(providers = [SbomInfo]),
         "aliases": attr.string_list(),
         "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port; see daemonarchy_pkg."),
+        "_isolate": attr.label(default = "//build/rules:isolate.sh", allow_single_file = True, doc = "Private source tree and build path of the action (see the file)."),
+        "_normalise": attr.label(default = "//build/rules:normalise.sh", allow_single_file = True, doc = "Removes build paths and times from the staged tree."),
         "_steps": attr.label(default = "//build/rules:steps.sh", allow_single_file = True, doc = "Records the recipe's steps and output (see the file)."),
 }
 

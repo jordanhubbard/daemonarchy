@@ -18,11 +18,11 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/perl542-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
-cp -RL pkgs/lang/perl542/src "$W/src"
+cp -RLp pkgs/lang/perl542/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
 GM=gmake
-./Configure -des -Dprefix=/usr -Duserelocatableinc -Dcc="${CC:-cc}" -Dcf_by=daemonarchy -Dcf_email=root@localhost \\
+./Configure -des -Dprefix=/usr -Duserelocatableinc -Dcc="${CC:-cc}" -Dcf_by=daemonarchy -Dcf_email=root@localhost -Dcf_time="$(LC_ALL=C date -u -r "$SOURCE_DATE_EPOCH")" -Dmyhostname=localhost -Dmydomain=.localdomain \\
     -Dinc_version_list=none -Dusenm=n -Dusethreads=y -Dusemultiplicity=y -Duse64bitint -Dusemymalloc=n -Uusedtrace -Ui_gdbm -Ui_iconv -Ui_malloc \\
     -Uinstallusrbinperl -Dmake=gmake -Dgmake=gmake -Dscriptdir=/usr/bin -Dsiteprefix=/usr -Dman1dir=/usr/share/man/man1 -Dman3dir=/usr/share/man/man3 -Dsiteman1dir=/usr/share/man/man1 -Dsiteman3dir=/usr/share/man/man3 \\
     >configure.log 2>&1 || { tail -40 configure.log; exit 1; }

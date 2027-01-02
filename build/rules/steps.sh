@@ -7,9 +7,10 @@
 #
 # The output base is read from the action's own directory, so a plain `bazel build` and a farm build write the same files with no flag. Where the
 # action may not write there (a strict sandbox) nothing is recorded and the build goes on.
-case $PWD in
-    */sandbox/*) _step_ob=${PWD%/sandbox/*} ;;   # the innermost one: the action's own sandbox
-    *) _step_ob=${PWD%/execroot/*} ;;
+_step_at=${RECIPE_EXECROOT:-$PWD}   # the recipe itself runs in a private directory (isolate.sh)
+case $_step_at in
+    */sandbox/*) _step_ob=${_step_at%/sandbox/*} ;;   # the innermost one: the action's own sandbox
+    *) _step_ob=${_step_at%/execroot/*} ;;
 esac
 _step_label=${STEP_LABEL:-unknown}
 _step_events=$_step_ob/steps.events

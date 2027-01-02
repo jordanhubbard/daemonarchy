@@ -56,7 +56,8 @@ need() { case "$2" in *"$3"*) ;; *) echo "chromium: host tool $1 is '$2', this r
 need clang22 "$("$HL/bin/clang22" --version 2>&1 | head -1)" "clang version 22.1.8"
 need node "$("$HL/bin/node" --version 2>&1)" "v2"
 case "$("$HL/bin/node" --version)" in v24.*|v26.*) ;; *) echo "chromium: node $("$HL/bin/node" --version): the port builds with node 24 or 26" >&2; exit 1 ;; esac
-need rustc "$("$HL/bin/rustc" --version 2>&1)" "rustc 1.9"
+atleast() { awk -v h="$2" -v w="$3" 'BEGIN { if (h !~ /^[0-9]+[.]/) exit 1; split(h, a, /[.-]/); split(w, b, "."); for (i = 1; i <= 3; i++) { if (a[i] + 0 > b[i] + 0) exit 0; if (a[i] + 0 < b[i] + 0) exit 1 } }' || { echo "chromium: host tool $1 is version '$2', this recipe needs $3 or newer (worker package list: fleet/config.json)" >&2; exit 1; }; }
+atleast rustc "$("$HL/bin/rustc" --version 2>/dev/null | awk '{ print $2 }')" 1.90.0
 for t in rustfmt cargo gperf nasm; do [ -x "$HL/bin/$t" ] || { echo "chromium: host tool $t is missing" >&2; exit 1; }; done
 LLVM="$HL/llvm22"; RUSTR="$HL"
 [ -x "$LLVM/bin/clang" ] && [ -f "$LLVM/lib/libclang.so" ] || { echo "chromium: $LLVM/bin/clang or libclang.so missing" >&2; exit 1; }

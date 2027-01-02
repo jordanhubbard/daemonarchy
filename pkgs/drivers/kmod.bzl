@@ -239,7 +239,8 @@ def _kmod_impl(ctx):
     if ctx.attr.debug:
         cflags += ["-g"]  # DEBUG_FLAGS of a kernel configuration with makeoptions DEBUG=-g
     cflags += ["-I$K"] + a.cflags + ["-ffreestanding", "-fwrapv", "-fstack-protector-strong", "-std=gnu17"] + (["-gdwarf-4"] if ctx.attr.debug else [])
-    cflags += ["-ffile-prefix-map=$S=/usr/src/sys"]
+    # The execroot (the compilation directory in the debug information) and the random object directory differ per build; the later map wins.
+    cflags += ["-ffile-prefix-map=$X=/usr/obj/sys", "-ffile-prefix-map=$W=/usr/obj/sys", "-ffile-prefix-map=$S=/usr/src/sys"]
     cflags += (ctx.attr.cwarn or CWARN_DEFAULT) + [_xt(ctx, c) for c in ctx.attr.copts]
 
     def qflag(f):

@@ -12,6 +12,10 @@ abs() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$EXECROOT" "$1
 
 WRKDIR=$(mktemp -d "${TMPDIR:-/tmp}/port.XXXXXX")
 trap 'cd /; rm -rf "${WRKDIR:?}"' EXIT HUP INT TERM
+# The execroot differs per output base and WRKDIR is random: keep both out of what the compilers record (see build/rules/isolate.sh).
+: "${SOURCE_DATE_EPOCH:=946684800}"
+export SOURCE_DATE_EPOCH PYTHONHASHSEED=0
+export CCC_OVERRIDE_OPTIONS="#+-ffile-prefix-map=$EXECROOT=/build +-ffile-prefix-map=$WRKDIR=/tmp/build +-Wno-unused-command-line-argument"
 PREFIX=/usr/local
 LOCALBASE=${PORT_LOCALBASE:-/usr/local}   # the host's Qt, cmake ... prefix (PORT_LOCALBASE, from --action_env, when it is not /usr/local)
 STAGEDIR=$(abs "$STAGE_OUT")

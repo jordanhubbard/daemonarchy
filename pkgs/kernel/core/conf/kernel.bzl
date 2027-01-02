@@ -177,7 +177,7 @@ def _kernel_objs_impl(ctx):
         ctf = "" if obj in noctf else ' && VERSION=$(cat "$GEN/ctf.version") "$CTFCONVERT" -L VERSION -g "$OBJ"'
         ctx.actions.run(
             executable = tb.sh,
-            arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; DEP=$(mktemp) && "$CC" "$@" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path] + extra_flags + ["-o", o.path, s],
+            arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; DEP=$(mktemp) && "$CC" "$@" "-ffile-prefix-map=$R=/usr/obj/sys" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path] + extra_flags + ["-o", o.path, s],
             inputs = depset([rsps[fs]] + extra, transitive = [common_in]),
             outputs = [o, unused],
             tools = [ctx.executable._ctfconvert],

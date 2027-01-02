@@ -11,7 +11,9 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 . build/rules/gi_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
-S="$PWD/pkgs/print/harfbuzz/src"
+# a copy: the build writes generated shader headers beside its sources
+S="$TMPDIR/src"
+cp -RL pkgs/print/harfbuzz/src "$S" && chmod -R u+w "$S"
 mkdir -p "$TMPDIR/pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"

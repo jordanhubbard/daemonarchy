@@ -17,8 +17,7 @@
 set -eu
 _dep_prefix="${PREFIX:-usr}"
 _dep_here="$(pwd)"
-_dep_pc="${TMPDIR:-/tmp}/dep-pc.$$"
-mkdir -p "$_dep_pc"
+_dep_pc="$(mktemp -d "${TMPDIR:-/tmp}/dep-pc.XXXXXX")"
 _dep_abs() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$_dep_here" "$1" ;; esac; }
 DEP_ROOT_DIRS=""
 _dep_cmake=""
