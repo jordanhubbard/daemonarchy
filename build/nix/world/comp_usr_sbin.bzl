@@ -1294,6 +1294,13 @@ COMPONENTS = [
         ],
     },
     {
+        "dir": "usr.sbin/fwget/acpi",
+        "files": {
+            "//pkgs/sysutils/fwget/acpi:acpi": "usr/libexec/fwget:555",
+            "//pkgs/sysutils/fwget/acpi:acpi_cirrus": "usr/libexec/fwget:555",
+        },
+    },
+    {
         "dir": "usr.sbin/fwget/pci",
         "files": {
             "//pkgs/sysutils/fwget/pci:pci": "usr/libexec/fwget:555",
@@ -1471,12 +1478,30 @@ COMPONENTS = [
         ],
     },
     {
+        "dir": "usr.sbin/jib",
+        "files": {
+            "//pkgs/core/jib:jib": "usr/sbin:555",
+        },
+        "man": [
+            "//pkgs/core/jib:jib.8",
+        ],
+    },
+    {
         "dir": "usr.sbin/jls",
         "files": {
             "//pkgs/sysutils/jls:jls": "usr/sbin:555",
         },
         "man": [
             "//pkgs/sysutils/jls:jls.8",
+        ],
+    },
+    {
+        "dir": "usr.sbin/jng",
+        "files": {
+            "//pkgs/core/jng:jng": "usr/sbin:555",
+        },
+        "man": [
+            "//pkgs/core/jng:jng.8",
         ],
     },
     {
