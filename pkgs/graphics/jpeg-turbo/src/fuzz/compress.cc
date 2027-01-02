@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2021, 2023-2026 D. R. Commander.  All Rights Reserved.
- * Copyright (C) 2025 Leslie P. Polzer.  All Rights Reserved.
+ * Copyright (C) 2021, 2023-2026 D. R. Commander
+ * Copyright (C) 2025 Leslie P. Polzer
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -60,15 +60,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
   FILE *file = NULL;
   struct test tests[NUMTESTS] = {
     /*
-      BU Pixel      JPEG        Subsampling  Fst Qual Opt Prg Ari No    Rst
-         Format     Colorspace  Level        DCT                  Realc Rows */
-    { 1, TJPF_RGB,  TJCS_RGB,   TJSAMP_444,  0,  100, 0,  0,  0,  0,    2    },
-    { 0, TJPF_BGR,  TJCS_YCbCr, TJSAMP_422,  0,  90,  0,  1,  0,  0,    0    },
-    { 0, TJPF_RGBX, TJCS_YCbCr, TJSAMP_420,  1,  75,  0,  0,  1,  1,    0    },
-    { 0, TJPF_BGRA, TJCS_YCbCr, TJSAMP_411,  0,  50,  0,  1,  1,  0,    0    },
-    { 0, TJPF_XRGB, TJCS_GRAY,  TJSAMP_GRAY, 0,  25,  0,  0,  0,  0,    0    },
-    { 0, TJPF_GRAY, TJCS_GRAY,  TJSAMP_GRAY, 0,  10,  0,  0,  0,  0,    0    },
-    { 0, TJPF_CMYK, TJCS_YCCK,  TJSAMP_440,  0,  1,   1,  0,  0,  0,    2    }
+      BU Pixel      JPEG          Subsampling  Fst Qual Opt Prg Ari No    Rst
+         Format     Colorspace    Level        DCT                  Realc Rows */
+    { 1, TJPF_RGB,  TJCS_RGB,     TJSAMP_444,  0,  100, 0,  0,  0,  0,    2    },
+    { 0, TJPF_BGR,  TJCS_YCbCr,   TJSAMP_422,  0,  90,  0,  1,  0,  0,    0    },
+    { 0, TJPF_RGBX, TJCS_DEFAULT, TJSAMP_420,  1,  75,  0,  0,  1,  1,    0    },
+    { 0, TJPF_BGRA, TJCS_DEFAULT, TJSAMP_411,  0,  50,  0,  1,  1,  0,    0    },
+    { 0, TJPF_XRGB, TJCS_GRAY,    TJSAMP_GRAY, 0,  25,  0,  0,  0,  0,    0    },
+    { 0, TJPF_GRAY, TJCS_DEFAULT, TJSAMP_GRAY, 0,  10,  0,  0,  0,  0,    0    },
+    { 0, TJPF_CMYK, TJCS_YCCK,    TJSAMP_440,  0,  1,   1,  0,  0,  0,    2    }
   };
 
   if ((file = fmemopen((void *)data, size, "r")) == NULL)
@@ -122,15 +122,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     } else
       srcBuf = imgBuf;
 
-    dstSize = maxBufSize = tj3JPEGBufSize(width, height, tests[ti].subsamp);
+    maxBufSize = tj3JPEGBufSize(width, height, tests[ti].subsamp);
     if (tj3Get(handle, TJPARAM_NOREALLOC)) {
+      tj3Free(dstBuf);
+      dstSize = maxBufSize;
       if ((dstBuf = (unsigned char *)tj3Alloc(dstSize)) == NULL)
         goto bailout;
     } else if (dstBuf == NULL) {
       if ((dstBuf = (unsigned char *)tj3Alloc(100)) == NULL)
         goto bailout;
       dstSize = 100;
-    }
+    } else
+      dstSize = 0;
 
     if (size >= 34)
       tj3SetICCProfile(handle, (unsigned char *)&data[2], 32);
@@ -145,8 +148,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         sum += dstBuf[i];
     }
 
-    tj3Free(dstBuf);
-    dstBuf = NULL;
+    if (tj3Get(handle, TJPARAM_NOREALLOC)) {
+      tj3Free(dstBuf);
+      dstBuf = NULL;
+    }
     tj3Free(imgBuf);
     imgBuf = NULL;
 

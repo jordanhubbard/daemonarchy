@@ -1,0 +1,33 @@
+From 58dbf1f4007e7e7e40ab1f99c7144fe6c4e92621 Mon Sep 17 00:00:00 2001
+From: Marcus Meissner <marcus@jet.franken.de>
+Date: Sun, 21 Jun 2026 12:38:42 +0200
+Subject: [PATCH] reenable duplicate filename check, see
+ https://github.com/gphoto/libgphoto2/issues/1238
+
+---
+ camlibs/ptp2/library.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/camlibs/ptp2/library.c b/camlibs/ptp2/library.c
+index 7476bed4c1..69de579b6d 100644
+--- a/camlibs/ptp2/library.c
++++ b/camlibs/ptp2/library.c
+@@ -8181,7 +8181,9 @@ generic_list_func (PTPParams *params, const char *folder, int is_directory, Came
+ 
+ 		/* GP_LOG_D ("adding 0x%08x to folder", ob->oid); */
+ 
+-#if 0 /* TODO: Axel disabled this for its performance panalty and questionable value. */
++		/* TODO: Axel disabled this for its performance panalty and questionable value. */
++		/* Marcus: Needed for Iphones still, as they duplicate filenames. See https://github.com/gphoto/libgphoto2/issues/1238 */
++
+ 		/* HP Photosmart 850, the camera tends to duplicate filename in the list.
+ 		* Original patch by clement.rezvoy@gmail.com */
+ 		/* search backwards, likely gets hits faster. */
+@@ -8192,7 +8194,6 @@ generic_list_func (PTPParams *params, const char *folder, int is_directory, Came
+ 				ob->oi.Filename, folder);
+ 			continue;
+ 		}
+-#endif
+ 		CR(gp_list_append (list, ob->oi.Filename, NULL));
+ 	}
+ 

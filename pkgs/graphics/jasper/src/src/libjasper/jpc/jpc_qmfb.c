@@ -84,6 +84,7 @@
 #include "jasper/jas_malloc.h"
 #include "jasper/jas_math.h"
 
+#include <limits.h>
 #include <stdlib.h>
 
 /******************************************************************************\
@@ -92,15 +93,34 @@
 
 #define QMFB_SPLITJOINBUFSIZE 1024
 
-static int jpc_ft_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride);
-static int jpc_ft_synthesize(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride);
+static int jpc_qmfb_calc_bufsize(int width, int height, unsigned *out)
+{
+	if (width < 0 || height < 0) {
+		return -1;
+	}
+	size_t n = (size_t)JPC_QMFB_COLGRPSIZE * (size_t)height;
+	if (height > 0 && n / (size_t)height != JPC_QMFB_COLGRPSIZE) {
+		return -1;
+	}
+	if ((size_t)width > n) {
+		n = (size_t)width;
+	}
+	if (n > UINT_MAX) {
+		return -1;
+	}
+	*out = (unsigned)n;
+	return 0;
+}
 
-static int jpc_ns_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride);
-static int jpc_ns_synthesize(jpc_fix_t *a, int xstart, int ystart, int width,
-  int height, int stride);
+static int jpc_ft_analyze(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride);
+static int jpc_ft_synthesize(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride);
+
+static int jpc_ns_analyze(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride);
+static int jpc_ns_synthesize(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride);
 
 static void jpc_ft_fwdlift_row(jpc_fix_t *a, unsigned numcols, bool parity);
 static void jpc_ft_fwdlift_colgrp(jpc_fix_t *a, unsigned numrows, unsigned stride,
@@ -305,7 +325,7 @@ static void jpc_qmfb_split_row(jpc_fix_t *a, unsigned numcols, bool parity,
 	register jpc_fix_t *srcptr;
 	register jpc_fix_t *dstptr;
 
-	const size_t bufsize = JPC_CEILDIVPOW2(numcols, 1);
+	const size_t bufsize = jpc_ui32_ceildivpow2(numcols, 1);
 	assert(buffersize >= bufsize);
 
 	if (numcols >= 2) {
@@ -350,7 +370,8 @@ static void jpc_qmfb_split_colgrp(jpc_fix_t *a, unsigned numrows, unsigned strid
 	register jpc_fix_t *srcptr2;
 	register jpc_fix_t *dstptr2;
 
-	const size_t bufsize = JPC_QMFB_COLGRPSIZE * JPC_CEILDIVPOW2(numrows, 1);
+	const size_t bufsize = JPC_QMFB_COLGRPSIZE *
+	  jpc_ui32_ceildivpow2(numrows, 1);
 	assert(buffersize >= bufsize);
 
 	if (numrows >= 2) {
@@ -413,7 +434,7 @@ static void jpc_qmfb_split_colres(jpc_fix_t *a, unsigned numrows, unsigned numco
 	register jpc_fix_t *srcptr2;
 	register jpc_fix_t *dstptr2;
 
-	const size_t bufsize = numcols * JPC_CEILDIVPOW2(numrows, 1);
+	const size_t bufsize = numcols * jpc_ui32_ceildivpow2(numrows, 1);
 	assert(buffersize >= bufsize);
 
 	if (numrows >= 2) {
@@ -474,7 +495,7 @@ void jpc_qmfb_join_row(jpc_fix_t *a, unsigned numcols, bool parity,
 	register jpc_fix_t *dstptr;
 
 	/* Allocate memory for the join buffer from the heap. */
-	const size_t bufsize = JPC_CEILDIVPOW2(numcols, 1);
+	const size_t bufsize = jpc_ui32_ceildivpow2(numcols, 1);
 	assert(buffersize >= bufsize);
 
 	const unsigned hstartcol = (numcols + !parity) >> 1;
@@ -515,7 +536,8 @@ static void jpc_qmfb_join_colgrp(jpc_fix_t *a, unsigned numrows, unsigned stride
 	register jpc_fix_t *srcptr2;
 	register jpc_fix_t *dstptr2;
 
-	const size_t bufsize = JPC_QMFB_COLGRPSIZE * JPC_CEILDIVPOW2(numrows, 1);
+	const size_t bufsize = JPC_QMFB_COLGRPSIZE *
+	  jpc_ui32_ceildivpow2(numrows, 1);
 	assert(buffersize >= bufsize);
 
 	const unsigned hstartcol = (numrows + !parity) >> 1;
@@ -575,7 +597,7 @@ static void jpc_qmfb_join_colres(jpc_fix_t *a, unsigned numrows, unsigned numcol
 	register jpc_fix_t *dstptr2;
 
 	/* Allocate memory for the join buffer from the heap. */
-	const size_t bufsize = numcols * JPC_CEILDIVPOW2(numrows, 1);
+	const size_t bufsize = numcols * jpc_ui32_ceildivpow2(numrows, 1);
 	assert(buffersize >= bufsize);
 
 	const unsigned hstartcol = (numrows + !parity) >> 1;
@@ -1148,8 +1170,8 @@ static void jpc_ft_invlift_colres(jpc_fix_t *a, unsigned numrows, unsigned numco
 
 }
 
-int jpc_ft_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride)
+int jpc_ft_analyze(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride)
 {
 	jpc_fix_t localbuf[QMFB_SPLITJOINBUFSIZE];
 	unsigned bufsize;
@@ -1161,7 +1183,9 @@ int jpc_ft_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
 	jpc_fix_t *startptr;
 
 	const unsigned maxcols = (numcols / JPC_QMFB_COLGRPSIZE) * JPC_QMFB_COLGRPSIZE;
-	bufsize = JAS_MAX(width, JPC_QMFB_COLGRPSIZE * height);
+	if (jpc_qmfb_calc_bufsize(width, height, &bufsize)) {
+		return -1;
+	}
 	if (bufsize > QMFB_SPLITJOINBUFSIZE) {
 		if (!(buf = jas_alloc2(bufsize, sizeof(jpc_fix_t)))) {
 			return -1;
@@ -1199,8 +1223,8 @@ int jpc_ft_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
 
 }
 
-int jpc_ft_synthesize(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride)
+int jpc_ft_synthesize(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride)
 {
 	jpc_fix_t localbuf[QMFB_SPLITJOINBUFSIZE];
 	unsigned bufsize;
@@ -1212,7 +1236,9 @@ int jpc_ft_synthesize(jpc_fix_t *a, int xstart, int ystart, int width, int heigh
 	jpc_fix_t *startptr;
 
 	const unsigned maxcols = (numcols / JPC_QMFB_COLGRPSIZE) * JPC_QMFB_COLGRPSIZE;
-	bufsize = JAS_MAX(width, JPC_QMFB_COLGRPSIZE * height);
+	if (jpc_qmfb_calc_bufsize(width, height, &bufsize)) {
+		return -1;
+	}
 	if (bufsize > QMFB_SPLITJOINBUFSIZE) {
 		if (!(buf = jas_alloc2(bufsize, sizeof(jpc_fix_t)))) {
 			return -1;
@@ -2096,8 +2122,8 @@ static void jpc_ns_invlift_colres(jpc_fix_t *a, unsigned numrows, unsigned numco
 
 }
 
-int jpc_ns_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
-  int stride)
+int jpc_ns_analyze(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride)
 {
 	jpc_fix_t localbuf[QMFB_SPLITJOINBUFSIZE];
 	unsigned bufsize;
@@ -2110,7 +2136,9 @@ int jpc_ns_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
 	jpc_fix_t *startptr;
 	const unsigned maxcols = (numcols / JPC_QMFB_COLGRPSIZE) * JPC_QMFB_COLGRPSIZE;
 
-	bufsize = JAS_MAX(width, JPC_QMFB_COLGRPSIZE * height);
+	if (jpc_qmfb_calc_bufsize(width, height, &bufsize)) {
+		return -1;
+	}
 	if (bufsize > QMFB_SPLITJOINBUFSIZE) {
 		if (!(buf = jas_alloc2(bufsize, sizeof(jpc_fix_t)))) {
 			return -1;
@@ -2147,8 +2175,8 @@ int jpc_ns_analyze(jpc_fix_t *a, int xstart, int ystart, int width, int height,
 	return 0;
 }
 
-int jpc_ns_synthesize(jpc_fix_t *a, int xstart, int ystart, int width,
-  int height, int stride)
+int jpc_ns_synthesize(jpc_fix_t *a, jpc_qmfb_coord_t xstart,
+  jpc_qmfb_coord_t ystart, int width, int height, int stride)
 {
 	jpc_fix_t localbuf[QMFB_SPLITJOINBUFSIZE];
 	unsigned bufsize;
@@ -2161,7 +2189,9 @@ int jpc_ns_synthesize(jpc_fix_t *a, int xstart, int ystart, int width,
 	jpc_fix_t *startptr;
 
 	const unsigned maxcols = (numcols / JPC_QMFB_COLGRPSIZE) * JPC_QMFB_COLGRPSIZE;
-	bufsize = JAS_MAX(width, JPC_QMFB_COLGRPSIZE * height);
+	if (jpc_qmfb_calc_bufsize(width, height, &bufsize)) {
+		return -1;
+	}
 	if (bufsize > QMFB_SPLITJOINBUFSIZE) {
 		if (!(buf = jas_alloc2(bufsize, sizeof(jpc_fix_t)))) {
 			return -1;

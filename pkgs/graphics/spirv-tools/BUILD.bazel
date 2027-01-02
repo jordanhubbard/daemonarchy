@@ -1,4 +1,4 @@
-# SPIRV-Tools 2026.4 (cmake), two FreeBSD patches applied; SPIRV-Headers pinned at 496543121ce6 in headers/. Replaces the port graphics/spirv-tools. Python is a build tool only (grammar generation scripts, third-party code); nothing Python is installed. The operator has settled that third-party build tools may use Python.
+# SPIRV-Tools 2026.5 (cmake), two FreeBSD patches applied; SPIRV-Headers pinned at 496543121ce6 in headers/. Replaces the port graphics/spirv-tools. Python is a build tool only (grammar generation scripts, third-party code); nothing Python is installed. The operator has settled that third-party build tools may use Python.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "spirv-tools",
     srcs = glob(["src/**", "headers/src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "2026.4",
+    version = "2026.5",
 )

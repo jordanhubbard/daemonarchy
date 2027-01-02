@@ -14,6 +14,7 @@
 
 #include <geos/operation/split/GeometrySplitter.h>
 
+#include <geos/algorithm/locate/SimplePointInAreaLocator.h>
 #include <geos/geom/CircularString.h>
 #include <geos/geom/CompoundCurve.h>
 #include <geos/geom/CoordinateSequence.h>
@@ -346,7 +347,7 @@ GeometrySplitter::splitPolygonalWithEdge(const Geometry &geom, const Geometry &e
 
     auto surfaces = polygonizer.getSurfaces();
 
-    const bool usePrepared = !geom.hasCurvedComponents() && !edge.hasCurvedComponents();
+    const bool usePrepared = !geom.hasCurvedTypes() && !edge.hasCurvedTypes();
     std::vector<std::unique_ptr<Geometry>> keep;
 
     if (usePrepared) {
@@ -363,7 +364,7 @@ GeometrySplitter::splitPolygonalWithEdge(const Geometry &geom, const Geometry &e
         for (auto& surface : surfaces)
         {
             const auto testPoint = getInteriorPoint(*surface);
-            if (geom.intersects(testPoint.get())) {
+            if (algorithm::locate::SimplePointInAreaLocator::isContained(*testPoint->getCoordinate(), &geom)) {
                 keep.push_back(std::move(surface));
             }
         }

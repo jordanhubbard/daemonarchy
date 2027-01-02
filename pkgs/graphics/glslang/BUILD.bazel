@@ -1,4 +1,4 @@
-# glslang 16.6.0 (cmake, shared, external SPIR-V Tools from the tree). Needed by hyprland's renderer. Python is a build tool only (cmake generator scripts).
+# glslang 16.7.0 (cmake, shared, external SPIR-V Tools from the tree). Needed by hyprland's renderer. Python is a build tool only (cmake generator scripts).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,6 +26,6 @@ rm -rf "$TMPDIR"
     pname = "glslang",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "16.6.0",
+    version = "16.7.0",
     deps = ["//pkgs/graphics/spirv-tools"],
 )

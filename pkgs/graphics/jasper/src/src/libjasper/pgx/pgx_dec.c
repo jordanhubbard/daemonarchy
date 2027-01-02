@@ -71,6 +71,7 @@
 #include "jasper/jas_image.h"
 #include "jasper/jas_debug.h"
 #include "jasper/jas_math.h"
+#include "jasper/jas_string.h"
 
 #include <assert.h>
 #include <ctype.h>
@@ -96,7 +97,8 @@ typedef enum {
 
 static int pgx_gethdr(jas_stream_t *in, pgx_hdr_t *hdr);
 static int pgx_getdata(jas_stream_t *in, pgx_hdr_t *hdr, jas_image_t *image);
-static int_fast32_t pgx_getword(jas_stream_t *in, bool bigendian, int prec);
+static int pgx_getword(jas_stream_t *in, bool bigendian, int prec,
+  uint_fast32_t *word);
 static int pgx_getsgnd(jas_stream_t *in, bool *sgnd);
 static int pgx_getbyteorder(jas_stream_t *in, bool *bigendian);
 static int pgx_getc(jas_stream_t *in);
@@ -117,6 +119,8 @@ static const jas_taginfo_t pgx_decopts[] = {
 static int pgx_dec_parseopts(const char *optstr, pgx_dec_importopts_t *opts)
 {
 	jas_tvparser_t *tvp;
+	intmax_t v;
+	uintmax_t uv;
 
 	opts->max_samples = jas_get_dec_default_max_samples();
 	opts->allow_trunc = 0;
@@ -129,10 +133,22 @@ static int pgx_dec_parseopts(const char *optstr, pgx_dec_importopts_t *opts)
 		switch (jas_taginfo_nonull(jas_taginfos_lookup(pgx_decopts,
 		  jas_tvparser_gettag(tvp)))->id) {
 		case OPT_ALLOWTRUNC:
-			opts->allow_trunc = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->allow_trunc = JAS_CAST(int, v);
 			break;
 		case OPT_MAXSIZE:
-			opts->max_samples = strtoull(jas_tvparser_getval(tvp), 0, 10);
+			if (jas_strtouintmax(jas_tvparser_getval(tvp), &uv) ||
+			  uv > SIZE_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->max_samples = JAS_CAST(size_t, uv);
 			break;
 		default:
 			jas_logwarnf("warning: ignoring invalid option %s\n",
@@ -144,6 +160,10 @@ static int pgx_dec_parseopts(const char *optstr, pgx_dec_importopts_t *opts)
 	jas_tvparser_destroy(tvp);
 
 	return 0;
+
+error:
+	jas_tvparser_destroy(tvp);
+	return -1;
 }
 
 /******************************************************************************\
@@ -299,8 +319,9 @@ static int pgx_gethdr(jas_stream_t *in, pgx_hdr_t *hdr)
 		jas_logerrorf("cannot get height\n");
 		goto error;
 	}
-	if (hdr->prec > 32) {
-		jas_logerrorf("unsupported precision (%d)\n", hdr->prec);
+	if (hdr->prec < 1U + hdr->sgnd || hdr->prec > 32) {
+		jas_logerrorf("unsupported precision (%lu)\n",
+		  JAS_CAST(unsigned long, hdr->prec));
 		goto error;
 	}
 	if (jas_get_debug_level() >= 1) {
@@ -318,7 +339,7 @@ static int pgx_getdata(jas_stream_t *in, pgx_hdr_t *hdr, jas_image_t *image)
 	uint_fast32_t x;
 	uint_fast32_t y;
 	uint_fast32_t word;
-	int_fast32_t v;
+	jas_seqent_t v;
 
 	data = 0;
 
@@ -328,10 +349,9 @@ static int pgx_getdata(jas_stream_t *in, pgx_hdr_t *hdr, jas_image_t *image)
 	for (y = 0; y < hdr->height; ++y) {
 		for (x = 0; x < hdr->width; ++x) {
 			/* Need to adjust signed value. */
-			if ((v = pgx_getword(in, hdr->bigendian, hdr->prec)) < 0) {
+			if (pgx_getword(in, hdr->bigendian, hdr->prec, &word)) {
 				goto error;
 			}
-			word = v;
 			v = pgx_wordtoint(word, hdr->prec, hdr->sgnd);
 			jas_matrix_set(data, 0, x, v);
 		}
@@ -349,9 +369,10 @@ error:
 	return -1;
 }
 
-static int_fast32_t pgx_getword(jas_stream_t *in, bool bigendian, int prec)
+static int pgx_getword(jas_stream_t *in, bool bigendian, int prec,
+  uint_fast32_t *word)
 {
-	assert(prec <= 32);
+	assert(prec >= 1 && prec <= 32);
 
 	uint_fast32_t val;
 	int i;
@@ -369,8 +390,9 @@ static int_fast32_t pgx_getword(jas_stream_t *in, bool bigendian, int prec)
 		j = bigendian ? (wordsize - 1 - i) : i;
 		val = val | ((c & 0xffU) << (8 * j));
 	}
-	val &= (JAS_CAST(uint_fast32_t, 1) << prec) - 1;
-	return val;
+	val &= JAS_CAST(uint_fast32_t, (JAS_CAST(uint_least64_t, 1) << prec) - 1);
+	*word = val;
+	return 0;
 
 error:
 	return -1;
@@ -523,8 +545,12 @@ static int pgx_getuint32(jas_stream_t *in, uint_fast32_t *val)
 
 static jas_seqent_t pgx_wordtoint(uint_fast32_t v, int prec, bool sgnd)
 {
-	jas_seqent_t ret;
-	v &= (1 << prec) - 1;
-	ret = (sgnd && (v & (1 << (prec - 1)))) ? (v - (1 << prec)) : v;
-	return ret;
+	assert(prec >= 1 && prec <= 32);
+	const uint_least64_t modulus = JAS_CAST(uint_least64_t, 1) << prec;
+	const uint_least64_t value = v & (modulus - 1);
+	if (sgnd && (value & (modulus >> 1))) {
+		return JAS_CAST(jas_seqent_t, JAS_CAST(int_least64_t, value) -
+		  JAS_CAST(int_least64_t, modulus));
+	}
+	return JAS_CAST(jas_seqent_t, value);
 }

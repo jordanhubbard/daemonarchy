@@ -1,3 +1,35 @@
+## Changes in 3.15.1
+2026-11-23
+
+- Fixes/Improvements:
+  - Arc noding: fix failure with endpoint intersections (GH-1513, Dan Baston)
+  - Arc noding: handle degenerate arcs with repeated points (GH-1584, Alejandro Pacheco and Dan Baston)
+  - GeometrySplitter: add ability to split MultiSurface inputs (GH-1518, Dan Baston)
+  - GeometrySplitter: fix result when splitting CurvePolygon inputs having only linear rings (GH-1609, Dan Baston)
+  - GeometrySplitter: allow splitting with CompoundCurve with Z/M coordinates (GH-1610, Dan Baston)
+  - GEOSGridIntersectionFractions: Set cells outside geometry bounding box to zero (GH-1532, Dan Baston)
+  - GEOSGridIntersectionFractions: Improve robustness (GH-1589, Dan Baston, Alejandro Pacheco)
+  - Skip testing FE_INVALID from unit-geom-Envelope for some Clang builds (GH-1555, Mike Taves)
+  - Polygonize / LineMerge: Copy Z/M values at shared endpoints of mixed-dimension inputs (GH-1545, Dan Baston)  
+  - CircularArcIntersector: Use Orient2D to check for arc control points on line (GH-1546, Dan Baston)
+  - CircularArcIntersector: Avoid incorrectly classifying intersections as cocircular (GH-1549, Dan Baston)
+  - CircularArcIntersector: Avoid missed intersections at shared points (GH-1559, Dan Baston)
+  - GEOSProject: Throw IllegalArgumentException on invalid input (GH-1547, Mohd Quamar Tyagi)
+  - CircularString: clear cached arcs when coordinates change (GH-1586, Alejandro Pacheco)
+  - CircularArc: fix copy assignment of arc not starting at position 0 (GH-1586, Alejandro Pacheco)
+  - CircularArcs: fix containsAngle for non-normalized angles (GH-1579, Dan Baston)
+  - CompoundCurve: update component curves in geometryChanged (GH-1586, Alejandro Pacheco)
+  - WKBWriter: preserve includeSRID flag after failed write (GH-1578, Dan Baston)
+  - Envelope: improve robustness of distanceSquared (GH-1576, Jeroen Bloemscheer)
+  - Distance: avoid erroneously large distance between arc and segment (GH-1577, Dan Baston and Jeroen Bloemscheer)
+  - GeometryFactory: fix return type from buildGeometry with collection inputs (GH-1580, Alejandro Pacheco)
+  - RelateNG: fix crash with on GeometryCollection with empty Polygon (GH-1590, Dan Baston)
+  - RelateNG: fix crash with on Polygon with empty hole (GH-1607, Dan Baston)
+  - RelateNG: fix "Cannot compute the quadrant" error for certain inputs with repeated points (GH-1603, Dan Baston)
+  - RelateNG: fix strategy for self-noding (GH-1615, Martin Davis and Dan Baston)
+  - PreparedPolygonContains: Resolve errors with on collections with mixed dims or empty components (GH-1601, Dan Baston)
+  - PreparedPolygonContains: Fix infinite recursion with curved inputs (GH-1617, Dan Baston)
+
 
 ## Changes in 3.15.0
 2026-09-01
@@ -13,7 +45,7 @@
 - New things:
   - Add GEOSMinimumSpanningTree (Paul Ramsey)
   - Add GEOSCoverageEdges (Paul Ramsey)
-  - Add new C API functions for Hausdorff distance (GH-1352, Sven Jensen)
+  - GEOSHausdorffDistanceWithPoints, GEOSHausdorffDistanceDensifyWithPoints (GH-1352, Sven Jensen)
   - Add GEOSSubdivideByGrid (GH-1232, Dan Baston)
   - Add support for curved geometries to the following operations:
     - BoundaryOp (GH-1394, Dan Baston)
@@ -25,7 +57,7 @@
     - OverlayNG (GH-1427, Dan Baston)
     - Polygonizer (GH-1420, Dan Baston)
   - Add GEOSLineToCurve, GEOSCurveToLine (GH-1382, Dan Baston)
-  - Add GeometrySplitter (GH-1424, Dan Baston)
+  - Add GeometrySplitter / GEOSSplit (GH-1424, Dan Baston)
   - Add progress reporting to GEOSCoverageSimplify, GEOSUnaryUnion (GH-1466, Even Rouault / Dan Baston)
 
 - Fixes/Improvements:

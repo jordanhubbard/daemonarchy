@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/team-charls/charls/tar.gz/2.4.4",
- "version": "2.4.4",
+ "url": "https://codeload.github.com/team-charls/charls/tar.gz/2.4.6",
+ "version": "2.4.6",
  "license": "BSD3CLAUSE",
  "origin": "graphics/charls",
  "package": "//pkgs/graphics/charls",
- "tarball_sha256": "fbd712903d61306ad00d5fa5029a9882630c7311ca487f48d2d76000956e8ff9",
+ "tarball_sha256": "f82844f82d533e555791c703033a27386224b6a515fda720deb7b3dc3d7738ad",
  "imported_patches": [],
- "result_digest": "3b5f477ff5607a393dc183dfeedb0d04f734f46a5c980a3707bb7c45b0d8b1df",
+ "result_digest": "01acd4366c65c10c662af1f5f9b970867a8d2e5bead1add49d2f51c738e72932",
  "dropped_build_files": []
 }

@@ -1,10 +1,10 @@
 {
  "package": "//pkgs/graphics/wayland-protocols",
- "url": "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.49/downloads/wayland-protocols-1.49.tar.xz",
- "version": "1.49",
+ "url": "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.50/downloads/wayland-protocols-1.50.tar.xz",
+ "version": "1.50",
  "license": "MIT",
  "origin": "graphics/wayland-protocols",
- "tarball_sha256": "ec4c8f74942d6dff7ace8b4ce4764f0ef9ff618a935d974ea77edee2ad240b14",
+ "tarball_sha256": "4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5",
  "imported_patches": [],
- "result_digest": "22bd446ab5193f0416b055d463fa1370b028f77a94d165a9239d6b5d086cb90b"
+ "result_digest": "eb4425bed334b55fb2366652b96c495d6039536fa7a534ed58e8442d6c50bc31"
 }

@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# egl-x11 1.0.6 (meson, NVIDIA, from the port graphics/egl-x11; reference component, tree fetched at build time).
+# egl-x11 1.0.7 (meson, NVIDIA, from the port graphics/egl-x11; reference component, tree fetched at build time).
 
 package(default_visibility = ["//visibility:public"])
 
@@ -37,6 +37,6 @@ rm -rf "$TMPDIR"
     pname = "egl-x11",
     srcs = ["@source_refs//:pkgs_graphics_egl_x11_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.0.6",
+    version = "1.0.7",
     deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb", "//pkgs/devel/libpciaccess", "//pkgs/graphics/mesa:mesa", "//pkgs/x11/libXau", "//pkgs/x11/libXdmcp", "//pkgs/x11/xorgproto", "//pkgs/x11/xcb-proto"],
 )

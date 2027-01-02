@@ -1,10 +1,9 @@
 /*
- * Loongson MMI optimizations for libjpeg-turbo
+ * RGB-to-Grayscale Color Conversion (64-bit MMI)
  *
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
- * Copyright (C) 2014-2015, 2019, D. R. Commander.  All Rights Reserved.
+ * Copyright (C) 2014-2015, 2019, 2025, D. R. Commander.
  * Copyright (C) 2016-2018, Loongson Technology Corporation Limited, BeiJing.
- *                          All Rights Reserved.
  * Authors:  ZhangLixia <zhanglixia-hf@loongson.cn>
  *
  * Based on the x86 SIMD extension for IJG JPEG library
@@ -87,9 +86,10 @@
 #endif
 
 
-void jsimd_rgb_gray_convert_mmi(JDIMENSION image_width, JSAMPARRAY input_buf,
-                                JSAMPIMAGE output_buf, JDIMENSION output_row,
-                                int num_rows)
+HIDDEN void
+jsimd_rgb_gray_convert_mmi(JDIMENSION image_width, JSAMPARRAY input_buf,
+                           JSAMPIMAGE output_buf, JDIMENSION output_row,
+                           int num_rows)
 {
   JSAMPROW inptr, outptr;
   int num_cols, col;
@@ -159,7 +159,7 @@ void jsimd_rgb_gray_convert_mmi(JDIMENSION image_width, JSAMPARRAY input_buf,
             "and      $10, $9, $8\r\n"
             "beqz     $10, 4f\r\n"
             "nop      \r\n"
-            "mov.s    %1, %0\r\n"
+            "mov.d    %1, %0\r\n"
             "ldc1     %0, 0(%5)\r\n"
             "li       $9, 8\r\n"
             "j        5f\r\n"
@@ -170,7 +170,7 @@ void jsimd_rgb_gray_convert_mmi(JDIMENSION image_width, JSAMPARRAY input_buf,
             "and      $10, $9, $8\r\n"
             "beqz     $10, 5f\r\n"
             "nop      \r\n"
-            "mov.s    %2, %0\r\n"
+            "mov.d    %2, %0\r\n"
             "ldc1     %0, 0(%5)\r\n"
             "ldc1     %1, 8(%5)\r\n"
 
@@ -255,7 +255,7 @@ void jsimd_rgb_gray_convert_mmi(JDIMENSION image_width, JSAMPARRAY input_buf,
             "and      $10, $9, $8\r\n"
             "beqz     $10, 3f\r\n"
             "nop      \r\n"
-            "mov.s    %2, %0\r\n"
+            "mov.d    %2, %0\r\n"
             "mov.s    %3, %1\r\n"
             "ldc1     %0, 0(%5)\r\n"
             "ldc1     %1, 8(%5)\r\n"

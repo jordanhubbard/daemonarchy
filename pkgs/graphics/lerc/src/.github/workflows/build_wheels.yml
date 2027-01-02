@@ -6,6 +6,8 @@ on:
     paths:
       - 'OtherLanguages/Python/**'
       - 'src/**'
+      - 'CMakeLists.txt'
+      - 'build/windows/**'
       - 'build/conda/**'
       - '.github/workflows/build_wheels.yml'
     tags:
@@ -14,6 +16,8 @@ on:
     paths:
       - 'OtherLanguages/Python/**'
       - 'src/**'
+      - 'CMakeLists.txt'
+      - 'build/windows/**'
       - 'build/conda/**'
       - '.github/workflows/build_wheels.yml'
   workflow_dispatch:
@@ -31,11 +35,11 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build C++ Binaries (Linux Container Compatibility)
         if: matrix.os == 'ubuntu-latest'
-        uses: addnab/docker-run-action@v3
+        uses: addnab/docker-run-action@4f65fabd2431ebc8d299f8e5a018d79a769ae185 # v3
         with:
           image: rockylinux:8
           options: -v ${{ github.workspace }}:/workspace
@@ -79,7 +83,7 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -92,6 +96,33 @@ jobs:
           python setup.py build
           python -m build --wheel
 
+      - name: Verify Windows DLL Version Info
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $version = Select-String -Path cmake_build/CMakeCache.txt -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.+)$'
+          if (-not $version) { throw "CMake project version not found" }
+          $expected = "$($version.Matches[0].Groups[1].Value).0"
+
+          $wheels = @(Get-ChildItem OtherLanguages/Python/dist -Filter '*win_amd64.whl')
+          if ($wheels.Count -ne 1) { throw "Expected exactly one Windows wheel" }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'pylerc-wheel-version-check'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($wheels[0].FullName, $unpacked)
+          $dlls = @(Get-ChildItem $unpacked -Filter Lerc.dll -Recurse)
+          if ($dlls.Count -ne 1) { throw "Expected exactly one Lerc.dll in the wheel" }
+
+          foreach ($path in @('bin/windows/Lerc.dll', $dlls[0].FullName)) {
+            $info = (Get-Item $path).VersionInfo
+            Write-Host "${path}: FileVersion=$($info.FileVersion), ProductVersion=$($info.ProductVersion)"
+            if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
+              throw "Expected Windows DLL version $expected"
+            }
+          }
+          if ((Get-FileHash bin/windows/Lerc.dll).Hash -ne (Get-FileHash $dlls[0].FullName).Hash) {
+            throw "The wheel does not contain the staged Windows DLL"
+          }
+
       - name: Standardize Wheel Platform Labels
         shell: bash
         run: |
@@ -101,13 +132,13 @@ jobs:
           fi
 
       - name: Upload Platform Wheel Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pylerc-wheels-${{ matrix.os }}
           path: OtherLanguages/Python/dist/*.whl
 
       - name: Upload Binary Snippets for Conda
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: compiled-binaries-${{ matrix.os }}
           path: bin/
@@ -118,28 +149,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download Windows Binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: compiled-binaries-windows-latest
           path: bin/
 
       - name: Download MacOS Binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: compiled-binaries-macos-latest
           path: bin/
 
       - name: Download Linux Binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: compiled-binaries-ubuntu-latest
           path: bin/
 
       - name: Setup Miniconda Environment
-        uses: conda-incubator/setup-miniconda@v4
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4
         with:
           auto-update-conda: true
           auto-activate: true
@@ -159,7 +190,7 @@ jobs:
           conda build build/conda/lerc/ --output-folder conda-out/
 
       - name: Upload Conda Distribution Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pylerc-conda-package
           path: conda-out/noarch/*.conda

@@ -1,10 +1,9 @@
 /*
- * Loongson MMI optimizations for libjpeg-turbo
+ * YCbCr-to-RGB Color Conversion (64-bit MMI)
  *
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
- * Copyright (C) 2015, 2019, 2025, D. R. Commander.  All Rights Reserved.
+ * Copyright (C) 2015, 2019, 2025, D. R. Commander.
  * Copyright (C) 2016-2018, Loongson Technology Corporation Limited, BeiJing.
- *                          All Rights Reserved.
  * Authors:  ZhuChen     <zhuchen@loongson.cn>
  *           SunZhangzhi <sunzhangzhi-cq@loongson.cn>
  *           CaiWanwei   <caiwanwei@loongson.cn>
@@ -89,9 +88,10 @@
 #endif
 
 
-void jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
-                               JDIMENSION input_row, JSAMPARRAY output_buf,
-                               int num_rows)
+HIDDEN void
+jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
+                          JDIMENSION input_row, JSAMPARRAY output_buf,
+                          int num_rows)
 {
   JSAMPROW outptr, inptr0, inptr1, inptr2;
   int num_cols, col;
@@ -259,8 +259,8 @@ void jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
 
             "li       $8, 16\r\n"
             "move     $9, %4\r\n"
-            "mov.s    $f4, %1\r\n"
-            "mov.s    $f6, %3\r\n"
+            "mov.d    $f4, %1\r\n"
+            "mov.d    $f6, %3\r\n"
             "move     $10, %5\r\n"
             "bltu     $9, $8, 1f\r\n"
             "nop      \r\n"
@@ -268,7 +268,7 @@ void jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
             "gssdrc1  $f4, 0($10)\r\n"
             "gssdlc1  $f6, 7+8($10)\r\n"
             "gssdrc1  $f6, 8($10)\r\n"
-            "mov.s    $f4, %2\r\n"
+            "mov.d    $f4, %2\r\n"
             "subu     $9, $9, 16\r\n"
             PTR_ADDU  "$10, $10, 16\r\n"
             "b        2f\r\n"
@@ -280,7 +280,7 @@ void jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
             "nop      \r\n"
             "gssdlc1  $f4, 7($10)\r\n"
             "gssdrc1  $f4, 0($10)\r\n"
-            "mov.s    $f4, %3\r\n"
+            "mov.d    $f4, %3\r\n"
             "subu     $9, $9, 8\r\n"
             PTR_ADDU  "$10, $10, 8\r\n"
 
@@ -378,15 +378,15 @@ void jsimd_ycc_rgb_convert_mmi(JDIMENSION out_width, JSAMPIMAGE input_buf,
             "li       $8, 4\r\n"
             "move     $9, %6\r\n"
             "move     $10, %7\r\n"
-            "mov.s    $f4, %2\r\n"
-            "mov.s    $f6, %4\r\n"
+            "mov.d    $f4, %2\r\n"
+            "mov.d    $f6, %4\r\n"
             "bltu     $9, $8, 1f\r\n"
             "nop      \r\n"
             "gssdlc1  $f4, 7($10)\r\n"
             "gssdrc1  $f4, 0($10)\r\n"
             "gssdlc1  $f6, 7+8($10)\r\n"
             "gssdrc1  $f6, 8($10)\r\n"
-            "mov.s    $f4, %3\r\n"
+            "mov.d    $f4, %3\r\n"
             "mov.s    $f6, %5\r\n"
             "subu     $9, $9, 4\r\n"
             PTR_ADDU  "$10, $10, 16\r\n"

@@ -1,4 +1,4 @@
-# Vulkan-Headers 1.4.365 (cmake, headers and registry). Replaces the port graphics/vulkan-headers.
+# Vulkan-Headers 1.4.369 (cmake, headers and registry). Replaces the port graphics/vulkan-headers.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "vulkan-headers",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.4.365",
+    version = "1.4.369",
 )

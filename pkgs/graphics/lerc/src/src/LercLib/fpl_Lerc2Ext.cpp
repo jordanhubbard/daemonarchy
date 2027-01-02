@@ -25,18 +25,13 @@ Original coding 2021 Yuriy Yakimenko
 #include "fpl_Lerc2Ext.h"
 #include "fpl_Compression.h"
 #include <assert.h>
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <stdint.h>
 #include <algorithm>
 
 USING_NAMESPACE_LERC
-
-void lerc_assert(bool v)
-{
-  if (v == false)
-    throw "Assertion failed";
-}
 
 template<typename T>
 size_t getMinIndex(const T* array, size_t size)
@@ -65,7 +60,7 @@ static void generateListOfTestBlocks(const int width, const int height, std::vec
 {
   size_t size = (size_t)width * height;
 
-  lerc_assert(size > 0);
+  assert(size > 0);
 
   const int block_target_size = 8 * 1024;
 
@@ -134,17 +129,13 @@ unsigned char* restoreSequence(unsigned char* data, size_t size, const int level
 {
   assert(size > 0);
 
-  unsigned char* copy = NULL;
+  unsigned char* copy = nullptr;
 
   if (make_copy)
   {
     copy = (unsigned char*)malloc(size);
-
     if (!copy)
-    {
-      //perror("Out of memory.");
-      return NULL;
-    }
+      return nullptr;
 
     memcpy(copy, data, size);
   }
@@ -185,13 +176,13 @@ static size_t testBlocksSize(std::vector <TestBlock>& blocks, const UnitType uni
 
    // input_len += length * unit_size; //sizeof(uint32_t);
 
-    char* plane_buffer = (char*)malloc(length);
+    signed char* plane_buffer = (signed char*)malloc(length);
 
     assert(plane_buffer);
 
     for (int byte = 0; byte < (int)unit_size; byte++)
     {
-      char* ptr = (char*)(data + start);
+      signed char* ptr = (signed char*)(data + start);
 
       ptr += byte;
 
@@ -202,7 +193,7 @@ static size_t testBlocksSize(std::vector <TestBlock>& blocks, const UnitType uni
         ptr += unit_size;
       }
 
-      size_t plane_encoded = fpl_Compression::compress_buffer((const char*)plane_buffer, length, NULL, true);
+      size_t plane_encoded = fpl_Compression::compress_buffer((const signed char*)plane_buffer, length, nullptr, true);
 
       // test with delta 1:
 
@@ -212,7 +203,7 @@ static size_t testBlocksSize(std::vector <TestBlock>& blocks, const UnitType uni
 
         setDerivativePrime((unsigned char*)plane_buffer, length);
 
-        size_t plane_encoded2 = fpl_Compression::compress_buffer((const char*)plane_buffer, length, NULL, true);
+        size_t plane_encoded2 = fpl_Compression::compress_buffer((const signed char*)plane_buffer, length, nullptr, true);
 
         ret += (std::min)(plane_encoded, plane_encoded2);
       }
@@ -299,7 +290,7 @@ int getBestLevel2(const unsigned char* ptr, size_t size, const int max_delta_ord
       size_t start = snippets[i].first;
       int len = snippets[i].second;
 
-      comp += fpl_Compression::compress_buffer((const char*)copy + start, len, NULL, true);
+      comp += fpl_Compression::compress_buffer((const signed char*)copy + start, len, nullptr, true);
     }
 
     if (comp < best_comp || l == 0)
@@ -342,7 +333,7 @@ void LosslessFPCompression::selectInitialLinearOrCrossDelta(const UnitType unit_
 
   size_t local_stats[3] = { 0 };
 
-  if (stats == NULL)
+  if (stats == nullptr)
   {
     stats = local_stats;
   }
@@ -493,7 +484,6 @@ bool LosslessFPCompression::ComputeHuffmanCodesFltSlice (const void* pInput, boo
 
   if (!copy)
   {
-    //perror("Out of memory.");
     free(block_values);
     return false;
   }
@@ -542,7 +532,6 @@ bool LosslessFPCompression::ComputeHuffmanCodesFltSlice (const void* pInput, boo
 
   if (!block_buff)
   {
-    //perror("Out of memory.");
     free(block_values);
     return false;
   }
@@ -573,9 +562,9 @@ bool LosslessFPCompression::ComputeHuffmanCodesFltSlice (const void* pInput, boo
 
     setDerivative(block_buff, block_size, bestLevel);
 
-    char* compressed = NULL;
+    signed char* compressed = nullptr;
 
-    size_t ret = fpl_Compression::compress_buffer((const char*)block_buff, block_size, &compressed);
+    size_t ret = fpl_Compression::compress_buffer((const signed char*)block_buff, block_size, &compressed);
 
     if (ret > UINT32_MAX) // cannot store compressed size in 32 bits. should not happen.
     {
@@ -609,16 +598,16 @@ bool LosslessFPCompression::ComputeHuffmanCodesFltSlice (const void* pInput, boo
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
-bool restoreCrossBytes(std::vector<std::pair<int, char*> >& output_buffers, const size_t input_in_bytes,
+bool restoreCrossBytes(std::vector<std::pair<int, signed char*> >& output_buffers, const size_t input_in_bytes,
   const size_t cols, const size_t rows, const PredictorType predictor,
   //FILE* output,
   const UnitType unit_type, uint8_t** output_block)
 {
-  lerc_assert(predictor == PREDICTOR_NONE || predictor == PREDICTOR_ROWS_COLS);
+  assert(predictor == PREDICTOR_NONE || predictor == PREDICTOR_ROWS_COLS);
 
   size_t unit_size = output_buffers.size();
 
-  lerc_assert(unit_size == UnitTypes::size(unit_type));
+  assert(unit_size == UnitTypes::size(unit_type));
 
   const int delta = Predictor::getIntDelta(predictor);
 
@@ -627,12 +616,8 @@ bool restoreCrossBytes(std::vector<std::pair<int, char*> >& output_buffers, cons
   assert(input_in_bytes == block_size);
 
   uint8_t* data_buffer = (uint8_t*)malloc(block_size * unit_size);
-
-  if (NULL == data_buffer)
-  {
-    //perror("Out of memory.");
+  if (!data_buffer)
     return false;
-  }
 
   size_t offset = 0;
 
@@ -666,27 +651,23 @@ bool restoreCrossBytes(std::vector<std::pair<int, char*> >& output_buffers, cons
   return true;
 }
 
-bool restoreByteOrder(std::vector<std::pair<int, char*> >& output_buffers,
+bool restoreByteOrder(std::vector<std::pair<int, signed char*> >& output_buffers,
   const size_t cols, const size_t rows, const PredictorType predictor, //FILE* output,
   const UnitType unit_type, uint8_t** output_block)
 {
-  lerc_assert(predictor == PREDICTOR_NONE || predictor == PREDICTOR_DELTA1);
+  assert(predictor == PREDICTOR_NONE || predictor == PREDICTOR_DELTA1);
 
   size_t unit_size = output_buffers.size();
 
-  lerc_assert(unit_size == UnitTypes::size(unit_type));
+  assert(unit_size == UnitTypes::size(unit_type));
 
   const int delta = Predictor::getIntDelta(predictor);
 
   const size_t block_size = cols * rows;
 
   uint8_t* data_buffer = (uint8_t*)malloc(block_size * unit_size);
-
-  if (NULL == data_buffer)
-  {
-    //perror("Out of memory.");
+  if (!data_buffer)
     return false;
-  }
 
   size_t offset = 0;
 
@@ -725,19 +706,28 @@ bool restoreByteOrder(std::vector<std::pair<int, char*> >& output_buffers,
 bool LosslessFPCompression::DecodeHuffmanFlt(const unsigned char** ppByte, size_t& nBytesRemainingInOut,
   void* pData, bool bIsDouble, int iWidth, int iHeight, int iDepth)
 {
+  if (!ppByte || !(*ppByte) || !pData || iWidth <= 0 || iHeight <= 0 || iDepth <= 0)
+    return false;
+
   if (iDepth == 1)
   {
-    return DecodeHuffmanFltSlice (ppByte, nBytesRemainingInOut, pData, bIsDouble, iWidth, iHeight);
+    return DecodeHuffmanFltSlice(ppByte, nBytesRemainingInOut, pData, bIsDouble, iWidth, iHeight);
   }
   else
   {
+    if ((size_t)iWidth * iHeight >= (size_t)INT_MAX)
+      return false;
+
     return DecodeHuffmanFltSlice(ppByte, nBytesRemainingInOut, pData, bIsDouble, iDepth, iWidth * iHeight);
   }
 }
 
-bool LosslessFPCompression::DecodeHuffmanFltSlice (const unsigned char** ppByte, size_t& nBytesRemainingInOut,
-          void * pData, bool bIsDouble, int iWidth, int iHeight)
+bool LosslessFPCompression::DecodeHuffmanFltSlice(const unsigned char** ppByte, size_t& nBytesRemainingInOut,
+          void* pData, bool bIsDouble, int iWidth, int iHeight)
 {
+  if (!ppByte || !*ppByte || nBytesRemainingInOut < 1 || !pData || iWidth <= 0 || iHeight <= 0)
+    return false;
+
   unsigned char* ptr = (unsigned char *)(*ppByte);
 
   UnitType unit_type = bIsDouble ? UNIT_TYPE_DOUBLE : UNIT_TYPE_FLOAT;
@@ -746,11 +736,12 @@ bool LosslessFPCompression::DecodeHuffmanFltSlice (const unsigned char** ppByte,
 
   size_t expected_size = ((size_t)iWidth * iHeight);
 
-  std::vector<std::pair<int, char*> >output_buffers;
+  std::vector<std::pair<int, signed char*> >output_buffers;
+  std::vector<bool> seen_byte_indices(bytes, false);
 
-  unsigned char pred_code = 0;
-
-  memcpy(&pred_code, ptr, sizeof(pred_code));
+  unsigned char pred_code(0);
+  memcpy(&pred_code, ptr++, 1);
+  nBytesRemainingInOut--;
 
   if (pred_code > 2) // down the road, upper 6 bits can contain compression method.
                      // we support only Huffman in this version for now.
@@ -758,30 +749,24 @@ bool LosslessFPCompression::DecodeHuffmanFltSlice (const unsigned char** ppByte,
     return false;
   }
 
-  ptr += sizeof(pred_code);
-
-  nBytesRemainingInOut -= sizeof(pred_code);
-
   for (size_t byte = 0; byte < bytes; byte++)
   {
     unsigned char byte_index = 0, best_level = 0;
-
     uint32_t compressed_size = 0;
 
     if (nBytesRemainingInOut < 6)
       return false;
 
-    memcpy(&byte_index, ptr, sizeof(byte_index));
+    memcpy(&byte_index, ptr++, 1);
+    nBytesRemainingInOut--;
 
-    if (byte_index >= bytes)
+    if (byte_index >= bytes || seen_byte_indices[byte_index])
       return false;
 
-    ptr += sizeof(byte_index);
-    nBytesRemainingInOut -= sizeof(byte_index);
+    seen_byte_indices[byte_index] = true;
 
-    memcpy(&best_level, ptr, sizeof(best_level));
-    ptr += sizeof(best_level);
-    nBytesRemainingInOut -= sizeof(best_level);
+    memcpy(&best_level, ptr++, 1);
+    nBytesRemainingInOut--;
 
     if (best_level > MAX_DELTA)
       return false;
@@ -794,73 +779,60 @@ bool LosslessFPCompression::DecodeHuffmanFltSlice (const unsigned char** ppByte,
       return false;
 
     unsigned char* compressed = (unsigned char *)malloc(compressed_size);
-
     if (!compressed)
       return false;
 
     memcpy(compressed, ptr, compressed_size);
     ptr += compressed_size;
-
     nBytesRemainingInOut -= compressed_size;
 
-    char* uncompressed = NULL;
-
-    size_t extracted_size = fpl_Compression::extract_buffer((const char *)compressed, compressed_size, expected_size, &uncompressed);
-
-    lerc_assert(expected_size == extracted_size);
+    signed char* uncompressed = nullptr;
+    size_t extracted_size = fpl_Compression::extract_buffer((const signed char *)compressed, compressed_size, expected_size, &uncompressed);
 
     free(compressed);
-    compressed = NULL;
+    compressed = nullptr;
+
+    if (extracted_size == 0 || extracted_size != expected_size)
+    {
+      free(uncompressed);
+      return false;
+    }
 
     int byte_delta = best_level;
 
     unsigned char* restored = restoreSequence((unsigned char*)uncompressed, extracted_size, byte_delta, false);
 
-    output_buffers.push_back(std::make_pair(byte_index, (char*)restored));
+    output_buffers.push_back(std::make_pair(byte_index, (signed char*)restored));
   }
 
- // nBytesRemainingInOut -= (ptr - *ppByte); => done above.
   *ppByte = ptr;
 
   PredictorType predictor = Predictor::getType(pred_code);
 
   const bool use_cross_delta = (predictor == PREDICTOR_ROWS_COLS);
 
-  uint8_t* output_block_data = NULL;
+  uint8_t* output_block_data = nullptr;
 
   bool ret = (predictor != PREDICTOR_UNKNOWN);
 
   if (ret)
   {
     if (use_cross_delta)
-    {
-      ret = restoreCrossBytes(output_buffers, expected_size, iWidth, iHeight, predictor,
-        //NULL,
-        unit_type,
-        &output_block_data);
-    }
+      ret = restoreCrossBytes(output_buffers, expected_size, iWidth, iHeight, predictor, unit_type, &output_block_data);
     else
-    {
-      ret = restoreByteOrder(output_buffers, iWidth, iHeight, predictor,
-        //NULL,
-        unit_type,
-        &output_block_data);
-    }
+      ret = restoreByteOrder(output_buffers, iWidth, iHeight, predictor, unit_type, &output_block_data);
   }
 
   for (size_t i = 0; i < output_buffers.size(); i++)
-  {
     free(output_buffers[i].second);
-  }
 
   output_buffers.clear();
 
-  if (output_block_data) // ret is already set to false if memory was not allocated.
+  if (output_block_data)  // ret is already set to false if memory was not allocated.
   {
     memcpy(pData, output_block_data, bytes * iWidth * iHeight);
-
     free(output_block_data);
   }
 
-  return (ret);
+  return ret;
 }

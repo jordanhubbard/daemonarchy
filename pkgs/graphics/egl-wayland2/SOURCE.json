@@ -1,13 +1,13 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/NVIDIA/egl-wayland2/tar.gz/v1.0.2",
- "sha256": "19262df1df00de75bdc419d31d544953a3589e6369e5dff1a4ebcee465c6d046",
- "strip_prefix": "egl-wayland2-1.0.2",
- "version": "1.0.2",
+ "url": "https://codeload.github.com/NVIDIA/egl-wayland2/tar.gz/v1.0.3",
+ "sha256": "099ee51bc3aa255671a2de6e607a7911047e13aaf16237bb31fbf62c3b43e685",
+ "strip_prefix": "egl-wayland2-1.0.3",
+ "version": "1.0.3",
  "license": "Apache-2.0",
  "origin": "graphics/egl-wayland2",
  "patch_strip": 0,
  "patches": [],
  "bazel_archive": true,
- "result_digest": "aa1f8e9acd40848bfc459464d3435840a7b1777c90887c42382cc8b629d8dc67"
+ "result_digest": "f26cf0c70748d16867211d9a56fec8529dabb83c234b9dfc8d3cfa0225dd1f68"
 }

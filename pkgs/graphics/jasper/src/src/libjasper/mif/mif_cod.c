@@ -158,7 +158,7 @@ jas_image_t *mif_decode(jas_stream_t *in, const char *optstr)
 	jas_seq2d_t *data;
 	int_fast32_t x;
 	int_fast32_t y;
-	int bias;
+	jas_seqent_t bias;
 
 	JAS_LOGDEBUGF(10, "mif_decode(%p, \"%s\")\n", in, (optstr ? optstr : ""));
 
@@ -203,7 +203,7 @@ jas_image_t *mif_decode(jas_stream_t *in, const char *optstr)
 			cmpt->width = jas_image_cmptwidth(tmpimage, 0);
 		}
 		if (!cmpt->height) {
-			cmpt->height = jas_image_cmptwidth(tmpimage, 0);
+			cmpt->height = jas_image_cmptheight(tmpimage, 0);
 		}
 		if (!cmpt->prec) {
 			cmpt->prec = jas_image_cmptprec(tmpimage, 0);
@@ -236,7 +236,7 @@ jas_image_t *mif_decode(jas_stream_t *in, const char *optstr)
 			goto error;
 		}
 		if (cmpt->sgnd) {
-			bias = 1 << (cmpt->prec - 1);
+			bias = JAS_CAST(jas_seqent_t, 1) << (cmpt->prec - 1);
 			for (y = 0; y < cmpt->height; ++y) {
 				for (x = 0; x < cmpt->width; ++x) {
 					*jas_seq2d_getref(data, x, y) -= bias;
@@ -295,7 +295,7 @@ int mif_encode(jas_image_t *image, jas_stream_t *out, const char *optstr)
 	jas_seq2d_t *data;
 	int_fast32_t x;
 	int_fast32_t y;
-	int bias;
+	jas_seqent_t bias;
 
 	JAS_LOGDEBUGF(10, "mif_encode(%p, %p, \"%s\")\n", image, out,
 	  (optstr ? optstr : ""));
@@ -356,7 +356,7 @@ int mif_encode(jas_image_t *image, jas_stream_t *out, const char *optstr)
 				goto error;
 			}
 			if (cmpt->sgnd) {
-				bias = 1 << (cmpt->prec - 1);
+				bias = JAS_CAST(jas_seqent_t, 1) << (cmpt->prec - 1);
 				for (y = 0; y < cmpt->height; ++y) {
 					for (x = 0; x < cmpt->width; ++x) {
 						*jas_seq2d_getref(data, x, y) += bias;
@@ -579,6 +579,7 @@ static int mif_process_cmpt(mif_hdr_t *hdr, char *buf)
 	jas_tvparser_t *tvp;
 	mif_cmpt_t *cmpt;
 	int id;
+	intmax_t v;
 
 	cmpt = 0;
 	tvp = 0;
@@ -615,28 +616,78 @@ static int mif_process_cmpt(mif_hdr_t *hdr, char *buf)
 		switch (jas_taginfo_nonull(jas_taginfos_lookup(mif_tags,
 		  jas_tvparser_gettag(tvp)))->id) {
 		case MIF_TLX:
-			cmpt->tlx = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->tlx = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_TLY:
-			cmpt->tly = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->tly = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_WIDTH:
-			cmpt->width = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->width = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_HEIGHT:
-			cmpt->height = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->height = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_HSAMP:
-			cmpt->sampperx = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->sampperx = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_VSAMP:
-			cmpt->samppery = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->samppery = JAS_CAST(int_fast32_t, v);
 			break;
 		case MIF_PREC:
-			cmpt->prec = atoi(jas_tvparser_getval(tvp));
+			{
+				if (jas_strtointmax(jas_tvparser_getval(tvp), &v) || v < 1 ||
+				  v > 32) {
+					jas_logerrorf("error: invalid component precision %s\n",
+					  jas_tvparser_getval(tvp));
+					goto error;
+				}
+				cmpt->prec = JAS_CAST(int_fast16_t, v);
+			}
 			break;
 		case MIF_SGND:
-			cmpt->sgnd = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_FAST16_MIN || v > INT_FAST16_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			cmpt->sgnd = JAS_CAST(int_fast16_t, v);
 			break;
 		case MIF_DATA:
 			if (!(cmpt->data = jas_strdup(jas_tvparser_getval(tvp)))) {

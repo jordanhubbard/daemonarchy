@@ -1,13 +1,11 @@
 {
- "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.4.1/libjpeg-turbo-3.1.4.1.tar.gz",
- "version": "3.1.4.1",
+ "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz",
+ "version": "3.2.2",
  "license": "BSD-3-Clause AND IJG AND Zlib",
  "origin": "graphics/jpeg-turbo",
  "package": "//pkgs/graphics/jpeg-turbo",
- "tarball_sha256": "ecae8008e2cc9ade2f2c1bb9d5e6d4fb73e7c433866a056bd82980741571a022",
- "imported_patches": [
-  "patches/jt.patch"
- ],
- "result_digest": "bf8126cf9465db9b79edca1fa8b546bac6b233e6e49e723e2e6aa512d2f5d797",
+ "tarball_sha256": "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a",
+ "imported_patches": [],
+ "result_digest": "e991980f1de3984089d97c168c95f475eb997d81ff4c843202e6d3d14cf8f603",
  "dropped_build_files": []
 }

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased][unreleased]
 
+## [4.3.1](https://github.com/Esri/lerc/releases/tag/v4.3.1) - 2026-12-08
+
+* Fixed a bug in the C API function get_BlobInfo(). InfoArray[6] returns nValidPixels. Before the fix it returned the number of valid pixels of the first band or band 0. After the fix it returns the maximum number of valid pixels per band computed over all bands. If you have Lerc blobs that contain more than one band and you have different numbers of valid pixels between different bands then nValidPixels returned by get_BlobInfo() can change for you with this release.
+
+* Changed "char" to "signed char" to prevent a possible problem with special embedded C/C++ compilers that could interpret "char" as "unsigned char".
+
+* Some more security and covarity fixes.
+
+## [4.3.0](https://github.com/Esri/lerc/releases/tag/v4.3.0) - 2026-10-30
+
+* Added more security fixes. Most of them found by AI. Added or fixed byte counting for the decoder to prevent a possible buffer overrun.
+
 ## [4.2.0](https://github.com/Esri/lerc/releases/tag/v4.2.0) - 2026-07-23
 
 * Added explicit size checks for the input data volume and the output compressed binary Lerc blob. The maximum data volume to encode is 2 GB per band. The maximum size of a compressed binary Lerc blob is set also to 2 GB per band, and 4 GB over all bands. The data volume over all bands is not limited as long as it can be compressed into 4 GB or less.

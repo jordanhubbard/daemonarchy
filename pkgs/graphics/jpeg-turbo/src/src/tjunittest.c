@@ -1,6 +1,5 @@
 /*
- * Copyright (C) 2009-2014, 2017-2019, 2022-2026 D. R. Commander.
- *                                               All Rights Reserved.
+ * Copyright (C) 2009-2014, 2017-2019, 2022-2026 D. R. Commander
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -44,10 +43,9 @@
 #include "turbojpeg.h"
 #include "md5/md5.h"
 #include "jconfigint.h"
-#ifdef _WIN32
 #include <time.h>
+#ifdef _WIN32
 #include <process.h>
-#define random()  rand()
 #define getpid()  _getpid()
 #else
 #include <unistd.h>
@@ -84,10 +82,10 @@ static void usage(char *progName)
 }
 
 static const char *subNameLong[TJ_NUMSAMP] = {
-  "4:4:4", "4:2:2", "4:2:0", "GRAY", "4:4:0", "4:1:1", "4:4:1"
+  "4:4:4", "4:2:2", "4:2:0", "GRAY", "4:4:0", "4:1:1", "4:4:1", "4:1:0", "2:4"
 };
 static const char *subName[TJ_NUMSAMP] = {
-  "444", "422", "420", "GRAY", "440", "411", "441"
+  "444", "422", "420", "GRAY", "440", "411", "441", "410", "24"
 };
 
 static const char *pixFormatStr[TJ_NUMPF] = {
@@ -119,7 +117,7 @@ static void setVal(void *buf, int index, int value)
     ((unsigned short *)buf)[index] = (unsigned short)value;
 }
 
-static void initBuf(void *buf, int w, int h, int pf, int bottomUp)
+static void initBuf(void *buf, int w, int h, int pf, int bottomUp, int solid)
 {
   int roffset = tjRedOffset[pf];
   int goffset = tjGreenOffset[pf];
@@ -159,7 +157,9 @@ static void initBuf(void *buf, int w, int h, int pf, int bottomUp)
       for (col = 0; col < w; col++) {
         if (bottomUp) index = (h - row - 1) * w + col;
         else index = row * w + col;
-        if (((row / 8) + (col / 8)) % 2 == 0) {
+        if (solid)
+          setVal(buf, index * ps + goffset, maxSample);
+        else if (((row / 8) + (col / 8)) % 2 == 0) {
           if (row < halfway) {
             setVal(buf, index * ps + roffset, maxSample);
             setVal(buf, index * ps + goffset, maxSample);
@@ -210,7 +210,7 @@ static int getVal(void *buf, int index, int targetPrecision)
 }
 
 static int checkBuf(void *buf, int w, int h, int pf, int subsamp,
-                    tjscalingfactor sf, int bottomUp)
+                    tjscalingfactor sf, int bottomUp, int solid)
 {
   int roffset = tjRedOffset[pf];
   int goffset = tjGreenOffset[pf];
@@ -259,7 +259,9 @@ static int checkBuf(void *buf, int w, int h, int pf, int subsamp,
       b = getVal(buf, index * ps + boffset, precision);
       a = aoffset >= 0 ? getVal(buf, index * ps + aoffset, precision) :
                          maxSample;
-      if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
+      if (solid) {
+        CHECKVAL0(r);  CHECKVALMAX(g);  CHECKVAL0(b);
+      } else if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
         if (row < halfway) {
           CHECKVALMAX(r);  CHECKVALMAX(g);  CHECKVALMAX(b);
         } else {
@@ -311,7 +313,7 @@ bailout:
 #define PAD(v, p)  ((v + (p) - 1) & (~((p) - 1)))
 
 static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
-                       tjscalingfactor sf)
+                       tjscalingfactor sf, int solid)
 {
   int row, col;
   int hsf = tjMCUWidth[subsamp] / 8, vsf = tjMCUHeight[subsamp] / 8;
@@ -326,7 +328,9 @@ static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
     for (col = 0; col < pw; col++) {
       unsigned char y = buf[ypitch * row + col];
 
-      if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
+      if (solid) {
+        CHECKVAL(y, 149);
+      } else if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
         if (row < halfway) CHECKVALMAX(y)
         else CHECKVAL0(y);
       } else {
@@ -343,7 +347,10 @@ static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
         unsigned char u = buf[ypitch * ph + (uvpitch * row + col)],
           v = buf[ypitch * ph + uvpitch * ch + (uvpitch * row + col)];
 
-        if (((row * vsf / blocksize) + (col * hsf / blocksize)) % 2 == 0) {
+        if (solid) {
+          CHECKVAL(u, 43);  CHECKVAL(v, 21);
+        } else if (((row * vsf / blocksize) +
+                    (col * hsf / blocksize)) % 2 == 0) {
           CHECKVAL(u, 128);  CHECKVAL(v, 128);
         } else {
           if (row < halfway) {
@@ -397,7 +404,7 @@ bailout:
 
 
 static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
-                     int w, int h, int pf, char *basename)
+                     int w, int h, int pf, const char *basename)
 {
   char tempStr[1024];
   void *srcBuf = NULL;
@@ -413,7 +420,7 @@ static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
 
   if ((srcBuf = malloc(w * h * tjPixelSize[pf] * sampleSize)) == NULL)
       THROW("Memory allocation failure");
-  initBuf(srcBuf, w, h, pf, bottomUp);
+  initBuf(srcBuf, w, h, pf, bottomUp, w <= 16 || h <= 16);
 
   if (*dstBuf && *dstSize > 0) memset(*dstBuf, 0, *dstSize);
 
@@ -442,7 +449,8 @@ static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
     memset(yuvBuf, 0, yuvSize);
     TRY_TJ(handle2, tj3EncodeYUV8(handle2, (unsigned char *)srcBuf, w, 0, h,
                                   pf, yuvBuf, yuvAlign));
-    success = checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED);
+    success = checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED,
+                          w <= 16 || h <= 16);
 
     /* Verify that tj3EncodeYUVPlanes8() produces the same results. */
     yuvPtr = yuvBuf;
@@ -462,7 +470,8 @@ static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
     memset(yuvBuf, 0, yuvSize);
     TRY_TJ(handle2, tj3EncodeYUVPlanes8(handle2, (unsigned char *)srcBuf, w, 0,
                                         h, pf, yuvPlanes, yuvStrides));
-    success &= checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED);
+    success &= checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED,
+                           w <= 16 || h <= 16);
     if (success) printf("Passed.\n");
     else printf("FAILED!\n");
 
@@ -530,8 +539,8 @@ bailout:
 
 
 static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
-                        size_t jpegSize, int w, int h, int pf, char *basename,
-                        int subsamp, tjscalingfactor sf)
+                        size_t jpegSize, int w, int h, int pf,
+                        const char *basename, int subsamp, tjscalingfactor sf)
 {
   void *dstBuf = NULL;
   unsigned char *yuvBuf = NULL;
@@ -544,6 +553,7 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
   tjhandle handle2 = NULL;
 
   TRY_TJ(handle, tj3SetScalingFactor(handle, sf));
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_FASTDCT, 0));
 
   TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
   _hdrw = tj3Get(handle, TJPARAM_JPEGWIDTH);
@@ -573,10 +583,17 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
       printf("%d/%d ... ", sf.num, sf.denom);
     else printf("... ");
 
+    /* This should have no effect, but it will cause libjpeg-turbo 3.2.0 and
+       prior to produce incorrect chrominance values when decompressing a
+       4:2:0, 4:1:0, or 2:4 JPEG image with a scaling factor of 1/2. */
+    if (sf.num != 1 || sf.denom != 1)
+      TRY_TJ(handle, tj3Set(handle, TJPARAM_FASTDCT, 1));
+
     memset(yuvBuf, 0, yuvSize);
     TRY_TJ(handle, tj3DecompressToYUV8(handle, jpegBuf, jpegSize, yuvBuf,
                                        yuvAlign));
-    success = checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf);
+    success = checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf,
+                          w <= 16 || h <= 16);
 
     /* Verify that tj3DecompressToYUVPlanes8() produces the same results. */
     yuvPtr = yuvBuf;
@@ -597,7 +614,8 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
     memset(yuvBuf, 0, yuvSize);
     TRY_TJ(handle, tj3DecompressToYUVPlanes8(handle, jpegBuf, jpegSize,
                                              yuvPlanes, yuvStrides));
-    success &= checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf);
+    success &= checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf,
+                           w <= 16 || h <= 16);
     if (success) printf("Passed.\n");
     else printf("FAILED!\n");
 
@@ -613,7 +631,7 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
                                   (unsigned char *)dstBuf, scaledWidth, 0,
                                   scaledHeight, pf));
     success = checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp, sf,
-                       bottomUp);
+                       bottomUp, w <= 16 || h <= 16);
 
     /* Verify that tj3DecodeYUVPlanes8() produces the same results. */
     TRY_TJ(handle2, tj3DecodeYUVPlanes8(handle2,
@@ -641,7 +659,7 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
   }
 
   success &= checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp, sf,
-                      bottomUp);
+                      bottomUp, w <= 16 || h <= 16);
   if (success) printf("Passed.");
   else printf("FAILED!");
   printf("\n");
@@ -654,8 +672,8 @@ bailout:
 
 
 static void decompTest(tjhandle handle, unsigned char *jpegBuf,
-                       size_t jpegSize, int w, int h, int pf, char *basename,
-                       int subsamp)
+                       size_t jpegSize, int w, int h, int pf,
+                       const char *basename, int subsamp)
 {
   int i, n = 0;
   tjscalingfactor *sf = NULL;
@@ -670,10 +688,12 @@ static void decompTest(tjhandle handle, unsigned char *jpegBuf,
   if (!sf || !n) THROW_TJ(NULL);
 
   for (i = 0; i < n; i++) {
-    if (subsamp == TJSAMP_444 || subsamp == TJSAMP_GRAY ||
+    if (w <= 16 || h <= 16 ||
+        subsamp == TJSAMP_444 || subsamp == TJSAMP_GRAY ||
         ((subsamp == TJSAMP_411 || subsamp == TJSAMP_441) && sf[i].num == 1 &&
          (sf[i].denom == 2 || sf[i].denom == 1)) ||
-        (subsamp != TJSAMP_411 && subsamp != TJSAMP_441 && sf[i].num == 1 &&
+        (subsamp != TJSAMP_411 && subsamp != TJSAMP_441 &&
+         subsamp != TJSAMP_410 && subsamp != TJSAMP_24 && sf[i].num == 1 &&
          (sf[i].denom == 4 || sf[i].denom == 2 || sf[i].denom == 1)) ||
         (subsamp == TJSAMP_420 && sf[i].num == 1 && sf[i].denom == 8 &&
          !doYUV))
@@ -687,7 +707,7 @@ bailout:
 
 
 static void doTest(int w, int h, const int *formats, int nformats, int subsamp,
-                   char *basename)
+                   const char *basename)
 {
   tjhandle chandle = NULL, dhandle = NULL;
   unsigned char *dstBuf = NULL;
@@ -723,6 +743,9 @@ static void doTest(int w, int h, const int *formats, int nformats, int subsamp,
   TRY_TJ(chandle, tj3Set(chandle, TJPARAM_SUBSAMP, subsamp));
 
   for (pfi = 0; pfi < nformats; pfi++) {
+    if (formats[pfi] == TJPF_CMYK &&
+        (subsamp == TJSAMP_410 || subsamp == TJSAMP_24))
+      continue;
     for (i = 0; i < 2; i++) {
       TRY_TJ(chandle, tj3Set(chandle, TJPARAM_BOTTOMUP, i == 1));
       TRY_TJ(dhandle, tj3Set(dhandle, TJPARAM_BOTTOMUP, i == 1));
@@ -749,21 +772,28 @@ bailout:
 
 #if SIZEOF_SIZE_T == 8
 #define CHECKSIZE(function) { \
-  if (size && size < (size_t)0xFFFFFFFF) \
-    THROW(#function " overflow"); \
-}
-#define CHECKSIZEUL(function) { \
-  if ((unsigned long long)ulsize < (unsigned long long)0xFFFFFFFF) \
+  if (size == 0) \
+    THROW(#function " unexpected error"); \
+  if (size < (size_t)0xFFFFFFFF) \
     THROW(#function " overflow"); \
 }
 #else
 #define CHECKSIZE(function) { \
-  if (size != 0 || !strcmp(tj3GetErrorStr(NULL), "No error")) \
+  if (size != 0 || !strstr(tj3GetErrorStr(NULL), "Image is too large")) \
     THROW(#function " overflow"); \
 }
+#endif
+#if ULLONG_MAX > ULONG_MAX
 #define CHECKSIZEUL(function) { \
   if (ulsize != (unsigned long)(-1) || \
-      !strcmp(tj3GetErrorStr(NULL), "No error")) \
+      !strstr(tj3GetErrorStr(NULL), "Image is too large")) \
+    THROW(#function " overflow"); \
+}
+#else
+#define CHECKSIZEUL(function) { \
+  if (ulsize == (unsigned long)(-1)) \
+    THROW(#function " unexpected error"); \
+  if ((unsigned long long)ulsize < (unsigned long long)0xFFFFFFFF) \
     THROW(#function " overflow"); \
 }
 #endif
@@ -781,22 +811,35 @@ static void overflowTest(void)
 
   size = tj3JPEGBufSize(26755, 26755, TJSAMP_444);
   CHECKSIZE(tj3JPEGBufSize());
+  size = tj3JPEGBufSize(65536, 65536, TJSAMP_444);
+  CHECKSIZE(tj3JPEGBufSize());
   ulsize = tjBufSize(26755, 26755, TJSAMP_444);
   CHECKSIZEUL(tjBufSize());
   ulsize = TJBUFSIZE(26755, 26755);
   CHECKSIZEUL(TJBUFSIZE());
+  ulsize = TJBUFSIZE(65536, 65536);
+  CHECKSIZEUL(TJBUFSIZE());
   size = tj3YUVBufSize(37838, 1, 37838, TJSAMP_444);
   CHECKSIZE(tj3YUVBufSize());
   size = tj3YUVBufSize(37837, 3, 37837, TJSAMP_444);
-  CHECKSIZE(tj3YUVBufSize());
+  if (size != 0 || !strstr(tj3GetErrorStr(NULL), "Invalid argument"))
+    THROW("tj3YUVBufSize() unexpected success")
   size = tj3YUVBufSize(37837, -1, 37837, TJSAMP_444);
+  if (size != 0 || !strstr(tj3GetErrorStr(NULL), "Invalid argument"))
+    THROW("tj3YUVBufSize() unexpected success")
+  size = tj3YUVBufSize(1024 * 1024 * 1024, 1024 * 1024 * 1024,
+                       1024 * 1024 * 1024, TJSAMP_420);
   CHECKSIZE(tj3YUVBufSize());
   ulsize = tjBufSizeYUV2(37838, 1, 37838, TJSAMP_444);
   CHECKSIZEUL(tjBufSizeYUV2());
   ulsize = tjBufSizeYUV2(37837, 3, 37837, TJSAMP_444);
-  CHECKSIZEUL(tjBufSizeYUV2());
+  if (ulsize != (unsigned long)(-1) ||
+      !strstr(tj3GetErrorStr(NULL), "Invalid argument"))
+    THROW("tjBufSizeYUV2() unexpected success")
   ulsize = tjBufSizeYUV2(37837, -1, 37837, TJSAMP_444);
-  CHECKSIZEUL(tjBufSizeYUV2());
+  if (ulsize != (unsigned long)(-1) ||
+      !strstr(tj3GetErrorStr(NULL), "Invalid argument"))
+    THROW("tjBufSizeYUV2() unexpected success")
   ulsize = TJBUFSIZEYUV(37838, 37838, TJSAMP_444);
   CHECKSIZEUL(TJBUFSIZEYUV());
   ulsize = tjBufSizeYUV(37838, 37838, TJSAMP_444);
@@ -812,6 +855,562 @@ static void overflowTest(void)
 
 bailout:
   return;
+}
+
+
+#define CHECK_ERRSTR(str) { \
+  if (strcmp(tj3GetErrorStr(handle), str) || \
+      strcmp(tj3GetErrorStr(handle), str)) { \
+    printf("tj3GetErrorStr() returned\n\"%s\"\ninstead of\n\"%s\"\n", \
+           tj3GetErrorStr(handle), str); \
+    BAILOUT(); \
+  } \
+}
+
+#define CHECK_ERRCODE(code) { \
+  if (tj3GetErrorCode(handle) != code) { \
+    printf("tj3GetErrorCode() returned %d instead of %d\n", \
+           tj3GetErrorCode(handle), code); \
+    BAILOUT(); \
+  } \
+}
+
+static void errorTest(void)
+{
+  /* Ensure that warnings and fatal errors are reported correctly. */
+  int w = 2, h = 2, i;
+  void *rgbBuf = NULL;
+  unsigned char *jpegBuf = NULL, *tmpBuf = NULL;
+  size_t jpegSize;
+  tjhandle handle = NULL;
+
+  if ((rgbBuf = malloc(w * h * 4 * sampleSize)) == NULL)
+    THROW("Memory allocation failure");
+  for (i = 0; i < w * h * 4; i++) {
+    if (rand() < RAND_MAX / 2) setVal(rgbBuf, i, 0);
+    else setVal(rgbBuf, i, maxSample);
+  }
+  jpegSize = tj3JPEGBufSize(w, h, TJSAMP_444);
+  if ((jpegBuf = (unsigned char *)tj3Alloc(jpegSize)) == NULL)
+    THROW("Memory allocation failure");
+
+  if ((handle = tj3Init(TJINIT_COMPRESS)) == NULL)
+    THROW_TJ(NULL);
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_NOREALLOC, !alloc));
+  if (lossless) {
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_LOSSLESS, lossless));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_LOSSLESSPSV, ((psv++ - 1) % 7) + 1));
+  } else {
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_QUALITY, 100));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SUBSAMP, TJSAMP_444));
+  }
+  if (precision <= 8) {
+    TRY_TJ(handle, tj3Compress8(handle, (unsigned char *)rgbBuf, w, 0, h,
+                                TJPF_RGBX, &jpegBuf, &jpegSize));
+  } else if (precision <= 12) {
+    TRY_TJ(handle, tj3Compress12(handle, (short *)rgbBuf, w, 0, h, TJPF_RGBX,
+                                 &jpegBuf, &jpegSize));
+  } else {
+    TRY_TJ(handle, tj3Compress16(handle, (unsigned short *)rgbBuf, w, 0, h,
+                                 TJPF_RGBX, &jpegBuf, &jpegSize));
+  }
+  tj3Destroy(handle);  handle = NULL;
+
+  if ((handle = tj3Init(TJINIT_DECOMPRESS)) == NULL)
+    THROW_TJ(NULL);
+  if (precision <= 8) {
+    TRY_TJ(handle, tj3Decompress8(handle, jpegBuf, jpegSize,
+                                  (unsigned char *)rgbBuf, 0, TJPF_RGBX));
+  } else if (precision <= 12) {
+    TRY_TJ(handle, tj3Decompress12(handle, jpegBuf, jpegSize, (short *)rgbBuf,
+                                   0, TJPF_RGBX));
+  } else {
+    TRY_TJ(handle, tj3Decompress16(handle, jpegBuf, jpegSize,
+                                   (unsigned short *)rgbBuf, 0, TJPF_RGBX));
+  }
+
+  /* Insert junk data after SOI marker */
+  if ((tmpBuf = (unsigned char *)tj3Alloc(jpegSize + 2)) == NULL)
+    THROW("Memory allocation failure");
+  memcpy(tmpBuf, jpegBuf, 2);
+  memset(&tmpBuf[2], 'X', 2);
+  memcpy(&tmpBuf[4], &jpegBuf[2], jpegSize - 2);
+  tj3Free(jpegBuf);
+  jpegBuf = tmpBuf;
+  jpegSize += 2;
+
+  if (precision <= 8) {
+    if (tj3Decompress8(handle, jpegBuf, jpegSize, (unsigned char *)rgbBuf, 0,
+                       TJPF_RGBX) != -1)
+      THROW("tj3Decompress8() succeeded unexpectedly")
+  } else if (precision <= 12) {
+    if (tj3Decompress12(handle, jpegBuf, jpegSize, (short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress8() succeeded unexpectedly")
+  } else {
+    if (tj3Decompress16(handle, jpegBuf, jpegSize, (unsigned short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress16() succeeded unexpectedly")
+  }
+  if (lossless)
+    CHECK_ERRSTR("Corrupt JPEG data: 2 extraneous bytes before marker 0xee")
+  else
+    CHECK_ERRSTR("Corrupt JPEG data: 2 extraneous bytes before marker 0xe0")
+  CHECK_ERRCODE(TJERR_WARNING)
+
+  /* Fatal error should supercede warning */
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_MAXPIXELS, 3));
+  if (precision <= 8) {
+    if (tj3Decompress8(handle, jpegBuf, jpegSize, (unsigned char *)rgbBuf, 0,
+                       TJPF_RGBX) != -1)
+      THROW("tj3Decompress8() succeeded unexpectedly")
+    CHECK_ERRSTR("tj3Decompress8(): Image is too large")
+  } else if (precision <= 12) {
+    if (tj3Decompress12(handle, jpegBuf, jpegSize, (short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress12() succeeded unexpectedly")
+    CHECK_ERRSTR("tj3Decompress12(): Image is too large")
+  } else {
+    if (tj3Decompress16(handle, jpegBuf, jpegSize, (unsigned short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress16() succeeded unexpectedly")
+    CHECK_ERRSTR("tj3Decompress16(): Image is too large")
+  }
+  CHECK_ERRCODE(TJERR_FATAL)
+
+  /* If TJPARAM_STOPONWARNING is set, then the warning (which is processed in
+     jpeg_read_header()) should cause tj3Decompress*() to abort before it
+     checks the pixel limit. */
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_STOPONWARNING, 1));
+  if (precision <= 8) {
+    if (tj3Decompress8(handle, jpegBuf, jpegSize, (unsigned char *)rgbBuf, 0,
+                       TJPF_RGBX) != -1)
+      THROW("tj3Decompress8() succeeded unexpectedly")
+  } else if (precision <= 12) {
+    if (tj3Decompress12(handle, jpegBuf, jpegSize, (short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress8() succeeded unexpectedly")
+  } else {
+    if (tj3Decompress16(handle, jpegBuf, jpegSize, (unsigned short *)rgbBuf, 0,
+                        TJPF_RGBX) != -1)
+      THROW("tj3Decompress16() succeeded unexpectedly")
+  }
+  if (lossless)
+    CHECK_ERRSTR("Corrupt JPEG data: 2 extraneous bytes before marker 0xee")
+  else
+    CHECK_ERRSTR("Corrupt JPEG data: 2 extraneous bytes before marker 0xe0")
+  CHECK_ERRCODE(TJERR_WARNING)
+
+bailout:
+  tj3Destroy(handle);
+  tj3Free(jpegBuf);
+  free(rgbBuf);
+}
+
+
+#define BYTESWAP16(array, index, value) { \
+  array[index] = (unsigned char)((unsigned int)(value) >> 8); \
+  array[index + 1] = (unsigned char)((unsigned int)(value) & 0xFF); \
+}
+
+#define CHECK_TJ3TRANSFORMBUFSIZE() { \
+  size_t transformBufSize = tj3TransformBufSize(handle, &xform), \
+         jpegSizeWithoutMarkers, dstSize0, dstSize; \
+  if (transformBufSize == 0) \
+    THROW_TJ(NULL) \
+  else if (transformBufSize != worstCaseSize) { \
+    printf("tj3TransformBufSize() returned %lu instead of %lu\n", \
+           (unsigned long)transformBufSize, (unsigned long)worstCaseSize); \
+    BAILOUT() \
+  } \
+  /* Validate the actual marker copying behavior. */ \
+  jpegSizeWithoutMarkers = jpegSize - app1HeaderSize - app2HeaderSize * 2 - \
+                           comHeaderSize - markerDataSize * 4; \
+  dstSize = dstSize0 = worstCaseSize - tj3JPEGBufSize(w, h, subsamp) + \
+                       jpegSizeWithoutMarkers; \
+  TRY_TJ(handle, tj3Transform(handle, jpegBuf, jpegSize, 1, &dstBuf, \
+                              &dstSize, &xform)); \
+  if (dstSize != dstSize0) { \
+    printf("tj3Transform() generated %lu instead of %lu bytes\n", \
+           (unsigned long)dstSize, (unsigned long)dstSize0); \
+    BAILOUT() \
+  } \
+}
+
+static void extraMarkersTest(void)
+{
+  int w = 16, h = 16, i, subsamp;
+  void *srcBuf = NULL;
+  unsigned char *jpegBuf = NULL, *dstBuf = NULL, *iccBuf = NULL;
+  tjhandle handle = NULL;
+  size_t worstCaseSize = 0, jpegSize, markerDataSize = 50000,
+         app1HeaderSize = 4, app2HeaderSize = 18, comHeaderSize = 4, iccSize;
+  tjtransform xform;
+
+  memset(&xform, 0, sizeof(tjtransform));
+
+  for (subsamp = 0; subsamp < TJ_NUMSAMP; subsamp++) {
+    /* Generate a JPEG image with APP1, APP2 (ICC), and COM markers. */
+    if ((srcBuf = malloc(w * h * 4 * sampleSize)) == NULL)
+      THROW("Memory allocation failure");
+    for (i = 0; i < w * h * 4; i++) {
+      if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+      else setVal(srcBuf, i, maxSample);
+    }
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
+                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
+    if ((jpegBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL ||
+        (dstBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL)
+      THROW("Memory allocation failure");
+
+    if ((handle = tj3Init(TJINIT_COMPRESS)) == NULL)
+      THROW_TJ(NULL);
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_NOREALLOC, 0));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_QUALITY, 100));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SUBSAMP, subsamp));
+    memset(jpegBuf, 'I', markerDataSize * 2);
+    TRY_TJ(handle, tj3SetICCProfile(handle, jpegBuf, markerDataSize * 2));
+    jpegSize = worstCaseSize;
+    if (precision == 8) {
+      TRY_TJ(handle, tj3Compress8(handle, (unsigned char *)srcBuf, w, 0, h,
+                                  TJPF_BGRX, &jpegBuf, &jpegSize));
+    } else {
+      TRY_TJ(handle, tj3Compress12(handle, (short *)srcBuf, w, 0, h, TJPF_BGRX,
+                                   &jpegBuf, &jpegSize));
+    }
+    free(srcBuf);  srcBuf = NULL;
+    tj3Destroy(handle);  handle = NULL;
+
+    /* Move JPEG header and image data to make room for additional markers. */
+    memmove(&jpegBuf[2 + app1HeaderSize + comHeaderSize + markerDataSize * 2],
+            &jpegBuf[2], jpegSize - 2);
+    /* Add APP1 marker */
+    i = 2;
+    jpegBuf[i++] = 0xFF;
+    jpegBuf[i++] = 0xE1;
+    BYTESWAP16(jpegBuf, i, markerDataSize + 2);
+    i += 2;
+    memset(&jpegBuf[i], '1', markerDataSize);
+    i += markerDataSize;
+    /* Add COM marker */
+    jpegBuf[i++] = 0xFF;
+    jpegBuf[i++] = 0xFE;
+    BYTESWAP16(jpegBuf, i, markerDataSize + 2);
+    i += 2;
+    memset(&jpegBuf[i], 'C', markerDataSize);
+    i += markerDataSize;
+    jpegSize += app1HeaderSize + comHeaderSize + markerDataSize * 2;
+
+    /* Verify that tj3TransformBufSize() returns the correct buffer size for
+       all TJPARAM_SAVEMARKERS values and transform options, irrespective of
+       the value of TJPARAM_SAVEMARKERS when tj3DecompressHeader() was
+       called. */
+    if ((handle = tj3Init(TJINIT_TRANSFORM)) == NULL)
+      THROW_TJ(NULL);
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
+      THROW("ICC profile was not extracted");
+    tj3Free(iccBuf);  iccBuf = NULL;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 0));
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp);
+    CHECK_TJ3TRANSFORMBUFSIZE();
+
+    xform.options = TJXOPT_COPYNONE;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    xform.options = 0;
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 0));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
+                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
+      THROW("ICC profile was not extracted");
+    tj3Free(iccBuf);  iccBuf = NULL;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
+                    markerDataSize * 2;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 3));
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
+                    comHeaderSize + markerDataSize * 2;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
+                    markerDataSize * 2;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 1));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + comHeaderSize +
+                    markerDataSize;
+    CHECK_TJ3TRANSFORMBUFSIZE();
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 0));
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp);
+    CHECK_TJ3TRANSFORMBUFSIZE();
+
+    tj3Destroy(handle);  handle = NULL;
+
+    /* Verify that ICC profile extraction works properly for all
+       TJPARAM_SAVEMARKERS values in pure decompression instances. */
+    if ((handle = tj3Init(TJINIT_DECOMPRESS)) == NULL)
+      THROW_TJ(NULL);
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 0));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
+      THROW("ICC profile was not extracted");
+    tj3Free(iccBuf);  iccBuf = NULL;
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 3));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
+      THROW("ICC profile was not extracted");
+    tj3Free(iccBuf);  iccBuf = NULL;
+
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 1));
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3GetICCProfile(handle, &iccBuf, &iccSize) != -1 || iccBuf != NULL ||
+        iccSize != 0)
+      THROW("ICC profile was extracted unexpectedly");
+
+    tj3Destroy(handle);  handle = NULL;
+
+    tj3Free(dstBuf);  dstBuf = NULL;
+    tj3Free(jpegBuf);  jpegBuf = NULL;
+  }
+
+bailout:
+  tj3Free(iccBuf);
+  tj3Destroy(handle);
+  tj3Free(dstBuf);
+  tj3Free(jpegBuf);
+  free(srcBuf);
+}
+
+
+static void bufReuseTest(void)
+{
+  int w = 16, h = 16, i;
+  unsigned char *srcBuf = NULL, *jpegSRCBuf = NULL;
+  unsigned char *jpegBufs[2] = { NULL, NULL };
+  unsigned char *oldJPEGBufs[2] = { NULL, NULL };
+  tjhandle handle = NULL;
+  size_t worstCaseSize, jpegSRCSize, jpegSizes[2] = { 0, 0 };
+  tjtransform xforms[2];
+
+  memset(xforms, 0, 2 * sizeof(tjtransform));
+
+  if ((srcBuf = (unsigned char *)malloc(w * h * 4 * sampleSize)) == NULL)
+    THROW("Memory allocation failure");
+  for (i = 0; i < w * h * 4; i++) {
+    if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+    else setVal(srcBuf, i, maxSample);
+  }
+  worstCaseSize = tj3JPEGBufSize(w, h, TJSAMP_444);
+  if ((jpegBufs[0] = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL)
+    THROW("Memory allocation failure");
+
+  if ((handle = tj3Init(TJINIT_TRANSFORM)) == NULL)
+    THROW_TJ(NULL);
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_QUALITY, 100));
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_SUBSAMP, TJSAMP_444));
+
+  /* Automatic destination buffer (re)allocation disabled */
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_NOREALLOC, 1));
+
+  /* Verify that no error occurs when the destination buffer is pre-allocated
+     to the worst-case size. */
+  jpegSizes[0] = worstCaseSize;
+  TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[0],
+                              &jpegSizes[0]));
+
+  /* Verify that an error occurs when the destination buffer is reused but the
+     buffer size is not re-specified. */
+  if (tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[0],
+                   &jpegSizes[0]) != -1 ||
+      strcmp(tj3GetErrorStr(handle),
+             "Buffer passed to JPEG library is too small"))
+    THROW("tj3Compress8() succeeded unexpectedly");
+
+  /* Automatic destination buffer (re)allocation enabled */
+  TRY_TJ(handle, tj3Set(handle, TJPARAM_NOREALLOC, 0));
+
+  /* Verify that no reallocation occurs when the destination buffer is
+     pre-allocated to the worst-case size and that the buffer size is ignored
+     when the destination buffer is reused. */
+  oldJPEGBufs[0] = jpegBufs[0];
+  jpegSizes[0] = worstCaseSize;
+  TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[0],
+                              &jpegSizes[0]));
+  if (jpegBufs[0] != oldJPEGBufs[0])
+    THROW("JPEG buffer unexpectedly reallocated")
+  jpegSizes[0] = 0;
+  TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[0],
+                              &jpegSizes[0]));
+  if (jpegBufs[0] != oldJPEGBufs[0])
+    THROW("JPEG buffer unexpectedly reallocated")
+
+  /* Verify that reallocation occurs when the destination buffer is
+     pre-allocated but too small and that the destination manager doesn't leak
+     memory when reallocating a pre-allocated destination buffer.
+
+     Subtle point: The buffer size is large enough to ensure that only one
+     reallocation occurs.  Because the destination manager allocates the new
+     buffer before freeing the old one, it is guaranteed that the first
+     reallocation will change the buffer pointer.  After that, however, the
+     original buffer has been freed, and malloc() might reuse its memory block
+     under rare circumstances. */
+  jpegSizes[1] = jpegSizes[0] / 2 + 1;
+  if ((jpegBufs[1] = (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
+    THROW("Memory allocation failure");
+  oldJPEGBufs[1] = jpegBufs[1];
+  TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[1],
+                              &jpegSizes[1]));
+  if (jpegBufs[1] == oldJPEGBufs[1])
+    THROW("JPEG buffer was not reallocated")
+
+  jpegSRCSize = jpegSizes[1];
+  if ((jpegSRCBuf = (unsigned char *)tj3Alloc(jpegSRCSize)) == NULL)
+    THROW("Memory allocation failure");
+  memcpy(jpegSRCBuf, jpegBufs[1], jpegSRCSize);
+
+  /* Verify that the destination buffer from a prior tj3Compress*() call can be
+     reused as the first destination buffer in tj3Transform() without
+     re-specifying the buffer size and that reallocation occurs when the second
+     destination buffer is pre-allocated but too small. */
+  oldJPEGBufs[1] = jpegBufs[0];
+  jpegBufs[0] = oldJPEGBufs[0] = jpegBufs[1];
+  jpegBufs[1] = oldJPEGBufs[1];
+  jpegSizes[1] = jpegSizes[0];
+  jpegSizes[0] = 0;
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+  if (jpegBufs[0] != oldJPEGBufs[0])
+    THROW("JPEG buffer unexpectedly reallocated")
+  if (jpegBufs[1] == oldJPEGBufs[1])
+    THROW("JPEG buffer was not reallocated")
+
+  /* Verify that both destination buffers can be reused without re-specifying
+     the buffer sizes. */
+  oldJPEGBufs[1] = jpegBufs[1];
+  jpegSizes[0] = jpegSizes[1] = 1;
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+  if (jpegBufs[0] != oldJPEGBufs[0] || jpegBufs[1] != oldJPEGBufs[1])
+    THROW("JPEG buffer unexpectedly reallocated")
+
+  /* Verify that the destination manager doesn't leak memory when reallocating
+     pre-allocated destination buffers. */
+  jpegSizes[0] = jpegSizes[0] * 3 / 4;
+  if ((oldJPEGBufs[0] = (unsigned char *)tj3Alloc(jpegSizes[0])) == NULL)
+    THROW("Memory allocation failure");
+  free(jpegBufs[0]);
+  jpegBufs[0] = oldJPEGBufs[0];
+  jpegSizes[1] = jpegSizes[1] / 2 + 1;
+  if ((oldJPEGBufs[1] = (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
+    THROW("Memory allocation failure");
+  free(jpegBufs[1]);
+  jpegBufs[1] = oldJPEGBufs[1];
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+  if (jpegBufs[0] == oldJPEGBufs[0] || jpegBufs[1] == oldJPEGBufs[1])
+    THROW("JPEG buffer was not reallocated")
+
+  /* Verify that the destination buffers can only be reused with the
+     corresponding transforms. */
+  oldJPEGBufs[1] = jpegBufs[0];
+  jpegBufs[0] = oldJPEGBufs[0] = jpegBufs[1];
+  jpegBufs[1] = oldJPEGBufs[1];
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+  if (jpegBufs[0] == oldJPEGBufs[0] || jpegBufs[1] == oldJPEGBufs[1])
+    THROW("JPEG buffer was not reallocated")
+
+  /* Verify that the first destination buffer from a prior tj3Transform() call
+     can be reused in tj3Compress*() without re-specifying the buffer size. */
+  oldJPEGBufs[0] = jpegBufs[0];
+  jpegSizes[0] = 1;
+  TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[0],
+                              &jpegSizes[0]));
+  if (jpegBufs[0] != oldJPEGBufs[0])
+    THROW("JPEG buffer unexpectedly reallocated")
+
+  /* Verify that tj3Transform() no longer tracks the second destination
+     buffer. */
+  oldJPEGBufs[1] = jpegBufs[1];
+  jpegSizes[0] = 1;
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+  if (jpegBufs[0] != oldJPEGBufs[0])
+    THROW("JPEG buffer unexpectedly reallocated")
+  if (jpegBufs[1] == oldJPEGBufs[1])
+    THROW("JPEG buffer was not reallocated")
+
+  /* Verify that tj3Transform() properly handles a caller that erroneously
+     specifies the same destination buffer twice.  (If the first destination
+     buffer has to be reallocated, then this would cause a use-after-free
+     issue.) */
+  free(jpegBufs[1]);  jpegBufs[1] = NULL;
+
+  jpegBufs[1] = jpegBufs[0];
+  jpegSizes[1] = jpegSizes[0];
+  if (tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms) != -1 ||
+      strcmp(tj3GetErrorStr(handle),
+             "tj3Transform(): Duplicate destination buffer")) {
+    jpegBufs[1] = NULL;
+    THROW("tj3Transform() succeeded unexpectedly");
+  }
+  jpegBufs[1] = NULL;
+
+  /* Verify that tj3Transform() allows multiple destination buffers to be
+     NULL. */
+  free(jpegBufs[0]);  jpegBufs[0] = NULL;
+  TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
+                              jpegSizes, xforms));
+
+bailout:
+  tj3Destroy(handle);
+  tj3Free(jpegBufs[0]);
+  tj3Free(jpegBufs[1]);
+  free(jpegSRCBuf);
+  free(srcBuf);
 }
 
 
@@ -855,7 +1454,7 @@ static void bufSizeTest(void)
         }
 
         for (i = 0; i < w * h * 4; i++) {
-          if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+          if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
           else setVal(srcBuf, i, maxSample);
         }
 
@@ -897,7 +1496,7 @@ static void bufSizeTest(void)
         }
 
         for (i = 0; i < h * w * 4; i++) {
-          if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+          if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
           else setVal(srcBuf, i, maxSample);
         }
 
@@ -1004,15 +1603,19 @@ static void cmyk_to_rgb(int c, int m, int y, int k, int *r, int *g, int *b,
 }
 
 static int cmpBitmap(void *buf, int width, int pitch, int height, int pf,
-                     int bottomUp, int gray2rgb, int targetPrecision)
+                     int bottomUp, int gray2rgb, int targetPrecision,
+                     const char *ext)
 {
   int roffset = tjRedOffset[pf];
   int goffset = tjGreenOffset[pf];
   int boffset = tjBlueOffset[pf];
   int aoffset = tjAlphaOffset[pf];
   int ps = tjPixelSize[pf];
-  int i, j;
-  int targetMaxSample = (1 << targetPrecision) - 1;
+  int targetMaxSample, i, j;
+
+  if (!strcasecmp(ext, "bmp"))
+    targetPrecision = 8;
+  targetMaxSample = (1 << targetPrecision) - 1;
 
   for (j = 0; j < height; j++) {
     int row = bottomUp ? height - j - 1 : j;
@@ -1026,12 +1629,39 @@ static int cmpBitmap(void *buf, int width, int pitch, int height, int pf,
       if (precision != targetPrecision) {
         long halfMaxSample = maxSample / 2;
 
-        r = (int)((r * ((1 << targetPrecision) - 1) + halfMaxSample) /
-                  maxSample);
-        g = (int)((g * ((1 << targetPrecision) - 1) + halfMaxSample) /
-                  maxSample);
-        b = (int)((b * ((1 << targetPrecision) - 1) + halfMaxSample) /
-                  maxSample);
+        /* The expected results are slightly different with PNG files, because
+         * the samples are scaled up to 8 or 16 bits of data precision by the
+         * PNG writer and scaled down to the target data precision by the
+         * reader.
+         */
+        if (!strcasecmp(ext, "png")) {
+          if (precision <= 8) {
+            r = (int)((r * 255 + halfMaxSample) / maxSample);
+            r = (int)((r * ((1 << targetPrecision) - 1) + 127) / 255);
+            g = (int)((g * 255 + halfMaxSample) / maxSample);
+            g = (int)((g * ((1 << targetPrecision) - 1) + 127) / 255);
+            b = (int)((b * 255 + halfMaxSample) / maxSample);
+            b = (int)((b * ((1 << targetPrecision) - 1) + 127) / 255);
+          } else {
+            unsigned int rtemp =
+              (unsigned int)((r * 65535U + halfMaxSample) / maxSample);
+            unsigned int gtemp =
+              (unsigned int)((g * 65535U + halfMaxSample) / maxSample);
+            unsigned int btemp =
+              (unsigned int)((b * 65535U + halfMaxSample) / maxSample);
+
+            r = (int)((rtemp * ((1 << targetPrecision) - 1) + 32767) / 65535);
+            g = (int)((gtemp * ((1 << targetPrecision) - 1) + 32767) / 65535);
+            b = (int)((btemp * ((1 << targetPrecision) - 1) + 32767) / 65535);
+          }
+        } else {
+          r = (int)((r * ((1 << targetPrecision) - 1) + halfMaxSample) /
+                    maxSample);
+          g = (int)((g * ((1 << targetPrecision) - 1) + halfMaxSample) /
+                    maxSample);
+          b = (int)((b * ((1 << targetPrecision) - 1) + halfMaxSample) /
+                    maxSample);
+        }
       }
 
       if (pf == TJPF_GRAY) {
@@ -1084,8 +1714,28 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
   int ps = tjPixelSize[pf], pitch = PAD(width * ps, align), loadWidth = 0,
     loadHeight = 0, retval = 0, pixelFormat = pf;
   void *buf = NULL;
-  char *md5ref;
-  char *colorPPMRefs[17] = {
+  const char *md5ref;
+  const char *colorPNGRefs[17] = {
+    "", "", "17aa360ae532ae6e91b2a28d38bd624a",
+    "e2a50ec3401ad862738d6987c6ceb7a1", "463085239d02088e0dc797ec548d8ca2",
+    "6568db6ab8cca36e28c49d54a5cf72d2", "7ef966e63e71c9a1d36fc7b063a6b188",
+    "9b729cea39a6da8927c7d3e42fa8aa2a", "82795201e05fd48c3992d1a7277ff291",
+    "80c1ea7e0d9d6a0a8d12722bc349f94c", "6a13b4aefcc08f136952cb77f934c969",
+    "c459ba1d57d66b5025798cba6f9cb137", "ce7e67e24d223120ba49f81278549389",
+    "1ebb0a8fc1d7d1b291f07a1743710427", "b68fd59466d37a4405fef22f50708c3e",
+    "06941dae98e471279433de7edb9fe4e5", "8df69d8b7ddd4fc45675c1404f8301df"
+  };
+  const char *grayPNGRefs[17] = {
+    "", "", "36b39208ebecab7e44d3e7d16540d9dd",
+    "a23ea89e91a33e47d487da5e51aaf73c", "9fd24370306a37faab455f8569e364f1",
+    "8190d5e4e51adeb7345b735b6dbdc07c", "8842cd8a1d8ee88cdf8f4ee3ec35ef9f",
+    "7e8f8c89d62ccc14e062024f47896c78", "412f0ac480f413d39a36c8cd3f0ffff5",
+    "d7d3588dc714e41e537acda1327dceaa", "1d18b75a701fae306e78d2c8d29ee8cd",
+    "e65d72d45858b7f6edd22d49285086dc", "33ed8ea0a2c3faa1e24a766e0706f241",
+    "8da798e493c3f0d335278dc69004444b", "f7c4aa691f459aef9e9796f2f8b10f3e",
+    "7e601698088be2559538efc750b978a5", "0580aea16346e6afb4317399539bf75e"
+  };
+  const char *colorPPMRefs[17] = {
     "", "", "0bad09d9ef38eda566848fb7c0b7fd0a",
     "7ef2c87261a8bd6838303b541563cf27", "28a37cf9636ff6bb9ed6b206bdac60db",
     "723307791d42e0b5f9e91625c7636086", "d729c4bcd3addc14abc16b656c6bbc98",
@@ -1095,7 +1745,7 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
     "44ae6cd70c798ea583ab0c8c03621092", "697b2fe03892bc9a75396ad3e73d9203",
     "599732f973eb7c0849a888e783bbe27e", "623f54661b928d170bd2324bc3620565"
   };
-  char *grayPPMRefs[17] = {
+  const char *grayPPMRefs[17] = {
     "", "", "7565be35a2ce909cae016fa282af8efa",
     "e86b9ea57f7d53f6b5497653740992b5", "8924d4d81fe0220c684719294f93407a",
     "e2e69ba70efcfae317528c91651c7ae2", "e6154aafc1eb9e4333d68ce7ad9df051",
@@ -1116,7 +1766,10 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
     md5ref = (pf == TJPF_GRAY ? "51976530acf75f02beddf5d21149101d" :
                                 "6d659071b9bfcdee2def22cb58ddadca");
     maxTargetPrecision = 8;
-  } else
+  } else if (!strcasecmp(ext, "png"))
+    md5ref = (pf == TJPF_GRAY ? grayPNGRefs[precision] :
+                                colorPNGRefs[precision]);
+  else
     md5ref = (pf == TJPF_GRAY ? grayPPMRefs[precision] :
                                 colorPPMRefs[precision]);
 
@@ -1125,7 +1778,8 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
   initBitmap(buf, width, pitch, height, pf, bottomUp);
 
   SNPRINTF(filename, 80, "test_bmp%d_%s_%d_%s_%d.%s", precision,
-           pixFormatStr[pf], align, bottomUp ? "bu" : "td", getpid(), ext);
+           pixFormatStr[pf], align, bottomUp ? "bu" : "td", (int)getpid(),
+           ext);
   if (precision <= 8) {
     TRY_TJ(handle, tj3SaveImage8(handle, filename, (unsigned char *)buf, width,
                                  pitch, height, pf));
@@ -1168,8 +1822,8 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
       retval = -1;  goto bailout;
     }
     pitch = PAD(width * tjPixelSize[pf], align);
-    if (!cmpBitmap(buf, width, pitch, height, pf, bottomUp, 0,
-                   !strcasecmp(ext, "bmp") ? 8 : targetPrecision)) {
+    if (!cmpBitmap(buf, width, pitch, height, pf, bottomUp, 0, targetPrecision,
+                   ext)) {
       printf("\n   Pixel data in %s is bogus\n", filename);
       printf("   (target data precision = %d)\n", targetPrecision);
       retval = -1;  goto bailout;
@@ -1193,7 +1847,7 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
       }
       pitch = PAD(width * tjPixelSize[pf], align);
       if (!cmpBitmap(buf, width, pitch, height, pf, bottomUp, 1,
-                     !strcasecmp(ext, "bmp") ? 8 : targetPrecision)) {
+                     targetPrecision, ext)) {
         printf("\n   Converting %s to RGB failed\n", filename);
         printf("   (target data precision = %d)\n", targetPrecision);
         retval = -1;  goto bailout;
@@ -1216,7 +1870,7 @@ static int doBmpTest(const char *ext, int width, int align, int height, int pf,
       }
       pitch = PAD(width * tjPixelSize[pf], align);
       if (!cmpBitmap(buf, width, pitch, height, pf, bottomUp, 1,
-                     !strcasecmp(ext, "bmp") ? 8 : targetPrecision)) {
+                     targetPrecision, ext)) {
         printf("\n   Converting %s to CMYK failed\n", filename);
         printf("   (target data precision = %d)\n", targetPrecision);
         retval = -1;  goto bailout;
@@ -1276,6 +1930,12 @@ static int bmpTest(void)
         printf("OK.\n");
       }
 
+      printf("%s Top-Down PNG (row alignment = %d samples)  ...  ",
+             pixFormatStr[format], align);
+      if (doBmpTest("png", width, align, height, format, 0) == -1)
+        return -1;
+      printf("OK.\n");
+
       printf("%s Top-Down PPM (row alignment = %d samples)  ...  ",
              pixFormatStr[format], align);
       if (doBmpTest("ppm", width, align, height, format, 0) == -1)
@@ -1289,6 +1949,12 @@ static int bmpTest(void)
           return -1;
         printf("OK.\n");
       }
+
+      printf("%s Bottom-Up PNG (row alignment = %d samples)  ...  ",
+             pixFormatStr[format], align);
+      if (doBmpTest("png", width, align, height, format, 1) == -1)
+        return -1;
+      printf("OK.\n");
 
       printf("%s Bottom-Up PPM (row alignment = %d samples)  ...  ",
              pixFormatStr[format], align);
@@ -1306,9 +1972,7 @@ int main(int argc, char *argv[])
 {
   int i, bmp = 0, num4bf = 5;
 
-#ifdef _WIN32
   srand((unsigned int)time(NULL));
-#endif
   if (argc > 1) {
     for (i = 1; i < argc; i++) {
       if (!strcasecmp(argv[i], "-yuv")) doYUV = 1;
@@ -1343,6 +2007,12 @@ int main(int argc, char *argv[])
   if (alloc) printf("Testing automatic buffer allocation\n");
   if (doYUV) num4bf = 4;
   overflowTest();
+  if (!doYUV)
+    errorTest();
+  if (!lossless && !alloc && !doYUV)
+    extraMarkersTest();
+  if (!lossless && alloc && !doYUV && precision == 8)
+    bufReuseTest();
   doTest(35, 39, _3sampleFormats, 2, TJSAMP_444, "test");
   doTest(39, 41, _4sampleFormats, num4bf, TJSAMP_444, "test");
   doTest(41, 35, _3sampleFormats, 2, TJSAMP_422, "test");
@@ -1356,6 +2026,10 @@ int main(int argc, char *argv[])
     doTest(35, 39, _4sampleFormats, num4bf, TJSAMP_411, "test");
     doTest(39, 41, _3sampleFormats, 2, TJSAMP_441, "test");
     doTest(41, 35, _4sampleFormats, num4bf, TJSAMP_441, "test");
+    doTest(35, 41, _3sampleFormats, 2, TJSAMP_410, "test");
+    doTest(39, 35, _4sampleFormats, num4bf, TJSAMP_410, "test");
+    doTest(41, 39, _3sampleFormats, 2, TJSAMP_24, "test");
+    doTest(35, 41, _4sampleFormats, num4bf, TJSAMP_24, "test");
   }
   doTest(39, 41, _onlyGray, 1, TJSAMP_GRAY, "test");
   if (!lossless) {
@@ -1367,10 +2041,22 @@ int main(int argc, char *argv[])
     printf("\n--------------------\n\n");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_444, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
+    doTest(8, 35, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
+    doTest(4, 39, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_420, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
+    doTest(41, 8, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
+    doTest(35, 4, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(16, 39, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(8, 41, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(4, 35, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(39, 16, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(41, 8, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(35, 4, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(48, 48, _onlyRGB, 1, TJSAMP_410, "test_yuv0");
+    doTest(48, 48, _onlyRGB, 1, TJSAMP_24, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_GRAY, "test_yuv0");
     doTest(48, 48, _onlyGray, 1, TJSAMP_GRAY, "test_yuv0");
   }
