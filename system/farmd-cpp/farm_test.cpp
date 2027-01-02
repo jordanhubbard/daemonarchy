@@ -60,6 +60,16 @@ TEST(environment_is_scrubbed) {
   CHECK(log.find("FARMD_TASK_ID=" + id) != std::string::npos);
 }
 
+TEST(a_shared_task_is_told_its_share_of_the_node) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object(); o["share_settle"] = 0;
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["echo $FARMD_SHARE_TOKENS/$FARMD_SHARE_SLOTS"],"labels":{"share.slots":"5"}})");
+  CHECK(wait_for([&] { f.tick(); return terminal(f, id); }));
+  long long size;
+  CHECK_EQ(f.logs(admin(), id, 0, 1 << 20, &size), std::string("4/5\n"));
+}
+
 TEST(unknown_kind_shell_off_and_on) {
   TmpDir td; UtilVar u;
   Farm f(make_cfg(td.path + "/s"), u.fn());

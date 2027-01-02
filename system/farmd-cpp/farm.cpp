@@ -1156,6 +1156,7 @@ void Farm::start_task(const TaskPtr& t) {
   std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", userhome.empty() ? d + "/work" : userhome}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
                                          {"FARMD_TASK_ID", t->id}, {"FARMD_OUT", d + "/out"}, {"FARMD_IN", d + "/in"}, {"FARMD_EXIT_FILE", d + "/exit"}};
   if (submitter) { env["USER"] = user; env["LOGNAME"] = user; }
+  if (t->labels.count(kShareTokens) && t->labels.count(kShareSlots)) { env["FARMD_SHARE_TOKENS"] = t->labels[kShareTokens]; env["FARMD_SHARE_SLOTS"] = t->labels[kShareSlots]; }
   for (const auto& kv : k.env) env[kv.first] = kv.second;
   std::vector<std::string> envs;
   for (const auto& kv : env) envs.push_back(kv.first + "=" + kv.second);

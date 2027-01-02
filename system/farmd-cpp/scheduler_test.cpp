@@ -212,4 +212,42 @@ TEST(start_gate_defers_drops_and_does_not_block_the_queue) {
   CHECK_EQ(f.started, (V{"t3", "t1"}));
 }
 
+namespace {
+TaskPtr shared_task(int i, int slots = 5) { auto t = task(i); t->labels[kShareSlots] = std::to_string(slots); return t; }
+struct Share : Fix {
+  Share() : Fix([] { SchedConfig c{0.8, 0.95, 100, 100, 7, 100}; c.share_settle = 2; return c; }()) {}
+  void admit_at_once(int first, int n, int slots = 5) { for (int i = first; i < first + n; i++) s.admit(shared_task(i, slots)); }
+  void later() { now += 3; pump(); }
+  std::string tokens(const std::string& id) { for (const auto& t : s.running()) if (t->id == id) return t->labels[kShareTokens]; return ""; }
+};
+}  // namespace
+
+TEST(a_shared_task_alone_gets_the_node_but_for_the_reserve) {
+  Share f; f.admit_at_once(1, 1);
+  f.pump(); CHECK(f.started.empty());   // it waits to see whether others arrive
+  f.later();
+  CHECK_EQ(f.tokens("t1"), std::string("4"));
+  f.admit_at_once(2, 2); f.later();     // what arrives behind it gets the reserved token, one at a time
+  CHECK_EQ(f.started, (V{"t1", "t2"}));
+  CHECK_EQ(f.tokens("t2"), std::string("1"));
+}
+
+TEST(many_shared_tasks_never_hold_more_than_the_nodes_slots) {
+  Share f; f.admit_at_once(1, 25); f.later();
+  CHECK_EQ(f.started.size(), size_t(5));   // not 25 Bazel servers
+  for (const auto& id : f.started) CHECK_EQ(f.tokens(id), std::string("1"));
+  f.s.admit(task(99)); f.pump();           // a task that does not share the node is not held up behind them
+  CHECK_EQ(f.started.back(), std::string("t99"));
+  f.s.finished(f.started[0]); f.pump();
+  CHECK_EQ(f.started.size(), size_t(7));
+}
+
+TEST(few_shared_tasks_split_the_slots_and_the_nodes_own_number_wins) {
+  Share f; f.admit_at_once(1, 2, 8); f.later();
+  CHECK_EQ(f.tokens("t1"), std::string("4"));
+  CHECK_EQ(f.tokens("t2"), std::string("4"));
+  Share g; g.s.config().build_slots = 2; g.admit_at_once(1, 3, 8); g.later();
+  CHECK_EQ(g.started.size(), size_t(2));
+}
+
 TEST_MAIN()

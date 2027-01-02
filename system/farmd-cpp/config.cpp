@@ -19,7 +19,7 @@ namespace {
 void apply_env_overrides(Json& j, const std::map<std::string, std::string>& env) {
   static const char* known[] = {
       "node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
-      "max_backlog", "backlog_ratio", "max_running", "retry_after", "start_settle", "reject_window", "mean_window_1m",
+      "max_backlog", "backlog_ratio", "max_running", "build_slots", "build_reserve", "share_settle", "retry_after", "start_settle", "reject_window", "mean_window_1m",
       "mean_window_5m", "thresholds", "metrics", "shutdown_tasks", "artifact_base_url", "tick", "log_json", "run_as",
       "runner", "stall_seconds", "stall_cpu_seconds", "stall_retries"};
   for (const auto& kv : env) {  // FARMD_LISTEN=..., FARMD_THRESHOLDS='{"run":0.5,"reject":0.9}'
@@ -136,6 +136,9 @@ bool parse_runner_and_limits(const Json& j, Config* c, std::string* err) {
                                               : std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN));
   if (j.has("retry_after")) c->sched.retry_after = static_cast<int>(j.get("retry_after").as_int());
   if (j.has("start_settle")) c->sched.start_settle = j.get("start_settle").as_double();
+  if (j.has("build_slots")) c->sched.build_slots = static_cast<int>(j.get("build_slots").as_int());
+  if (j.has("build_reserve")) c->sched.build_reserve = static_cast<int>(j.get("build_reserve").as_int());
+  if (j.has("share_settle")) c->sched.share_settle = j.get("share_settle").as_double();
   if (j.has("reject_window")) c->sched.reject_window = j.get("reject_window").as_double();
   if (j.has("mean_window_1m")) c->sched.mean_window_1m = j.get("mean_window_1m").as_double();
   if (j.has("mean_window_5m")) c->sched.mean_window_5m = j.get("mean_window_5m").as_double();
@@ -304,6 +307,7 @@ bool validate_config(const Config& c, std::string* err) {
       if (err) *err = "bad metric";
       return false;
     }
+  if (c.sched.build_slots < 0 || c.sched.build_reserve < 0) { if (err) *err = "build_slots and build_reserve must be >= 0"; return false; }
   if (c.sched.max_backlog < 0) { if (err) *err = "max_backlog must be >= 0"; return false; }
   return true;
 }

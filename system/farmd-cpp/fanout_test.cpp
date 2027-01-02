@@ -139,7 +139,7 @@ TEST(chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit) {
   for (const auto& ck : chunks) {
     size_t bytes = 0;
     for (size_t i = 0; i < ck.size(); i++) bytes += ck[i].size() + (i ? 1 : 0);
-    small = small && bytes <= 2800;
+    small = small && bytes <= 2400;
     few = few && ck.size() <= 100;
     flat.insert(flat.end(), ck.begin(), ck.end());
   }
@@ -267,10 +267,29 @@ TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   auto has = [&](const char* s) { return sc.find(s) != std::string::npos; };
   CHECK(has("--config=freebsd-aarch64"));
   CHECK(has("--remote_cache=http://10.0.2.2:9200"));
-  CHECK(has("--local_resources=memory=HOST_RAM*0.350"));   // two servers share 70% of the RAM
+  CHECK(has("--local_resources=memory=HOST_RAM*0.${m#1}"));   // the chunk's share of 70% of the RAM
   CHECK(has("shutdown"));                                  // a finished chunk must not leave its Bazel server (a few GiB of JVM) resident
   CHECK(has("exit $rc"));                                  // and the task keeps bazel's exit status
-  CHECK(has("--jobs=2"));                                  // the profile's 4 jobs shared by the two servers a worker of unknown memory runs
+  CHECK(has("--jobs=$j"));                                 // and its share of the jobs
+  const std::string pre = sc.substr(0, sc.find("mkdir -p "));   // what works the share out, run by a real shell as the worker would
+  auto shares = [&](const std::string& env) {
+    const std::string cmd = "env -u FARMD_SHARE_TOKENS -u FARMD_SHARE_SLOTS " + env + " sh -c '" + pre + "echo $j 0.${m#1}'";
+    std::string out;
+    if (FILE* p = popen(cmd.c_str(), "r")) { char b[128]; while (fgets(b, sizeof b, p)) out += b; pclose(p); }
+    return out;
+  };
+  CHECK_EQ(shares(""), std::string("2 0.350\n"));          // a farmd that says nothing: one of the two slots of a worker of unknown memory
+  CHECK_EQ(shares("FARMD_SHARE_TOKENS=2 FARMD_SHARE_SLOTS=2"), std::string("4 0.700\n"));   // the whole worker
+  CHECK_EQ(shares("FARMD_SHARE_TOKENS=1 FARMD_SHARE_SLOTS=12"), std::string("1 0.058\n"));
+  std::vector<std::string> many;
+  for (int i = 0; i < 100; i++) many.push_back("//pkgs/category/some-package-name:target_" + std::to_string(i));
+  const auto biggest = fanout::cut(many, 100)[0];
+  w.cache_url = "http://10.100.100.100:9200"; w.bazel_flags = {"--remote_cache_compression"};
+  const size_t all = fanout::build_script(c, make_profile(24), w, std::string(12, 'c'), "fo", 100, "aarch64", biggest, "rel-aarch64-10").size();
+  size_t labels = 0;
+  for (const auto& l : biggest) labels += l.size() + 1;
+  printf("script %zu labels %zu\n", all, labels);
+  CHECK(all - labels + 2400 <= 4096);   // farmd refuses an argument over 4096 bytes: the labels cut() allows plus the script must fit
   CHECK(has("--skip_incompatible_explicit_targets"));      // without it --keep_going exits 1 with "not all targets were analyzed"
   CHECK(has("cd $HOME/bz/farm/cccccccccccc"));
   CHECK(has("--output_user_root=$HOME/bz/farm-out/fo3 "));

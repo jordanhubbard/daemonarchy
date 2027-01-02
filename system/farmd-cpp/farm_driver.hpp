@@ -278,7 +278,7 @@ long long slot_limit(const Worker& w, double mem_utilization);
 // The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
 double chunk_memory_gib(const Worker& w);
 long long slots(const Worker& w, double gib_per_server = 6);
-std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
+std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2400);
 // base empty: the chunk's own output base `<label><idx>`, removed whole when the chunk ends. base set: that directory under out_root, kept (but its
 // execroot and install trimmed when it is larger than budget_mib).
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,

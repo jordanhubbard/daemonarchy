@@ -40,7 +40,7 @@ class Scheduler {
   // Up to `want_chunks` chunks of READY nodes, marked RUNNING: at most max_size labels and max_bytes of labels each, blocking nodes first, then by the
   // longest path up to a root and the number of dependents, siblings (nodes with a common dependent) together. The chunks are as small as it takes to
   // give every wanted chunk something to do.
-  std::vector<std::vector<std::string>> take(size_t want_chunks, size_t max_size, size_t max_bytes = 2800);
+  std::vector<std::vector<std::string>> take(size_t want_chunks, size_t max_size, size_t max_bytes = 2400);
   void built(const std::vector<std::string>& labels);
   // Nodes known to be built before the run (a release ledger): READY or PENDING nodes become BUILT without running, and their dependents are released.
   // Returns how many were taken; running, failed and blocked nodes are left alone.
