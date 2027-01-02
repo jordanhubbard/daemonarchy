@@ -9,6 +9,7 @@ port(
     name = "pkg",
     portname = "gnupg",
     system = "gnu_configure",
+    host_packages = ["curl"],
     src = "@ports_hub//:security_gnupg1_src",
     patches = glob(["files/patch-*"]),
     cflags = ["-fcommon"],

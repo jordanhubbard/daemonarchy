@@ -55,6 +55,17 @@ farmctl fanout --config fleet/farm.local.json --commit REF --targets targets.txt
 
 The static partitioner is `farmctl farm CONFIG sync|targets|plan|run|stop COMMIT` (`run --mode fill|topup|proof`); `farmctl farm --help` lists the modes. `farmctl scrape` records the farm over time (see [the fleet page and metrics](fleet-ui-and-metrics.md)). The drivers talk to each worker's `farmd` endpoint in-process. Config files are `farm.json` with `workers`, `cache_url`, `workdir` and `out_root`, and a targets file of one label per line. The `farmctl` key of the config is not read.
 
+## Host requirements
+
+A build job states what its worker must have installed, and the worker's farmd makes it so before the job starts.
+
+- **What a job requires:** the baseline, `packages` in `fleet/config.json`, plus the `host_packages` of every recipe in the job's build-time closure (`upstream_build`, `port_build`/`port()`; `deps` and `tools` are the closure). `farmctl build` and `farmctl fanout` read the declarations from the graph with `bazel query` on one worker (cached per commit and label set). If the query fails, nothing is built.
+- **Declare it in the recipe** when it takes a program or library from the worker: `host_packages = ["rust"]`, with pkg names. Prefer a monorepo component in `tools` or `deps` where one exists.
+- **The worker:** farmd checks each package (`pkg info -e`) and installs the missing ones with `pkg install -y`, which brings their transitive run-time dependencies (as root, else `sudo -n` or `doas -n`). It never installs if the dry run says something would be removed. The task stays queued meanwhile.
+- **Refusal:** if that cannot be done the task ends `cancelled` with an error starting `refused:` and never runs. The dispatcher places the job on another worker; it is reported as not built only when every worker of the ABI has refused it. farmd remembers a failure for 10 minutes.
+- **farmd config:** `"host_packages": {"install": []}` turns installing off (missing packages are then refused); `check`, `plan`, `install` replace the commands. There is no default package manager outside FreeBSD.
+- **Not covered:** `make` shim and `farmctl task submit` jobs, and `farmctl farm run`'s ssh path, carry no requirements. A farmd from before this change ignores them.
+
 ## Release builds: farmctl build world, ports and release
 
 `farmctl build world` (the base manifest), `farmctl build ports` (the `everything` manifest: every buildable package) and `farmctl build release` (base and desktop as release blockers, everything advisory behind them) run the fan-out above. They find your farm (a farm of one, without a fleet), enumerate the targets from the distribution manifests, build with back-pressure, retries and failover, keep going past failures, and report per manifest and ABI. They take `--resume` and `--detach`. See [release builds](release-builds.md). `make buildworld` and `make -C /usr/ports build-all` run them.

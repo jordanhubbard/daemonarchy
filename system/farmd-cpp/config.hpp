@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "json.hpp"
+#include "package_gate.hpp"
 #include "scheduler.hpp"
 #include "task.hpp"
 #include "update.hpp"
@@ -77,6 +78,7 @@ struct Config {
   double stall_seconds = 1800, stall_cpu_seconds = 10;
   long long stall_retries = 1;
   std::map<std::string, Kind> kinds;
+  PackageConfig packages = default_package_config();   // how a task's host requirements are met ("host_packages")
   UpdateConfig update;
   RunnerConfig runner;
   MdnsConfig mdns;

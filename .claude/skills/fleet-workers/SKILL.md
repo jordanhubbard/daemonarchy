@@ -12,6 +12,7 @@ Procedure for an agent. The profile lives in `fleet/config.json` (packages, priv
 - Every worker runs this skill's setup and verify steps when it is added, and again after any change to it. A worker is "verified" only after the verify step passes on that worker; record the exact output.
 - Builds make unsigned artifacts only. Nothing here needs a signing key.
 - Install tools with `pkg` on workers; it is a host provisioning tool, not part of the 1.7 build path.
+- `packages` is the baseline every build job requires of its worker; a recipe adds its own with `host_packages`. farmd installs what is missing before the job starts, or refuses it (`docs/farm-usage.md`, "Host requirements"), so setup is no longer the only place they are installed.
 - cmake, meson, ninja, gmake, pkgconf and patchelf are not installed on workers: every `upstream_build` recipe gets them from monorepo packages (`build/rules/pkg.bzl` `BUILDTOOLS`, see `docs/roadmap/hermetic-build-tools.md`). A worker that has them in `/usr/local/bin` is not wrong, but a recipe never sees them.
 - Stop only processes you started, by process id. A shared cache server is unauthenticated: bind it as `fleet/config.json` says and stop it when the trial ends.
 - Ask before using a host the operator has not named.

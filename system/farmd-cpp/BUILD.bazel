@@ -138,6 +138,8 @@ cc_library(
         "fleet_runner.cpp",
         "mdns.cpp",
         "mesh.cpp",
+        "host_reqs.cpp",
+        "package_gate.cpp",
         "resources.cpp",
         "runner.cpp",
         "safe_reboot.cpp",
@@ -182,6 +184,8 @@ cc_library(
         "mdns.hpp",
         "checkpoint.hpp",
         "mesh.hpp",
+        "host_reqs.hpp",
+        "package_gate.hpp",
         "resources.hpp",
         "runner.hpp",
         "safe_reboot.hpp",
@@ -810,6 +814,15 @@ cc_test(
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
+)
+
+cc_test(
+    name = "host_reqs_test",
+    srcs = ["host_reqs_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
     linkopts = _TLS_LINKOPTS,
     additional_linker_inputs = _TLS_LINK_INPUTS,

@@ -27,6 +27,16 @@ struct Node {
   explicit Node(long long max_mem = 0) {
     Config cfg = make_cfg(td.path + "/s");
     if (max_mem > 0) cfg.max.mem_bytes = max_mem;      // this worker's own ceiling for one task's memory
+    start(cfg);
+  }
+  // The same node again with another configuration.
+  void restart(Config cfg) {
+    vanish(); farm->shutdown(); srv.reset(); farm.reset();
+    cfg.state_dir = td.path + "/s2";
+    start(cfg);
+  }
+  void start(const Config& cfg) {
+    up = true;
     farm.reset(new Farm(cfg));
     farm->set_auth_open(true);
     farm->start_loop();
@@ -184,6 +194,24 @@ TEST(a_job_above_every_workers_ceiling_is_refused_and_says_so) {
   CHECK_EQ(r.state, std::string("refused"));
   CHECK(r.reason.find("exceeds_capacity") != std::string::npos && r.reason.find("every eligible worker") != std::string::npos);
   CHECK(r.attempts.empty());
+}
+
+// A worker that cannot meet the job's host requirements refuses it; the job runs on one that can. The package commands are true and false.
+TEST(a_job_refused_for_its_host_requirements_moves_to_a_worker_that_can) {
+  Node a, b;
+  Fleet fleet;
+  register_nodes(&fleet, a, b);
+  // alpha cannot install anything; beta has everything
+  Config ca = make_cfg(a.td.path + "/c", J(R"({"host_packages":{"check":["/bin/false"],"plan":[],"install":[]}})"));
+  Config cb = make_cfg(b.td.path + "/c", J(R"({"host_packages":{"check":["/bin/true"],"plan":[],"install":[]}})"));
+  a.restart(ca); b.restart(cb);
+  Fleet f2;
+  register_nodes(&f2, a, b);
+  Json spec = sh_spec("echo ran");
+  spec["requires"] = J(R"({"packages":["rust"]})");
+  JobResult r = run_job_with_retries(f2, PlaceOptions{}, spec, "j-req", fast(0), [](const std::string&) {});
+  CHECK_EQ(r.state, std::string("succeeded"));
+  CHECK(!r.attempts.empty() && r.attempts.back().worker == "beta");
 }
 
 TEST_MAIN()

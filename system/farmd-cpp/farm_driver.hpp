@@ -62,6 +62,7 @@ struct Profile {
   std::string config = "freebsd";
   long long jobs = 8;
   std::set<std::string> excluded_tests;
+  std::vector<std::string> host_packages;   // fleet/config.json "packages": the baseline every build job requires of its worker (host_reqs.hpp)
 };
 bool load_profile(const std::string& repo, Profile* p, std::string* err);
 
@@ -102,6 +103,12 @@ class Env {
                                    const std::string& script, int priority, const std::map<std::string, std::string>& labels) {
     (void)labels;
     return submit_prio(w, key, wall, label_key, label_val, script, priority);
+  }
+  // The same with the host packages the task requires: the worker's farmd installs what is missing or refuses the task (package_gate.hpp).
+  virtual Submitted submit_requiring(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
+                                     const std::string& script, int priority, const std::map<std::string, std::string>& labels, const std::vector<std::string>& packages) {
+    (void)packages;
+    return submit_labeled(w, key, wall, label_key, label_val, script, priority, labels);
   }
   // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
   virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
@@ -298,6 +305,7 @@ struct Chunk {
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
   int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
   std::string item;                         // pool mode: the item of the shared pool this chunk is (Hooks::pool), and the epoch of the claim it runs under
+  int refusals = 0;                         // attempts a worker refused before running them (host requirements): not counted against the retries
   long long epoch = 0;
   std::vector<std::string> hint;            // the working set a thief can prefetch (source shards, a base), carried in the pool item
   int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
@@ -361,6 +369,8 @@ class Feed {
 
 struct Hooks {
   std::function<void(const std::deque<Chunk>&, size_t workers_up, const std::map<std::string, std::string>& excluded, const std::set<std::string>& low_disk)> progress;
+  // The host packages a chunk of these targets requires (host_reqs.hpp); unset: none.
+  std::function<std::vector<std::string>(const std::vector<std::string>& targets)> requirements;
   Feed* feed = nullptr;   // chunks come from the feed as the run goes on (run_abis' `targets` are then not used)
   // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
   std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
@@ -396,7 +406,7 @@ struct Hooks {
 
 // deadline: absolute time on env.now() after which the run gives up (0: no limit while anything runs; eight hours with nothing running).
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
-              size_t chunk, int retries, const std::string& label, double poll, double deadline = 0);
+              size_t chunk, int retries, const std::string& label, double poll, double deadline = 0, const Hooks* hooks = nullptr);
 // The same with a target list of its own per ABI (the ABIs are the keys of `targets`).
 RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
                    int retries, const std::string& label, double poll, double deadline = 0, const Hooks* hooks = nullptr);

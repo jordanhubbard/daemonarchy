@@ -114,6 +114,16 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     if (ms.has("dead_probe")) c->mesh.dead_probe = ms.get("dead_probe").as_double(5);
     if (ms.has("replicas")) c->mesh.replicas = static_cast<int>(ms.get("replicas").as_int(2));
   }
+  const Json& hp = j.get("host_packages");
+  if (hp.is_object()) {
+    auto argv = [&](const char* k, std::vector<std::string>* out) {
+      if (!hp.has(k)) return;
+      out->clear();
+      for (const auto& a : hp.get(k).arr()) out->push_back(a.str());
+    };
+    argv("check", &c->packages.check); argv("plan", &c->packages.plan); argv("install", &c->packages.install);
+    if (hp.has("failure_ttl_seconds")) c->packages.failure_ttl = hp.get("failure_ttl_seconds").as_double(600);
+  }
   str("runner", &c->runner.kind);
   const Json& cg = j.get("cgroup");
   if (cg.is_object()) { c->runner.cgroup_root = cg.get("root").str(); if (cg.has("pids")) c->runner.cgroup_pids = cg.get("pids").as_int(); }

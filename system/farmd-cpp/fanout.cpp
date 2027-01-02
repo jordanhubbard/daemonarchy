@@ -25,6 +25,8 @@
 
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "host_reqs.hpp"
+#include "package_gate.hpp"
 #include "steps.hpp"
 #include "farm_reap.hpp"
 
@@ -212,10 +214,10 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
 }
 
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
-              size_t chunk, int retries, const std::string& label, double poll, double deadline) {
+              size_t chunk, int retries, const std::string& label, double poll, double deadline, const Hooks* hooks) {
   std::map<std::string, std::vector<std::string>> per;
   for (const auto& abi : abis) per[abi] = targets;
-  RunResult R = run_abis(env, c, p, commit, per, chunk, retries, label, poll, deadline, nullptr);
+  RunResult R = run_abis(env, c, p, commit, per, chunk, retries, label, poll, deadline, hooks);
   // the historical order: by ABI as asked
   std::stable_sort(R.chunks.begin(), R.chunks.end(), [&](const Chunk& a, const Chunk& b) {
     return std::find(abis.begin(), abis.end(), a.abi) < std::find(abis.begin(), abis.end(), b.abi);
@@ -284,6 +286,44 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
+  // Host requirements: what each chunk needs, and which workers have refused a set of packages (for as long as their farmd remembers it). A refusal
+  // is not a build failure: the chunk is placed elsewhere.
+  std::map<const Worker*, std::map<std::string, std::pair<double, std::string>>> refused;   // worker -> package set -> (until, reason)
+  auto requires_of = [&](const Chunk* ck) { return hooks && hooks->requirements ? hooks->requirements(ck->targets) : std::vector<std::string>(); };
+  auto refuses = [&](const Worker* w, const Chunk* ck) {
+    auto it = refused.find(w);
+    if (it == refused.end()) return false;
+    auto r = it->second.find(join(requires_of(ck), " "));
+    return r != it->second.end() && env.now() < r->second.first;
+  };
+  // A chunk that every worker of its ABI has refused cannot be run. Its targets are tried one by one first, so that only those that need what no
+  // worker has are lost; a single one ends as not built, with the reason.
+  auto no_worker_can = [&](Chunk* ck) {
+    const auto& ws = by_abi[ck->abi];
+    if (ws.empty()) return false;
+    for (const Worker* w : ws) if (!refuses(w, ck)) return false;
+    erase(queue, ck);
+    if (ck->targets.size() > 1 && !pl) {
+      for (size_t i = 1; i < ck->targets.size(); i++) {
+        Chunk one;
+        one.idx = next_idx[ck->abi]++; one.abi = ck->abi; one.priority = ck->priority; one.targets = {ck->targets[i]};
+        store.push_back(one);
+        queue.push_back(&store.back());
+      }
+      ck->targets.resize(1);
+      queue.push_back(ck);
+      return true;
+    }
+    std::string why;
+    for (const Worker* w : ws) why += (why.empty() ? "" : "; ") + w->name + ": " + refused[w][join(requires_of(ck), " ")].second;
+    ck->state = "failed";
+    ck->failed = {"(no worker can satisfy its host requirements)"};
+    ck->failed_labels.clear();
+    ck->error = "not built, no worker can satisfy its host requirements: " + why;
+    env.log(fmt("chunk %d/%s %s", ck->idx, ck->abi.c_str(), head(ck->error, 400).c_str()));
+    if (feed) feed->done(*ck);
+    return true;
+  };
   auto pool_events = [&]() {
     Json evs;
     if (pl->events(ev_seq, &evs)) {
@@ -443,6 +483,16 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       erase(running, ck);
       ck->quiet_s = -1;
       std::string text = texts[ck];
+      if (t.state == "cancelled" && t.error.rfind(kRefusedPrefix, 0) == 0) {   // the worker would not start it: nothing ran there
+        refused[w][join(requires_of(ck), " ")] = {env.now() + 600, t.error.substr(std::string(kRefusedPrefix).size())};
+        ck->refusals++;
+        ck->state = "queued"; ck->tid.clear();
+        ck->note = t.error;
+        env.log(fmt("%s refused chunk %d/%s (%s); placing it elsewhere", w->name.c_str(), ck->idx, ck->abi.c_str(), head(t.error, 300).c_str()));
+        if (pl) pl->release(w->name, ck->item, ck->epoch);
+        queue.push_back(ck);
+        continue;
+      }
       if (t.state == "cancelled" && !ck->base.empty()) {   // somebody cancelled the task (farmctl task cancel): its Bazel server may still be building
         reap::Outcome o = reap::reap_base(env, c, *w, ck->base, ck->tid);
         env.log(fmt("%s: chunk %d/%s was cancelled outside this run; %s", w->name.c_str(), ck->idx, ck->abi.c_str(), o.skipped ? o.note.c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
@@ -479,7 +529,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         ck->note = "a package was missing from the on-demand tree";
         env.log(fmt("chunk %d/%s needs a package that its working set lacked on %s; it is given the whole tree", ck->idx, ck->abi.c_str(), w->name.c_str()));
         queue.push_back(ck);
-      } else if ((!infra.empty() || t.error.rfind("stalled", 0) == 0) && failed.empty() && ck->attempt <= retries) {   // the worker gave up on a stuck task: elsewhere
+      } else if ((!infra.empty() || t.error.rfind("stalled", 0) == 0) && failed.empty() && ck->attempt - ck->refusals <= retries) {   // the worker gave up on a stuck task: elsewhere
         ck->state = "queued";
         ck->note = "infra: " + (infra.empty() ? t.error : infra);
         env.log(fmt("chunk %d/%s died of the infrastructure on %s (%s); retrying elsewhere", ck->idx, ck->abi.c_str(), w->name.c_str(), ck->note.c_str()));
@@ -602,8 +652,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         for (slot = 0; used.count(slot); slot++) {}
         base = hooks->base_prefix + "-" + ck->abi + "-" + std::to_string(slot);
       }
-      Submitted s = env.submit_labeled(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                                       build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), feed ? ck->priority : hooks ? hooks->priority : 0, claim);
+      Submitted s = env.submit_requiring(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
+                                         build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), feed ? ck->priority : hooks ? hooks->priority : 0, claim,
+                                         requires_of(ck));
       if (s.kind == Sub::Error) {
         ck->attempt--;
         ck->state = "failed";
@@ -631,6 +682,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (!pl) {
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
       if (hooks && hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, ck->abi) > 0) continue;   // the blocking run goes first
+      if (no_worker_can(ck)) continue;
       std::vector<std::pair<long long, const Worker*>> cands;
       const auto& pool = by_abi[ck->abi];
       for (const Worker* w : pool) {
@@ -638,7 +690,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         if (r < 0) { R.away[w->name] = env.now(); continue; }
         // No slot cap here: the worker is topped up to its advertised backlog limit (room), refuses with 503 beyond it, and its farmd starts queued
         // chunks as its own load measurement allows. A chunk is refilled in the round after one ends.
-        if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
+        if (r > 0 && !refuses(w, ck) && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
       if (lazy) {   // the worker that already holds most of the chunk's shards goes first (what the network would carry is in 256 MiB steps), then the one with the most room
@@ -652,6 +704,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       if (submit_chunk(ck, w, {}) != 0) continue;
     }
     }
+    if (pl) for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) no_worker_can(ck);
     if (pl && !pool_down) {
       // Pool mode: each worker claims up to its slots plus the over-commit (the pool enforces the cap), the claims it gets are submitted to its farmd labelled
       // with the claim, which verifies it again before the task starts. A claim that was stolen from another worker cancels that worker's task.
@@ -688,7 +741,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
               by_item[cl.id] = ck;
               if (ck->targets.empty()) { pl->complete(w->name, cl.id, cl.epoch, false, false, Json(Json::Obj{{"error", Json("no targets")}})); ck->state = "failed"; continue; }
             }
-            if (ck->state == "built" || ck->state == "failed") { pl->release(w->name, cl.id, cl.epoch); continue; }
+            if (ck->state == "built" || ck->state == "failed" || refuses(w, ck)) { pl->release(w->name, cl.id, cl.epoch); continue; }
             if (ck->state == "running" && ck->worker && !ck->tid.empty()) {   // stolen from (or handed again after) a worker that still has a task for it
               env.log(fmt("chunk %d/%s: stolen from %s for %s (claim epoch %lld); its task there is cancelled", ck->idx, ck->abi.c_str(), ck->worker->name.c_str(), w->name.c_str(), cl.epoch));
               env.cancel(*ck->worker, ck->tid);
@@ -867,7 +920,12 @@ int command(Env& env, const std::vector<std::string>& args) {
     for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
   }
   double t0 = env.now();
-  RunResult rr = run(env, cfg, prof, commit, targets, abis, chunk, retries, a.get("label", "fo"), poll);
+  HostRequirements reqs;
+  if (!acquire_host_requirements(env, cfg, prof, commit, targets, &reqs, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return 1; }
+  Hooks hooks;
+  hooks.disk_limit = 0;
+  if (reqs.active()) hooks.requirements = [&](const std::vector<std::string>& t) { return reqs.of(t); };
+  RunResult rr = run(env, cfg, prof, commit, targets, abis, chunk, retries, a.get("label", "fo"), poll, 0, &hooks);
   Json summary = summarize(rr.chunks, abis, targets.size());
   Json rep = Json::object();
   rep["commit"] = commit;

@@ -30,6 +30,7 @@
 #include "client.hpp"
 #include "farm_args.hpp"
 #include "farm_gc.hpp"
+#include "host_reqs.hpp"
 #include "release_graph.hpp"
 #include "release_verify.hpp"
 #include "release_ledger.hpp"
@@ -1433,6 +1434,15 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       if (!s.empty()) say_steps(kv.first, {s});
     }
   };
+  // What each job requires of its worker: the baseline of fleet/config.json and the declarations of its build-time closure.
+  HostRequirements reqs;
+  {
+    std::set<std::string> all;
+    for (const auto& p : plans) for (const auto& kv : p.targets) all.insert(kv.second.begin(), kv.second.end());
+    std::string why;
+    if (!prof.host_packages.empty()) prog.stage("graph", "reading the host requirements of the recipes");
+    if (!acquire_host_requirements(env, cfg, prof, commit, {all.begin(), all.end()}, &reqs, &why)) return fail("the host requirements could not be read, nothing was built: " + why);
+  }
   BaseNames bases;   // held until this build ends: no other build of this host uses the same output bases on a worker
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
@@ -1440,6 +1450,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     h.verbose = verbose;
     h.priority = prio;
     h.closure_shards = closure_fn;
+    if (reqs.active()) h.requirements = [&](const std::vector<std::string>& t) { return reqs.of(t); };
     h.base_prefix = bases.prefix();
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
