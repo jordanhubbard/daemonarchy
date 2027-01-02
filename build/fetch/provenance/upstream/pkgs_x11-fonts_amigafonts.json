@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/rewtnull/amigafonts/tar.gz/1.02",
+ "version": "1.02",
+ "license": "GPLv3RLE+",
+ "origin": "x11-fonts/amigafonts",
+ "package": "//pkgs/x11-fonts/amigafonts",
+ "tarball_sha256": "bb0641f72d3fc662d1cc7a0776a6a56df41f46aa5af73fd85c8d04ec48201e73",
+ "imported_patches": [],
+ "result_digest": "ebd0963c809694353ec05deab6d4695e0e018e8c135c1dd3d45fd212611cb505",
+ "dropped_build_files": []
+}

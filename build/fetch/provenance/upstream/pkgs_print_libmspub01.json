@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libmspub-0.1.5.tar.xz",
+ "version": "0.1.5",
+ "license": "MPL20",
+ "origin": "print/libmspub01",
+ "package": "//pkgs/print/libmspub01",
+ "tarball_sha256": "3671095f5a10bee8a755052a30576952c5b16d8b0f2ba9f2fb998338c18cb119",
+ "imported_patches": [
+  "patches/patch-configure",
+  "patches/patch-src_lib_MSPUBMetaData.h"
+ ],
+ "result_digest": "5e3419ec762ec6eb15f1e113dfa9c5701bae7327bd6bc409aa0b6c5f63d15745",
+ "dropped_build_files": []
+}

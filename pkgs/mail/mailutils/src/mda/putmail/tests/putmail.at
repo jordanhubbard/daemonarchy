@@ -1,0 +1,36 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2010-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([putmail])
+AT_KEYWORDS([putmail])
+
+AT_CHECK([
+echo ENVELOPE > expout
+cat $INPUT_MSG >> expout
+echo "" >> expout
+mkdir spool
+
+putmail MDA_OPTIONS --from 'gulliver@example.net' mbox:spool/out < dnl
+ $INPUT_MSG || exit $?
+sed -e '1s/From gulliver@example.net.*/ENVELOPE/'\
+    -e '/^X-IMAPbase:/d'\
+    -e '/^X-UID:/d' spool/out
+],
+[0],
+[expout])
+
+AT_CLEANUP
+ 

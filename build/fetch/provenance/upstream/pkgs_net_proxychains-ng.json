@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/proxychains-ng-4.17.tar.xz",
+ "version": "4.17",
+ "license": "GPLv2",
+ "origin": "net/proxychains-ng",
+ "package": "//pkgs/net/proxychains-ng",
+ "tarball_sha256": "36ddc7f64cb3df2ca4170627c6e0f0dea33d1a6d0730629dff6f5c633f2006f9",
+ "imported_patches": [],
+ "result_digest": "1e8049ea3bdbeea3292432c9a10606e646c4b0e0459fbe5a649a05f127fb28ff",
+ "dropped_build_files": []
+}

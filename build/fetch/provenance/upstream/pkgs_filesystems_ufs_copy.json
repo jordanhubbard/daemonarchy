@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ufs-20060921.tar.gz",
+ "version": "20060921",
+ "license": "BSD4CLAUSE",
+ "origin": "filesystems/ufs_copy",
+ "package": "//pkgs/filesystems/ufs_copy",
+ "tarball_sha256": "0dc787a8c10334fa7bbfc56b166498a3057f6adff34dac4f6454a88c75d967ed",
+ "imported_patches": [
+  "patches/patch-ufs_copy.c"
+ ],
+ "result_digest": "b9731d676c95e26d2507632d77697861836e194978deb36b34d80bb0e54e1357",
+ "dropped_build_files": []
+}

@@ -1,0 +1,376 @@
+This is mailutils.info, produced by makeinfo version 6.8 from
+mailutils.texi.
+
+Published by the Free Software Foundation, 31 Milk Street, Boston, MA
+02196, USA
+
+   Copyright (C) 1999-2025 Free Software Foundation, Inc.
+
+   Permission is granted to copy, distribute and/or modify this document
+under the terms of the GNU Free Documentation License, Version 1.2 or
+any later version published by the Free Software Foundation; with no
+Invariant Sections, no Front-Cover, and no Back-Cover texts.  A copy of
+the license is included in the section entitled "GNU Free Documentation
+License".
+INFO-DIR-SECTION Email
+START-INFO-DIR-ENTRY
+* Mailutils: (mailutils).       GNU Mail Utilities.
+END-INFO-DIR-ENTRY
+
+INFO-DIR-SECTION Individual utilities
+START-INFO-DIR-ENTRY
+* comsatd: (mailutils) comsatd.          Comsat Daemon.
+* frm: (mailutils) frm.                  List Headers from a Mailbox.
+* guimb: (mailutils) guimb.              Mailbox Processing Language.
+* imap4d: (mailutils) imap4d.            IMAP4 Daemon.
+* mail: (mailutils) mail.                Send and Receive Mail.
+* maidag: (mailutils) maidag.            A General-Purpose Mail Delivery Agent.
+* messages: (mailutils) messages.        Count Messages in a Mailbox.
+* movemail: (mailutils) movemail.        Move Mail between Mailboxes.
+* pop3d: (mailutils) pop3d.              POP3 Daemon.
+* readmsg: (mailutils) readmsg.          Extract Messages from a Folder.
+* decodemail: (mailutils) decodemail.    Decode MIME messages.
+* sieve: (mailutils) sieve.              Mail Filtering Utility.
+* mimeview: (mailutils) mimeview.        View MIME Messages.
+* mailutils: (mailutils) mailutils.      Mailutils Multi-Purpose Tool
+END-INFO-DIR-ENTRY
+
+
+Indirect:
+mailutils.info-1: 1702
+mailutils.info-2: 303726
+
+Tag Table:
+(Indirect)
+Node: Top1702
+Node: Introduction11431
+Node: Book Contents15049
+Node: History16530
+Node: Mailbox17446
+Node: Local Mailboxes18466
+Ref: mbox19022
+Node: Remote Mailboxes20452
+Node: SMTP Mailboxes23576
+Node: Program Mailboxes27167
+Node: Programs28337
+Node: command line30126
+Node: Option Basics30386
+Node: Common Options33519
+Node: configuration36813
+Node: conf-syntax42732
+Node: Comments43276
+Node: Statements43952
+Ref: boolean value44596
+Ref: backslash-interpretation45162
+Ref: here-document46526
+Ref: list values48097
+Node: Paths48939
+Ref: the --set option50769
+Node: Variables52524
+Ref: pattern substitution55848
+Node: include58921
+Ref: Include59086
+Node: program statement59830
+Node: logging statement60947
+Ref: Logging Statement61131
+Ref: syslog facility62030
+Node: address statements62904
+Node: debug statement63719
+Ref: Debug Statement63897
+Node: mailbox statement64580
+Ref: Mailbox Statement64758
+Ref: local URL parameters66059
+Ref: mailbox-type70380
+Node: mime statement71016
+Node: locking statement72351
+Ref: Locking Statement72532
+Ref: dotlock locking type73665
+Ref: external locking type74004
+Node: mailer statement77089
+Ref: Mailer Statement77267
+Ref: mailer URL77629
+Node: acl statement78580
+Ref: ACL Statement78757
+Node: tcp-wrappers statement83479
+Ref: Tcp-wrappers Statement83673
+Node: Server Settings85665
+Node: General Server Configuration86642
+Ref: server mode87381
+Node: Server Statement89729
+Node: auth statement94661
+Ref: Auth Statement94835
+Node: homedir statement99976
+Node: pam statement101129
+Ref: PAM Statement101293
+Node: virtdomain statement101762
+Ref: Virtdomain Statement101951
+Node: radius statement104008
+Ref: Radius Statement104189
+Node: sql statement108950
+Ref: SQL Statement109119
+Ref: getpw column names112040
+Node: ldap statement114134
+Ref: LDAP Statement114302
+Ref: ldap statement-Footnote-1118021
+Ref: ldap statement-Footnote-2118159
+Node: tls statement118304
+Ref: TLS Statement118482
+Node: tls-file-checks statement119745
+Node: gsasl statement121395
+Ref: GSASL Statement121556
+Node: debugging122078
+Node: Level Syntax123248
+Node: Level BNF124591
+Node: Debugging Categories125541
+Node: frm and from130772
+Node: mail134192
+Node: Invoking Mail136023
+Node: Reading Mail140507
+Ref: mail message states143219
+Ref: read messages144114
+Ref: saved messages145494
+Node: Command Syntax146968
+Ref: Specifying Messages147542
+Ref: message list147542
+Ref: message part specification149223
+Ref: Command Syntax-Footnote-1150260
+Node: Quitting the Program150519
+Ref: the quit command150741
+Node: Obtaining Online Help152046
+Node: Moving Within a Mailbox152781
+Node: Changing mailbox/directory153272
+Ref: the file command153658
+Ref: Mailbox shortcuts154286
+Node: Controlling Header Display154796
+Node: Displaying Information156075
+Node: Displaying Messages157562
+Node: Marking Messages160071
+Node: Disposing of Messages160955
+Node: Saving Messages161824
+Node: Editing Messages164946
+Node: Aliasing165705
+Node: Replying166912
+Ref: Mail167339
+Node: Controlling Sender Fields171302
+Node: Incorporating New Mail172675
+Node: Shell Escapes173080
+Node: Saving and Recording173580
+Ref: saving mail by name174182
+Ref: Saving and Recording-Footnote-1175208
+Node: Composing Mail175277
+Node: Quitting Compose Mode176565
+Node: Getting Help on Compose Escapes177458
+Node: Editing the Message177873
+Node: Modifying the Headers178566
+Node: Enclosing Another Message179274
+Node: Adding a File to the Message179996
+Node: Attaching a File to the Message180410
+Node: Printing And Saving the Message181821
+Node: Signing the Message182265
+Node: Printing Another Message182874
+Node: Inserting Value of a Mail Variable183522
+Node: Executing Other Mail Commands183884
+Node: Executing Shell Commands184841
+Node: MIME185489
+Node: Scripting195040
+Ref: Setting and Unsetting the Variables195579
+Node: Mail Variables199163
+Ref: datefield200929
+Ref: crt202750
+Ref: folder variable205271
+Ref: fromfield205424
+Ref: fullnames205659
+Ref: headline206056
+Ref: the hold variable210252
+Ref: keepsave211946
+Ref: mailx mail variable212397
+Ref: outfilename217361
+Ref: outfolder217998
+Ref: record219751
+Ref: return-address221009
+Ref: sendmail mail variable221645
+Node: Mail Configuration Files224636
+Node: messages227858
+Node: movemail229062
+Node: Movemail Configuration230509
+Ref: movemail-program-id231309
+Ref: mailbox-ownership-methods233133
+Ref: movemail-onerror233842
+Node: Ownership234994
+Node: Sync235501
+Node: Summary237065
+Ref: Summary-Footnote-1239917
+Node: readmsg239957
+Node: Opt-readmsg241933
+Ref: weedlist option243337
+Node: Conf-readmsg243563
+Node: decodemail244813
+Node: Opt-decodemail246952
+Node: Conf-decodemail249185
+Node: Using-decodemail250260
+Node: sieve252917
+Node: sieve interpreter253598
+Node: Invoking Sieve254177
+Node: Sieve Configuration257489
+Node: Logging and Debugging260195
+Node: Extending Sieve262187
+Node: guimb265409
+Node: Specifying Scheme Program to Execute267518
+Node: Specifying Mailboxes to Operate Upon268551
+Node: Passing Options to Scheme269716
+Node: Command Line Option Summary271060
+Node: mda272168
+Node: Sendmail-mda273492
+Node: Exim-mda274797
+Node: MeTA1-mda275360
+Node: Mailbox Quotas275742
+Node: DBM Quotas276986
+Node: SQL Quotas278433
+Node: MDA Scripting280657
+Ref: scripting language281309
+Node: Sieve MDA Filters281640
+Node: Scheme MDA Filters282492
+Node: Python MDA Filters282969
+Node: Forwarding284391
+Node: Conf-mda286431
+Node: Mailing lists289909
+Node: lmtpd292276
+Node: MeTA1-lmtpd293629
+Node: putmail294490
+Node: putmail options295299
+Node: putmail configuration295972
+Node: mimeview296923
+Ref: mimeview-Footnote-1298161
+Node: Mimeview Invocation298376
+Node: Mimeview Config303726
+Node: pop3d304252
+Node: Login delay304968
+Node: Auto-expire307013
+Node: Bulletins308781
+Node: Conf-pop3d310297
+Node: Command line options313174
+Node: imap4d313857
+Node: Namespace314291
+Node: Conf-imap4d320714
+Node: Starting imap4d326024
+Node: comsatd327092
+Node: Starting comsatd327650
+Node: Configuring comsatd328854
+Node: General Settings329492
+Node: Security Settings329941
+Node: dot.biffrc330706
+Node: mh333664
+Node: Diffs334330
+Node: Format String Diffs335825
+Ref: decode function336025
+Ref: reply_regex function337215
+Ref: isreply MH function337908
+Node: Profile Variable Diffs339982
+Ref: Charset variable340168
+Ref: Reply-Regex variable340362
+Node: Program Diffs340648
+Node: mailutils349692
+Node: mailutils invocation syntax351128
+Node: mailutils help352303
+Node: mailutils info352977
+Node: mailutils cflags354868
+Node: mailutils ldflags355240
+Node: mailutils stat356768
+Node: mailutils query359134
+Node: mailutils 2047360829
+Node: mailutils filter362540
+Node: mailutils acl364567
+Node: mailutils wicket367404
+Node: mailutils dbm369127
+Node: Create a Database369896
+Node: Add Records to a Database372095
+Node: Delete Records372852
+Node: List the Database374440
+Node: Dump the Database375194
+Node: Dump Formats376194
+Ref: dump version 0.0376742
+Ref: dump version 1.0377488
+Node: Dbm Exit Codes378902
+Node: mailutils logger380235
+Node: mailutils pop382171
+Node: mailutils imap388203
+Ref: mailutils imap-Footnote-1393122
+Ref: mailutils imap-Footnote-2393175
+Ref: mailutils imap-Footnote-3393223
+Ref: mailutils imap-Footnote-4393282
+Ref: mailutils imap-Footnote-5393341
+Ref: mailutils imap-Footnote-6393400
+Node: mailutils send393459
+Node: mailutils smtp394495
+Node: mailutils maildir_fixup397923
+Ref: mailutils maildir_fixup-Footnote-1400291
+Ref: mailutils maildir_fixup-Footnote-2400336
+Node: dotlock400382
+Node: Libraries401949
+Node: Sieve Language402302
+Node: Lexical Structure402707
+Node: Syntax407844
+Node: Commands408149
+Node: Actions Described409687
+Node: Control Flow410260
+Node: Tests and Conditions411680
+Node: Preprocessor412778
+Node: #include413425
+Node: #searchpath414097
+Node: Require Statement414467
+Node: Comparators418235
+Node: Tests418861
+Node: Built-in Tests422802
+Node: External Tests428228
+Node: Actions435976
+Node: Built-in Actions436389
+Ref: sieve-keep436969
+Ref: fileinto437444
+Node: External Actions442950
+Node: Extensions449506
+Node: encoded-character449855
+Node: relational452105
+Node: variables453789
+Node: environment457276
+Node: numaddr459176
+Node: editheader459401
+Node: list460856
+Node: moderator461027
+Node: pipe461296
+Node: spamd461590
+Node: timestamp461852
+Node: vacation462241
+Node: GNU Extensions462555
+Node: Reporting Bugs464694
+Node: News465294
+Node: Acknowledgement465861
+Node: References466453
+Node: Date Input Formats466818
+Node: General date syntax469174
+Node: Calendar date items472126
+Node: Time of day items474129
+Node: Time zone items476332
+Node: Day of week items477571
+Node: Relative items in date strings478565
+Node: Pure numbers in date strings481373
+Node: Seconds since the Epoch482360
+Node: Specifying time zone rules483988
+Node: Authors of get_date486359
+Node: Date/time Format String487117
+Ref: %c time format488330
+Ref: %s time format491318
+Ref: conversion specs493458
+Node: Usage Vars494124
+Node: GNU FDL499771
+Node: Function Index522151
+Node: Variable Index559017
+Node: Keyword Index567457
+Node: Program Index578415
+Node: Concept Index579880
+
+End Tag Table
+
+
+Local Variables:
+coding: utf-8
+End:

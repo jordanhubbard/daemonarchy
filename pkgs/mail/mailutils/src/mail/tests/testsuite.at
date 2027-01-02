@@ -1,0 +1,41 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2007-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+m4_include([testsuite.inc])
+
+m4_define([MUT_MAIL_CMD],[MAILRC=/dev/null mail MUT_DEFAULT_OPTIONS])
+
+AT_INIT
+AT_TESTED([mail])
+
+m4_include([version.at])
+m4_include([nohome.at])
+m4_include([cols00.at])
+m4_include([cols01.at])
+m4_include([copy00.at])
+m4_include([copy01.at])
+m4_include([copy02.at])
+m4_include([copy03.at])
+m4_include([copy04.at])
+m4_include([align.at])
+m4_include([D.at])
+m4_include([hold.at])
+
+AT_BANNER([Sending and replying])
+m4_include([send.at])
+m4_include([sendrec.at])
+m4_include([sendbyname.at])
+

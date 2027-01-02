@@ -1,0 +1,16 @@
+{
+ "url": "https://codeload.github.com/shevek/libspf2/tar.gz/d14abff",
+ "version": "1.2.11",
+ "license": "BSD2CLAUSE LGPL21 LGPL3",
+ "origin": "mail/libspf2",
+ "package": "//pkgs/mail/libspf2",
+ "tarball_sha256": "8b2a133c606d5f6fa643d0d8075cdc6bac40b3a9dc93962af0cb52e65b591742",
+ "imported_patches": [
+  "patches/patch-src_libspf2_spf__request.c",
+  "patches/patch-src_libspf2_spf__response.c",
+  "patches/patch-src_libspf2_spf__server.c",
+  "patches/patch-src_spf__example_spf__example.c"
+ ],
+ "result_digest": "cbe95945c2a32581056a44db769852d3e1132e2428a8e31e19311e35b60d5079",
+ "dropped_build_files": []
+}

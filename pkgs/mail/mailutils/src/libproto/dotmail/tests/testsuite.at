@@ -1,0 +1,68 @@
+# GNU Mailutils -- a suite of utilities for electronic mail
+# Copyright (C) 2019-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+m4_include([testsuite.inc])
+
+dnl DM_TEST([NAME],[COMMAND],[MBOX],[OUTPUT])
+m4_define([DM_TEST],
+ [AT_SETUP($1)
+AT_CHECK(
+ [AT_DATA([dmbx],[$3])
+MAIL=./dmbx
+TZ=0
+export MAIL TZ
+$2
+],
+[0],
+[$4])
+AT_CLEANUP])
+
+dnl DM_MESG([NAME],[MBOX],[PRE],[POST],[INPUT],[OUTPUT])
+m4_define([DM_MESG],
+ [AT_SETUP($1)
+AT_CHECK(
+ [AT_DATA([dmbx],[$2])
+AT_DATA([input],[$5]) 
+$3
+MAIL=./dmbx
+TZ=0
+export MAIL TZ
+mbop < input
+$4
+],
+[0],
+[$6])
+AT_CLEANUP])
+ 
+AT_INIT
+m4_include([count.at])
+m4_include([env.at])
+m4_include([attr.at])
+m4_include([recent.at])
+m4_include([unseen.at])
+m4_include([header.at])
+m4_include([body.at])
+m4_include([uidvalidity.at])
+m4_include([uid.at])
+m4_include([qget.at])
+m4_include([append.at])
+m4_include([notify.at])
+m4_include([delete.at])
+m4_include([uidnext.at])
+m4_include([autodetect.at])
+m4_include([setattr.at])
+m4_include([rospool.at])
+

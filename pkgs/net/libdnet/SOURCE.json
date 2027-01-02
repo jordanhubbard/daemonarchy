@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/5u623l20/libdnet/tar.gz/v1.13",
+ "sha256": "04022817ff3309b09eb1ee1b478d41ac8b53bd14a951a118373701b89b997782",
+ "strip_prefix": "libdnet-1.13",
+ "version": "v1.13",
+ "license": "BSD3CLAUSE",
+ "origin": "net/libdnet",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac",
+  "patches/patch-python-Makefile.am",
+  "patches/patch-src_fw-pf.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "233069304e4d4d68025b7b4044f890bb9433651779bb1220a96ef8b08d282c4c"
+}

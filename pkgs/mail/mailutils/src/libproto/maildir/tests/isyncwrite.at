@@ -1,0 +1,93 @@
+# GNU Mailutils -- a suite of utilities for electronic mail -*- autotest -*-
+# Copyright (C) 2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([isync: writing])
+AT_KEYWORDS([isync isyncwrite])
+
+AT_DATA([names],
+[cur/1749702294.23231_1.Trurl,U=10:2,S
+cur/1749702294.23231_2.Trurl,U=11:2,RS
+cur/1749702294.23231_3.Trurl,U=12:2,S
+cur/1749702394.23232_1.Trurl,U=20:2,S
+cur/1749702394.23232_2.Trurl,U=25:2,S
+])
+
+AT_CHECK([mbox2dir -i names inbox $spooldir/mbox1
+AT_DATA([inbox/.uidvalidity],
+[174970200
+25
+])
+])
+
+AT_CHECK([
+AT_DATA([msg],
+[Received: (from alice@wonder.land)
+	by wonder.land id 3304
+	for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date: Mon, 29 Jul 2002 22:00:04 +0100
+From: Alice  <alice@wonder.land>
+Message-Id: <200207292200.3304@wonder.land>
+To: March Hare  <hare@wonder.land>
+Subject: Re: Invitation
+Status: O
+
+Then it wasn't very civil of you to offer it
+])
+AT_DATA([commands],
+[append msg
+count
+6
+uid
+env_date
+env_sender
+attr
+headers
+body_text
+])
+mbop -m inbox < commands
+],
+[0],
+[append: OK
+count: 6
+6 current message
+6 uid: 26
+6 env_date: Mon Jul 29 21:00:09 2002
+6 env_sender: alice@wonder.land
+6 attr: -
+6 headers: Received:(from alice@wonder.land) by wonder.land id 3304 for hare@wonder.land; Mon, 29 Jul 2002 22:00:09 +0100
+Date:Mon, 29 Jul 2002 22:00:04 +0100
+From:Alice  <alice@wonder.land>
+Message-Id:<200207292200.3304@wonder.land>
+To:March Hare  <hare@wonder.land>
+Subject:Re: Invitation
+
+6 body_text: Then it wasn't very civil of you to offer it
+
+])
+
+AT_CHECK([cat inbox/.uidvalidity],
+[0],
+[174970200
+26
+])
+
+AT_CHECK([newname=$(find inbox/cur -name '*,U=26*' | sed -e 's|.*/||')
+echo $newname
+expr "$newname" : '[[0-9][0-9]*\.[0-9][0-9]*_[0-9][0-9]*\..*,U=26:2,]'],
+[0],
+[stdout])
+
+AT_CLEANUP

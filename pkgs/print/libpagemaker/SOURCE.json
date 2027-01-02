@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libpagemaker-0.0.4.tar.xz",
+ "sha256": "66adacd705a7d19895e08eac46d1e851332adf2e736c566bef1164e7a442519d",
+ "strip_prefix": "libpagemaker-0.0.4",
+ "version": "0.0.4",
+ "license": "MPL20",
+ "origin": "print/libpagemaker",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4f117d00480263ebd23a2e6c88fa1676c3d9f637732a17b29509ec19ee237679"
+}

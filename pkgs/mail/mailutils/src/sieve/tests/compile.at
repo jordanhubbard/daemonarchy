@@ -1,0 +1,41 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2007-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+testcompile([ex-null.sv])
+testcompile([box.sv])
+testcompile([ex-1.10.2.sv])
+testcompile([ex-2.3a.sv])
+testcompile([ex-2.5.1.sv])
+testcompile([ex-2.7.3.sv])
+testcompile([ex-3.1a.sv])
+testcompile([ex-3.1b.sv])
+testcompile([ex-3.2.sv])
+testcompile([ex-4.1.sv])
+testcompile([ex-4.2.sv])
+testcompile([ex-4.4a.sv])
+testcompile([ex-4.4b.sv])
+testcompile([ex-4.5.sv])
+testcompile([ex-5.1.sv])
+testcompile([ex-5.7.sv])
+testcompile([ex-9.sv])
+testcompile([ex-save-all.sv])
+testcompile([example.sv])
+testcompile([exn-2.3b.sv])
+testcompile([exn-5.4.sv])
+testcompile([t-complex.sv])
+testcompile([t-exists.sv])
+testcompile([t-fileinto.sv])
+testcompile([t-mailutils.sv])

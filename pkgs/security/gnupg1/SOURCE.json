@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gnupg-1.4.23.tar.bz2",
+ "sha256": "c9462f17e651b6507848c08c430c791287cd75491f8b5a8b50c6ed46b12678ba",
+ "strip_prefix": "gnupg-1.4.23",
+ "version": "1.4.23",
+ "license": "GPLv3+",
+ "origin": "security/gnupg1",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-doc_Makefile.in",
+  "patches/patch-g10_Makefile.in",
+  "patches/patch-mpi_config.links",
+  "patches/patch-mpi_longlong.h",
+  "patches/patch-security_gnupg1_files_patch-g10-trustdb.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "062e56c4db9bdfd3ef40a6775a75eb7c328e00642182c8fab59678374ee0286f"
+}

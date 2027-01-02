@@ -1,0 +1,93 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2007-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+m4_pushdef([MUT_SIEVE_EXT_NAME],[moderator])
+
+MUT_SIEVE_EXT_TEST([program discard],[mod00],
+[require "moderator";
+
+moderator :program "discard;";
+],
+[cp ${abs_top_srcdir}/sieve/tests/moderator.mbox mailbox
+chmod +w mailbox
+
+MAIL_DUMP=`pwd`/mail.dump
+export MAIL_DUMP
+sieve MUT_SIEVE_CMDLINE MUT_SIEVE_OPTIONS -f ./mailbox prog || exit 1
+cat $MAIL_DUMP
+],
+[[MSGID: 0001
+SENDER: foobar@nonexistent.net
+NRCPT: 1
+RCPT[0]: bug-foobar-request@example.org
+LENGTH: 94
+To: bug-foobar-request@example.org
+Subject: confirm 7e02c99a82a21a2349291a4f142ee2347bb5fd0b
+
+
+]],
+[DISCARD on msg uid 0: marking as deleted
+MODERATOR on msg uid 1: discarding message
+])
+
+MUT_SIEVE_EXT_TEST([program address discard],[mod01],
+[require "moderator";
+
+moderator :program "discard;" :address "<sergiusz@example.org>";
+],
+[cp ${abs_top_srcdir}/sieve/tests/moderator.mbox mailbox
+chmod +w mailbox
+
+MAIL_DUMP=`pwd`/mail.dump
+export MAIL_DUMP
+sieve MUT_SIEVE_CMDLINE MUT_SIEVE_OPTIONS -f ./mailbox prog || exit 1
+cat $MAIL_DUMP
+],
+[[MSGID: 0001
+SENDER: sergiusz@example.org
+NRCPT: 1
+RCPT[0]: bug-foobar-request@example.org
+LENGTH: 123
+To: bug-foobar-request@example.org
+Subject: confirm 7e02c99a82a21a2349291a4f142ee2347bb5fd0b
+From: <sergiusz@example.org>
+
+
+]],
+[DISCARD on msg uid 0: marking as deleted
+MODERATOR on msg uid 1: discarding message
+])
+
+MUT_SIEVE_EXT_TEST([program keep],[mod02],
+[require "moderator";
+
+moderator :program "keep;";
+],
+[cp ${abs_top_srcdir}/sieve/tests/moderator.mbox mailbox
+chmod +w mailbox
+
+MAIL_DUMP=`pwd`/mta.diag
+export MAIL_DUMP
+sieve MUT_SIEVE_CMDLINE MUT_SIEVE_OPTIONS -f ./mailbox prog || exit $?
+test -f $MAIL_DUMP && echo $MAIL_DUMP
+exit 0
+],
+[],
+[KEEP on msg uid 0
+MODERATOR on msg uid 1: keeping message
+])
+
+m4_popdef([MUT_SIEVE_EXT_NAME])

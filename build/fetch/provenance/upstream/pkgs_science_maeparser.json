@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/schrodinger/maeparser/tar.gz/v1.3.3",
+ "version": "v1.3.3",
+ "license": "MIT",
+ "origin": "science/maeparser",
+ "package": "//pkgs/science/maeparser",
+ "tarball_sha256": "78e7571a779ea4952e752ecef57c62fb26463947e29ef7f4b31b11988d88ca07",
+ "imported_patches": [],
+ "result_digest": "5837f3a73b377cc3c6f885718c0670ea30e1bb99c07927dcfea75377931d95a8",
+ "dropped_build_files": []
+}

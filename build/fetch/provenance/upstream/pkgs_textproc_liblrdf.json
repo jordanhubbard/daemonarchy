@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/swh/LRDF/tar.gz/v0.6.1",
+ "version": "v0.6.1",
+ "license": "GPLv2",
+ "origin": "textproc/liblrdf",
+ "package": "//pkgs/textproc/liblrdf",
+ "tarball_sha256": "d579417c477ac3635844cd1b94f273ee2529a8c3b6b21f9b09d15f462b89b1ef",
+ "imported_patches": [
+  "patches/patch-configure.ac"
+ ],
+ "result_digest": "768241437e1c7a1959fe1a240af043c0b4d8e5b6e461f18190cf0a5e035cac62",
+ "dropped_build_files": []
+}

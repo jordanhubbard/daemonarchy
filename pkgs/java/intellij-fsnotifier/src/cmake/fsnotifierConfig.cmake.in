@@ -1,0 +1,17 @@
+@PACKAGE_INIT@
+include(${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@Targets.cmake)
+
+set_and_check(@PROJECT_NAME@_INCLUDE_DIR "@PACKAGE_INCLUDE_INSTALL_DIR@")
+set_and_check(@PROJECT_NAME@_LIBRARY_DIR "@PACKAGE_LIB_INSTALL_DIR@")
+
+include(CMakeFindDependencyMacro)
+# dependency => required ; package => optional
+find_dependency(Threads)
+find_dependency(PkgConfig)
+pkg_search_module(INOTIFY libinotify REQUIRED) # No clear way to use PkgConfig within CMakeFindDependencyMacro ...
+# no optional packages
+
+check_required_components(fsnotifier_sharedlib fsnotifier_staticlib fsnotifier fsnotifier-static)
+
+include(FindPackageMessage)
+find_package_message(@PROJECT_NAME@ "Found @PROJECT_NAME@: ${@PROJECT_NAME@_LIBRARY_DIR}" "[${@PROJECT_NAME@_LIBRARY_DIR}][${@PROJECT_NAME@_INCLUDE_DIR}]")

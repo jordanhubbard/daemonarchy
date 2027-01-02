@@ -1,0 +1,78 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2010-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+dnl ------------------------------------------------------------
+dnl MBDEL_TEST([FORMAT], [PROG],
+dnl             [CODE], [STDOUT = `'], [STDERR = `'],
+dnl             [RUN-IF-FAIL], [RUN-IF-PASS])
+m4_pushdef([MBDEL_TEST],[
+AT_SETUP([Mailbox deletion: $1])
+AT_KEYWORDS([mailbox mbdel mbdel-$1])
+AT_CHECK([$2],[$3],[$4],[$5],[$6],[$7],[$8])
+AT_CLEANUP
+])
+
+dnl ------------------------------------------------------------
+MBDEL_TEST([mbox],
+[MUT_MBCOPY($abs_top_srcdir/testsuite/spool/mbox1)
+mbdel mbox:mbox1 || exit 2
+test -f mbox1
+],
+[1])
+
+MBDEL_TEST([mh],
+[test "$MH_SUPPORT" = yes || AT_SKIP_TEST
+mbox2dir -m -p -u mbox1 $spooldir/mbox1
+mbdel mh:mbox1 || exit 2
+test -d mbox1
+],
+[1])
+
+MBDEL_TEST([maildir],
+[test "$MAILDIR_SUPPORT" = yes || AT_SKIP_TEST
+mbox2dir -p -u mbox1 $spooldir/mbox1
+mbdel maildir:mbox1 || exit 2
+test -d mbox1
+],
+[1])
+
+MBDEL_TEST([mh with subdirs],
+[test "$MH_SUPPORT" = yes || AT_SKIP_TEST
+mbox2dir -m -p -u mbox1 $spooldir/mbox1
+mkdir mbox1/subfolder
+mbdel mh:mbox1 || exit 2
+test -d mbox1 && find mbox1
+],
+[0],
+[mailbox removed, but has subfolders
+mbox1
+mbox1/subfolder
+])
+
+MBDEL_TEST([maildir with subdirs],
+[test "$MAILDIR_SUPPORT" = yes || AT_SKIP_TEST
+mbox2dir -p -u mbox1 $spooldir/mbox1
+mkdir mbox1/subfolder
+mbdel maildir:mbox1 || exit 2
+test -d mbox1 && find mbox1
+],
+[0],
+[mailbox removed, but has subfolders
+mbox1
+mbox1/subfolder
+])
+
+m4_popdef([MBDEL_TEST])

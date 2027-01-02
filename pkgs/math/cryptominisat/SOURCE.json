@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/msoos/cryptominisat/tar.gz/5.11.21",
+ "sha256": "288fd53d801909af797c72023361a75af3229d1806dbc87a0fcda18f5e03763b",
+ "strip_prefix": "cryptominisat-5.11.21",
+ "version": "5.11.21",
+ "license": "MIT LGPL21",
+ "origin": "math/cryptominisat",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3445c910ec2b0e5fef336a1bb0e3849562d254efd9cf64cb2a162057678e944a",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

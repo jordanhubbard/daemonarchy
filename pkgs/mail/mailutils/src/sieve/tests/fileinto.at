@@ -1,0 +1,70 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+m4_pushdef([MUT_SIEVE_OPTIONS],[--set ":mailbox:folder=`pwd`"])
+
+MUT_TESTCASE([fileinto],[],
+[require "fileinto";
+fileinto "file";
+],
+[cp $abs_top_srcdir/testsuite/spool/MUT_SIEVE_MAILBOX expout
+sed -e '/^X-IMAPbase:/d' -e '/^X-UID:/d' file
+],
+[0],
+[expout],
+[FILEINTO on msg uid 1: delivering into file
+FILEINTO on msg uid 2: delivering into file
+FILEINTO on msg uid 3: delivering into file
+])
+
+MUT_TESTCASE([fileinto :interdir],[],
+[require "fileinto";
+fileinto :interdir "a/b/file";
+],
+[cp $abs_top_srcdir/testsuite/spool/MUT_SIEVE_MAILBOX expout
+sed -e '/^X-IMAPbase:/d' -e '/^X-UID:/d' a/b/file
+],
+[0],
+[expout],
+[FILEINTO on msg uid 1: delivering into a/b/file
+FILEINTO on msg uid 2: delivering into a/b/file
+FILEINTO on msg uid 3: delivering into a/b/file
+])
+
+AT_SETUP([fileinto :permissions])
+AT_KEYWORDS([fileinto])
+AT_CHECK([MUT_MBCOPY($abs_top_srcdir/testsuite/spool/MUT_SIEVE_MAILBOX)])
+MUT_SIEVE_RUN([require "fileinto";
+fileinto :interdir :permissions "g=w,o=r" "a/b/file";
+],
+[./MUT_SIEVE_MAILBOX],
+[cp $abs_top_srcdir/testsuite/spool/MUT_SIEVE_MAILBOX expout
+sed -e '/^X-IMAPbase:/d' -e '/^X-UID:/d' a/b/file],
+[0],
+[expout],
+[FILEINTO on msg uid 1: delivering into a/b/file
+FILEINTO on msg uid 2: delivering into a/b/file
+FILEINTO on msg uid 3: delivering into a/b/file
+])
+
+AT_CHECK([ls -l a/b/file | cut -f 1 -d ' '],
+[0],
+[-rw--w-r--
+])
+
+AT_CLEANUP
+
+m4_popdef([MUT_SIEVE_OPTIONS])

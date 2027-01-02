@@ -1,0 +1,85 @@
+# This file is part of GNU Mailutils. -*- Autotest -*-
+# Copyright (C) 2010-2025 Free Software Foundation, Inc.
+#
+# GNU Mailutils is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# GNU Mailutils is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([DOT encode])
+AT_KEYWORDS([filter encode dot])
+AT_CHECK([
+AT_DATA([input],[line 1
+.line 2
+end.
+])
+fltst dot encode read < input
+],
+[0],
+[line 1
+..line 2
+end.
+.
+])
+AT_CLEANUP
+
+AT_SETUP([DOT decode])
+AT_KEYWORDS([filter decode dot])
+AT_CHECK([
+AT_DATA([input],[line 1
+..line 2
+end.
+.
+])
+fltst dot decode read < input
+],
+[0],
+[line 1
+.line 2
+end.
+])
+AT_CLEANUP
+
+AT_SETUP([DOT empty input])
+AT_KEYWORDS([DOT empty input])
+AT_CHECK([fltst dot encode read < /dev/null],
+[0],
+[.
+])
+AT_CLEANUP
+
+AT_SETUP([DOT decode single line input])
+AT_KEYWORDS([DOT one-line])
+AT_CHECK(
+[AT_DATA([input],[
+.
+])
+fltst dot decode read < input
+],
+[0],
+[
+])
+AT_CLEANUP
+
+AT_SETUP([DOT reversibility])
+AT_KEYWORDS([filter dot])
+AT_CHECK([
+AT_DATA([input],[.
+..
+...LIN
+....
+.....
+])
+fltst dot encode read < input | fltst dot decode read | cmp input -
+],
+[0])
+AT_CLEANUP
+

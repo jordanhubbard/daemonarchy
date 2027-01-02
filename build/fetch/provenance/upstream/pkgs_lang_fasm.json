@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/fasm-1.73.35.tar.gz",
+ "version": "1.73.35",
+ "license": "BSD2CLAUSE",
+ "origin": "lang/fasm",
+ "package": "//pkgs/lang/fasm",
+ "tarball_sha256": "08182b0dc29c8c11a3fe9f6cd4b0fa96022d4ea7843bec35916bb1f67c49e443",
+ "imported_patches": [],
+ "result_digest": "3c29533fd3531f335315d4a4b6eae9824c645b0511d9041f2e8a9b46f1dde324",
+ "dropped_build_files": []
+}

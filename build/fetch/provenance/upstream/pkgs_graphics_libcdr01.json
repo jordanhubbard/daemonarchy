@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libcdr-0.1.9.tar.xz",
+ "version": "0.1.9",
+ "license": "MPL20",
+ "origin": "graphics/libcdr01",
+ "package": "//pkgs/graphics/libcdr01",
+ "tarball_sha256": "f7bb6abdd7f226820f288a93dd8d07759833c0250d9e202af90f9b312c4665a3",
+ "imported_patches": [],
+ "result_digest": "72c9bafc74aeb5ef77c0cce9dd494496f9f9330c9cf09434b2e489a7670f0a57",
+ "dropped_build_files": []
+}

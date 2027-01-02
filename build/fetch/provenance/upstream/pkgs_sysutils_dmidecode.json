@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dmidecode-3.7.tar.xz",
+ "version": "3.7",
+ "license": "GPLv2",
+ "origin": "sysutils/dmidecode",
+ "package": "//pkgs/sysutils/dmidecode",
+ "tarball_sha256": "2c3aed12c85a1e6a9410d406d5e417c455466dc1bc7c89278bb32cf7cad91e8a",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "17c2db5a05a54d8a15979d211339903ac24a1b384b6fd11c849089657314a357",
+ "dropped_build_files": []
+}

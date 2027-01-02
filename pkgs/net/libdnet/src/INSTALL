@@ -1,0 +1,22 @@
+
+*BSD, MacOS X, Linux
+--------------------
+
+./configure && make
+
+Solaris, IRIX, BSD/OS, HP-UX, Tru64
+-----------------------------------
+
+For firewall support, install Darren Reed's IP Filter package:
+
+	http://coombs.anu.edu.au/~avalon/
+
+For tunnel support on Solaris, install the Universal TUN/TAP Driver:
+
+	http://vtun.sourceforge.net/tun/
+
+Unixware, AIX
+-------------
+
+These ports are incomplete. If anyone can set me up with legitimate
+root access to these platforms, it would be most appreciated. :-)

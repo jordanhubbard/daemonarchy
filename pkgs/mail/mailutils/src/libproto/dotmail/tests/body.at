@@ -1,0 +1,100 @@
+# GNU Mailutils -- a suite of utilities for electronic mail
+# Copyright (C) 2019-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+DM_MESG([body],
+[Received: (from alice@wonder.land) 
+	by wonder.land id 3314
+	for hare@wonder.land; Mon, 29 Jul 2002 22:00:19 +0100
+Date: Mon, 29 Jul 2002 22:00:14 +0100
+From: Alice  <alice@wonder.land>
+Message-Id: <200207292200.3314@wonder.land>
+To: March Hare  <hare@wonder.land>
+Subject: Re: Be specific
+Return-Path: alice@wonder.land
+
+I do, at least--at least I mean what
+I say--that's the same thing, you know.
+.
+Received: (from hatter@wonder.land) 
+	by wonder.land id 3315
+	for alice@wonder.land; Mon, 29 Jul 2002 22:00:20 +0100
+Date: Mon, 29 Jul 2002 22:00:15 +0100
+From: Hatter  <hatter@wonder.land>
+Message-Id: <200207292200.3315@wonder.land>
+To: Alice  <alice@wonder.land>
+Subject: Re: Be specific
+Return-Path: hatter@wonder.land
+
+Not the same thing a bit! You might just
+as well say that "I see what I eat" is the same thing as "I eat
+what I see"!
+.
+Received: (from hare@wonder.land) 
+	by wonder.land id 3316
+	for alice@wonder.land; Mon, 29 Jul 2002 22:00:21 +0100
+Date: Mon, 29 Jul 2002 22:00:16 +0100
+From: March Hare  <hare@wonder.land>
+Message-Id: <200207292200.3316@wonder.land>
+To: Alice  <alice@wonder.land>
+Subject: Re: Be specific
+Return-Path: hare@wonder.land
+
+..
+...
+....
+.....
+......
+.......
+.
+],
+[],[],
+[1
+body_lines
+body_size
+body_text
+2
+body_lines
+body_size
+body_text
+3
+body_lines
+body_size
+body_text
+],
+[1 current message
+1 body_lines: 2
+1 body_size: 77
+1 body_text: I do, at least--at least I mean what
+I say--that's the same thing, you know.
+
+2 current message
+2 body_lines: 3
+2 body_size: 118
+2 body_text: Not the same thing a bit! You might just
+as well say that "I see what I eat" is the same thing as "I eat
+what I see"!
+
+3 current message
+3 body_lines: 6
+3 body_size: 27
+3 body_text: .
+..
+...
+....
+.....
+......
+
+])

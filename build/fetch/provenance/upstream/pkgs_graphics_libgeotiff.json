@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libgeotiff-1.7.4.tar.gz",
+ "version": "1.7.4",
+ "license": "MIT",
+ "origin": "graphics/libgeotiff",
+ "package": "//pkgs/graphics/libgeotiff",
+ "tarball_sha256": "c598d04fdf2ba25c4352844dafa81dde3f7fd968daa7ad131228cd91e9d3dc47",
+ "imported_patches": [],
+ "result_digest": "34db3981f4e1c54c2a62d606824a7176081474dd297e015762c6532b976ede5e",
+ "dropped_build_files": []
+}

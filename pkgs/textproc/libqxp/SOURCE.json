@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libqxp-0.0.0.tar.xz",
+ "sha256": "0dd32afbf1c889debc28848b260c1bdc0eba5f57504476b787e164f7c59776d5",
+ "strip_prefix": "libqxp-0.0.0",
+ "version": "0.0.0",
+ "license": "MPL20",
+ "origin": "textproc/libqxp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac",
+  "patches/patch-src_lib_QXPBlockParser.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d0fb3afb21caf57ffe64fb4069c23631a19745ac1cffa2861a9e43406de14789"
+}

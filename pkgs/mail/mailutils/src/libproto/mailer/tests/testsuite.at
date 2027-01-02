@@ -1,0 +1,40 @@
+# GNU Mailutils -- a suite of utilities for electronic mail -*- autotest -*-
+# Copyright (C) 2019-2025 Free Software Foundation, Inc.
+#
+# This library is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with GNU Mailutils.  If not, see <http://www.gnu.org/licenses/>.
+
+m4_include([testsuite.inc])
+# SMTP_CHECK([COMMAND],[EXPECT])
+m4_pushdef([SEND_CHECK],
+[AT_CHECK([p=`$abs_top_builddir/testsuite/mockmta -d mta.diag`
+test $? -eq 0 || AT_SKIP_TEST
+set -- $p
+$1
+ec=$?
+kill $[2] >/dev/null 2>&1
+if test $ec -eq 0; then
+  cat mta.diag
+fi
+exit $ec
+],
+[0],
+[m4_shift($@)])])
+AT_INIT
+AT_BANNER(SMTP)
+m4_include([smtp-url.at])
+m4_include([seqsend.at])
+m4_include([smtp-msg.at])
+m4_include([smtp-str.at])
+m4_include([mboxapnd.at])
+m4_popdef([SEND_CHECK])

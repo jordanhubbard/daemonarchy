@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gpgme-2.1.2.tar.bz2",
+ "sha256": "0687a95b299871c4141f507c0f740de6b429c9ac067d0fa4e062e3264df5fb77",
+ "strip_prefix": "gpgme-2.1.2",
+ "version": "2.1.2",
+ "license": "LGPL21+",
+ "origin": "security/gpgme",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4ad1718a0a84eca76d5fb604c700063f8585c8b3d0950e541bb5c736fa4d8df7"
+}

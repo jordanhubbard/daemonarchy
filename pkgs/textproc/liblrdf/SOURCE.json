@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/swh/LRDF/tar.gz/v0.6.1",
+ "sha256": "d579417c477ac3635844cd1b94f273ee2529a8c3b6b21f9b09d15f462b89b1ef",
+ "strip_prefix": "LRDF-0.6.1",
+ "version": "v0.6.1",
+ "license": "GPLv2",
+ "origin": "textproc/liblrdf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "768241437e1c7a1959fe1a240af043c0b4d8e5b6e461f18190cf0a5e035cac62",
+ "dropped_files": [
+  ".gitignore",
+  "examples/.gitignore",
+  "src/.gitignore"
+ ]
+}
