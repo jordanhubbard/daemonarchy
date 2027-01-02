@@ -28,6 +28,7 @@
 #include "client.hpp"
 #include "farm_args.hpp"
 #include "farm_gc.hpp"
+#include "host_reqs.hpp"
 #include "release_graph.hpp"
 #include "release_verify.hpp"
 #include "release_ledger.hpp"
@@ -627,6 +628,7 @@ struct ReleaseBuildRunner {
   double last_running_line = -1e18;
 
   std::unique_ptr<BaseNames> bases;
+  HostRequirements reqs;   // what each job requires of its worker: the baseline of fleet/config.json and the declarations of its build-time closure
   std::vector<std::unique_ptr<pool::JsonAuthority>> pool_auths;
   std::mutex pool_mu;
   std::string label;
@@ -1542,12 +1544,23 @@ struct ReleaseBuildRunner {
     return ex;
   }
 
+  bool read_host_requirements(int* exit_code) {
+    std::set<std::string> all;
+    for (const auto& p : plans) for (const auto& kv : p.targets) all.insert(kv.second.begin(), kv.second.end());
+    std::string why;
+    if (!prof.host_packages.empty()) prog.stage("graph", "reading the host requirements of the recipes");
+    if (acquire_host_requirements(env, cfg, prof, commit, {all.begin(), all.end()}, &reqs, &why)) return true;
+    *exit_code = fail("the host requirements could not be read, nothing was built: " + why);
+    return false;
+  }
+
   fanout::Hooks make_hooks(const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.step_text = [this](const fanout::Chunk& c, const std::string& ev, const std::string& out) { step_text(c, ev, out); };
     h.verbose = verbose;
     h.priority = prio;
     h.closure_shards = closure_fn;
+    if (reqs.active()) h.requirements = [this](const std::vector<std::string>& t) { return reqs.of(t); };
     h.base_prefix = bases->prefix();
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [this](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
@@ -1807,6 +1820,7 @@ struct ReleaseBuildRunner {
     if (!init_ledger_and_progress(&rc)) return rc;
     if (!sync_and_prepare_targets(&rc)) return rc;
     if (!acquire_and_prepare_graph(&rc)) return rc;
+    if (!read_host_requirements(&rc)) return rc;
 
     g_interrupted = 0;
     auto old_int = signal(SIGINT, sigint), old_term = signal(SIGTERM, sigint);

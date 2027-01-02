@@ -100,6 +100,16 @@ bool parse_runner_and_limits(const Json& j, Config* c, std::string* err) {
     c->runner.cgroup_root = cg.get("root").str();
     if (cg.has("pids")) c->runner.cgroup_pids = cg.get("pids").as_int();
   }
+  const Json& hp = j.get("host_packages");
+  if (hp.is_object()) {
+    auto argv = [&](const char* k, std::vector<std::string>* out) {
+      if (!hp.has(k)) return;
+      out->clear();
+      for (const auto& a : hp.get(k).arr()) out->push_back(a.str());
+    };
+    argv("check", &c->packages.check); argv("plan", &c->packages.plan); argv("install", &c->packages.install);
+    if (hp.has("failure_ttl_seconds")) c->packages.failure_ttl = hp.get("failure_ttl_seconds").as_double(600);
+  }
   const Json& jl = j.get("jail");
   if (jl.is_object()) {
     if (jl.get("path").is_string()) c->runner.jail_path = jl.get("path").str();

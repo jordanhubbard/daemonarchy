@@ -25,6 +25,11 @@ TOOLCHAIN = {
     "cargo": [],
 }
 
+# What a build system takes from the worker when no toolchain port provides it (the host_packages of every port of that system).
+HOST_PACKAGES = {
+    "cargo": ["rust"],  # cargo and rustc from the PATH of the action
+}
+
 def toolchain_for(system):
     return TOOLCHAIN.get(system, [])
 

@@ -211,7 +211,16 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
     };
     ph.clock = [] { return mono(); };
     pool_gate_.reset(new PoolGate(ph));
+    PackageGate::Hooks gh;
+    gh.kick = [this] { pump(); };
+    package_gate_.reset(new PackageGate(cfg_.packages, gh));
     sched_.set_start_gate([this](const TaskPtr& t, int budget) {
+      std::string why;   // first what the host lacks: a task that cannot run here must not claim anything
+      switch (package_gate_->check(t->host_packages, &why)) {
+        case PackageGate::Out::Defer: return 1;
+        case PackageGate::Out::Refuse: t->error = kRefusedPrefix + why; return 2;
+        case PackageGate::Out::Start: break;
+      }
       if (!PoolGate::is_pool_task(*t)) return 0;
       PoolGate::Out o = pool_gate_->check(t, budget);
       return o == PoolGate::Out::Start ? 0 : o == PoolGate::Out::Defer ? 1 : 2;
@@ -228,7 +237,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   state_size();   // first measurement
 }
 
-Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
+Farm::~Farm() { package_gate_.reset(); if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
 
 SrcService& Farm::srcsync() {
   std::lock_guard<std::mutex> l(srcsync_mu_);
@@ -557,6 +566,15 @@ Json Farm::submit(const Client& c, const Json& body) {
     if (!l.is_int() || l.as_int() < 1 || l.as_int() > cfg_.lease_max_seconds) bad("lease_seconds must be an integer from 1 to lease_max_seconds");
     lease = l.as_int();
   }
+  std::vector<std::string> packages;
+  if (body.has("requires")) {
+    const Json& pk = body.get("requires").get("packages");
+    if (!body.get("requires").is_object() || !pk.is_array() || pk.arr().size() > 256) bad("requires must be {\"packages\": [names]}");
+    for (const auto& x : pk.arr()) {
+      if (!x.is_string() || !valid_package_name(x.as_string())) bad("bad package name in requires");
+      packages.push_back(x.as_string());
+    }
+  }
   const Kind& kd = cfg_.kinds.at(kind);
   Limits res = limits_from(body.get("resources"), kd.has_limits ? kd.def : cfg_.def, kd.has_limits ? kd.max : cfg_.max);
 
@@ -571,7 +589,7 @@ Json Farm::submit(const Client& c, const Json& body) {
     }
   }
   auto t = std::make_shared<Task>();
-  t->id = new_id(); t->client = c.name; t->kind = kind; t->args = args; t->priority = static_cast<int>(prio); t->labels = labels;
+  t->id = new_id(); t->client = c.name; t->kind = kind; t->args = args; t->host_packages = packages; t->priority = static_cast<int>(prio); t->labels = labels;
   if (geteuid() == 0 && kd.run_as_submitter && c.uid > 0) {
     struct passwd* pw = getpwuid(static_cast<uid_t>(c.uid));
     if (pw) { t->submit_uid = static_cast<long>(pw->pw_uid); t->submit_gid = static_cast<long>(pw->pw_gid); }
@@ -1083,8 +1101,15 @@ std::string Farm::metrics() {
 
 void Farm::pump() {
   std::lock_guard<std::recursive_mutex> g(mu_);
-  sched_.pump([this](const TaskPtr& t) { start_task(t); }, [this](const TaskPtr& t) {   // a pool claim that failed verification: stolen, expired or done elsewhere
-    t->state = "cancelled"; t->finished = clock_(); t->error = "pool claim lost: the item was stolen or finished by another worker";
+  sched_.pump([this](const TaskPtr& t) { start_task(t); }, [this](const TaskPtr& t) {   // refused (host requirements), or a pool claim that failed verification
+    t->state = "cancelled"; t->finished = clock_();
+    if (t->error.rfind(kRefusedPrefix, 0) == 0) {
+      write_atomic(task_dir(t->id) + "/log", "farmd: " + t->error + "\n");
+      save(t);
+      log_event("task.refused", Json(Json::Obj{{"task", t->id}, {"reason", t->error}}));
+      return;
+    }
+    t->error = "pool claim lost: the item was stolen or finished by another worker";
     save(t);
     log_event("task.pool_dropped", Json(Json::Obj{{"task", t->id}}));
   });

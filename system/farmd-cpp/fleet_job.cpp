@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "fleet_job.hpp"
+#include "package_gate.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -40,6 +41,7 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
   // The lease is the fence: the worker stops an attempt that is not renewed, by its own clock, whether or not the network works.
   const long long lease = opt.lease_seconds > 0 ? opt.lease_seconds : std::max<long long>(static_cast<long long>(std::ceil(opt.unreachable_after)), static_cast<long long>(std::ceil(3 * opt.poll)));
   double waiting_since = 0;
+  std::map<std::string, std::string> refused;   // workers that would not start it (host requirements): not asked again
   for (int n = std::max(1, opt.resume_n);; ++n) {
     if (opt.still_owner && !opt.still_owner()) { res.state = "superseded"; return res; }
     // ---- place and submit attempt n
@@ -64,6 +66,7 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
       for (const auto& c : ranked) {
         auto cand = find(fleet, c.name);
         if (!cand) continue;
+        if (refused.count(c.name)) { why += (why.empty() ? "" : "; ") + c.name + ": " + refused[c.name]; continue; }
         Json s = spec;
         Json labels = spec.get("labels").is_object() ? spec.get("labels") : Json::object();
         labels["job"] = key; labels["attempt"] = std::to_string(n);
@@ -84,6 +87,9 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
         why += (why.empty() ? "" : "; ") + cand->name + ": " + (r.unreachable() ? "unreachable" : "busy");
       }
       if (w) break;
+      if (!ranked.empty() && skipped.empty() && std::all_of(ranked.begin(), ranked.end(), [&](const auto& c) { return refused.count(c.name) > 0; })) {
+        res.state = "refused"; res.reason = "no worker can satisfy the job's host requirements: " + why; return res;
+      }
       // Every worker that could be asked said the job is too large for it, and none was skipped for a reason that may pass: no wait will help.
       if (!ranked.empty() && too_large == ranked.size() && skipped.empty()) {
         res.state = "refused"; res.reason = "exceeds_capacity: " + too_large_msg + " (on every eligible worker)"; return res;
@@ -109,6 +115,10 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
         if (opt.fence && (st == "queued" || st == "running")) cl->heartbeat(at.id);   // best effort; a missed beat is what the lease is for
         if (st == "succeeded") { at.state = st; res.state = st; res.exit_code = 0; res.attempts.push_back(at); return res; }
         if (st == "cancelled" && g.body.get("error").str() == "lease expired") { lost = "lease-expired"; break; }
+        if (st == "cancelled" && g.body.get("error").str().rfind(kRefusedPrefix, 0) == 0) {   // it never ran there
+          refused[at.worker] = g.body.get("error").str();
+          lost = "refused"; break;
+        }
         if (st == "cancelled") { at.state = st; res.state = st; res.attempts.push_back(at); return res; }
         if (st == "failed") {
           const std::string err = g.body.get("error").str();
@@ -127,11 +137,11 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
       }
       if (lost.empty()) nap(opt.poll);
     }
-    at.state = "lost"; at.cause = lost;
+    at.state = lost == "refused" ? "refused" : "lost"; at.cause = lost;
     res.attempts.push_back(at);
     if (opt.on_attempt) opt.on_attempt(at);
-    say("worker " + at.worker + " lost the job (" + lost + ")");
-    if (n > opt.retries) { res.state = "retries-exhausted"; return res; }
+    say(lost == "refused" ? "worker " + at.worker + " would not start the job (" + refused[at.worker] + ")" : "worker " + at.worker + " lost the job (" + lost + ")");
+    if (lost != "refused" && n > opt.retries + static_cast<int>(refused.size())) { res.state = "retries-exhausted"; return res; }
     last_cause = lost; last_worker = at.worker; last_id = at.id;
     nap(opt.min_interval);
   }

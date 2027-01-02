@@ -9,6 +9,11 @@ Json Task::to_json(bool internal) const {
   Json a = Json::array();
   for (const auto& s : args) a.push(s);
   o["args"] = a;
+  if (!host_packages.empty()) {
+    Json pk = Json::array();
+    for (const auto& s : host_packages) pk.push(s);
+    o["requires"] = Json(Json::Obj{{"packages", pk}});
+  }
   o["priority"] = priority;
   Json l = Json::object();
   for (const auto& kv : labels) l[kv.first] = kv.second;
@@ -42,6 +47,8 @@ bool Task::from_json(const Json& j, Task* t) {
   t->args.clear();
   for (const auto& a : j.get("args").arr()) t->args.push_back(a.str());
   t->priority = static_cast<int>(j.get("priority").as_int());
+  t->host_packages.clear();
+  for (const auto& p : j.get("requires").get("packages").arr()) t->host_packages.push_back(p.str());
   t->labels.clear();
   for (const auto& kv : j.get("labels").obj()) t->labels[kv.first] = kv.second.str();
   const Json& r = j.get("resources");

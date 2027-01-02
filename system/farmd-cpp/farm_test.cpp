@@ -601,6 +601,33 @@ TEST(a_task_that_is_silent_but_working_or_slow_but_talking_is_not_stuck) {
   CHECK(wait_for([&] { return terminal(f, busy); }));
 }
 
+// The host requirements of a task ("requires"): the package commands here are true and false, so nothing is installed.
+TEST(a_task_whose_host_requirements_cannot_be_met_is_refused_without_running) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object();
+  o["host_packages"] = J(R"({"check":["/bin/false"],"plan":[],"install":["/bin/false"]})");
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["echo ran"],"requires":{"packages":["rust","llvm22"]}})");
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  Json d = f.get(admin(), id);
+  CHECK_EQ(d.get("state").str(), std::string("cancelled"));
+  CHECK(d.get("error").str().rfind("refused: cannot install host packages llvm22 rust", 0) == 0);
+  CHECK_EQ(d.get("requires").get("packages").arr().size(), size_t(2));
+  long long size;
+  CHECK(f.logs(admin(), id, 0, 1 << 20, &size).find("ran") == std::string::npos);
+  CHECK_EQ(expect_error([&] { f.submit(admin(), J(R"({"kind":"echo","requires":{"packages":["-f"]}})")); }).status, 400);
+}
+
+TEST(a_task_starts_once_its_host_requirements_are_met) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object();
+  o["host_packages"] = J(R"({"check":["/bin/true"],"plan":[],"install":[]})");
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["echo ran"],"requires":{"packages":["rust"]}})");
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  CHECK_EQ(f.get(admin(), id).get("state").str(), std::string("succeeded"));
+}
+
 TEST_MAIN()
 
 // A slow or stalled disk must not stop the API: every directory walk (store size, task disk quota, GC) runs without the lock the handlers take.

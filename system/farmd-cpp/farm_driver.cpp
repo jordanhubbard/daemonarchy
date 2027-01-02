@@ -143,6 +143,10 @@ class RealEnv : public Env {
   }
   Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
                            const std::map<std::string, std::string>& extra) override {
+    return submit_requiring(w, key, wall, lk, lv, script, priority, extra, {});
+  }
+  Submitted submit_requiring(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
+                             const std::map<std::string, std::string>& extra, const std::vector<std::string>& packages) override {
     Submitted s;
     ensure_watch(w);
     Json spec = Json::object();
@@ -159,6 +163,11 @@ class RealEnv : public Env {
     if (!build_label.empty()) labels["build"] = build_label;
     spec["labels"] = labels;
     if (priority != 0) spec["priority"] = static_cast<long long>(priority);
+    if (!packages.empty()) {
+      Json pk = Json::array();
+      for (const auto& x : packages) pk.push(x);
+      spec["requires"] = Json(Json::Obj{{"packages", pk}});
+    }
     spec["on_stall"] = "retry";   // a chunk is safe to run again, so a worker that finds it stuck does that itself (docs/farm-usage.md)
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
     if (r.ok()) { s.kind = Sub::Ok; s.id = r.body.get("id").str(); if (s.id.empty()) s.kind = Sub::Away; return s; }
@@ -344,6 +353,8 @@ bool load_profile(const std::string& repo, Profile* p, std::string* err) {
   const Json& b = j.get("bazel");
   p->config = b.get("config").str("freebsd");
   p->jobs = b.get("jobs").as_int(8);
+  p->host_packages.clear();
+  for (const auto& x : j.get("packages").arr()) p->host_packages.push_back(x.str());
   for (const auto& t : b.get("excluded_tests").arr()) p->excluded_tests.insert(t.str());
   return true;
 }

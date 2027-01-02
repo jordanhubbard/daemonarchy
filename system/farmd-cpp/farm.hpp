@@ -192,6 +192,7 @@ class Farm {
   std::mutex save_mu_;
   std::atomic<int> active_waiters_{0};
   std::unique_ptr<pool::PoolRegistry> pools_;
+  std::unique_ptr<PackageGate> package_gate_;
   std::unique_ptr<PoolGate> pool_gate_;   // last: its thread calls back into the farm and must stop first
 };
 

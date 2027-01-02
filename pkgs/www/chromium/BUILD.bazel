@@ -148,6 +148,8 @@ rm -rf "$TMPDIR"
     env = {
         "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
     },
+    # what the checks at the start of the recipe ask of the worker (pkg names)
+    host_packages = ["gperf", "libpci", "llvm22", "nasm", "node", "rust"],
     origin = "www/chromium",
     owner = "desktop",
     pname = "chromium",
