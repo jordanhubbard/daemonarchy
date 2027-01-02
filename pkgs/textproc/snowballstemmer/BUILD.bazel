@@ -13,9 +13,9 @@ port(
     do_install = [
         "install -m 555 ${WRKSRC}/stemwords ${STAGEDIR}/usr/local/bin",
         "install -m 0644 ${WRKSRC}/include/libstemmer.h ${STAGEDIR}/usr/local/include",
-        "install -m 0644 ${WRKSRC}/libstemmer.so.3.2.0 ${STAGEDIR}/usr/local/lib",
-        "install -l rs ${STAGEDIR}/usr/local/lib/libstemmer.so.3.2.0 \t\t${STAGEDIR}/usr/local/lib/libstemmer.so.3",
-        "install -l rs ${STAGEDIR}/usr/local/lib/libstemmer.so.3.2.0 \t\t${STAGEDIR}/usr/local/lib/libstemmer.so",
+        "install -m 0644 ${WRKSRC}/libstemmer.so.3.2.1 ${STAGEDIR}/usr/local/lib",
+        "install -l rs ${STAGEDIR}/usr/local/lib/libstemmer.so.3.2.1 \t\t${STAGEDIR}/usr/local/lib/libstemmer.so.3",
+        "install -l rs ${STAGEDIR}/usr/local/lib/libstemmer.so.3.2.1 \t\t${STAGEDIR}/usr/local/lib/libstemmer.so",
     ],
     make_args = [],
     plist_files = [
@@ -23,7 +23,7 @@ port(
         "include/libstemmer.h",
         "lib/libstemmer.so",
         "lib/libstemmer.so.3",
-        "lib/libstemmer.so.3.2.0",
+        "lib/libstemmer.so.3.2.1",
     ],
     plist_sub = {
         "DATADIR": "share/snowballstemmer",
@@ -38,7 +38,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "snowballstemmer",
-        "PORTVERSION": "3.2.0",
+        "PORTVERSION": "3.2.1",
         "SITE_ARCH": "lib/perl5/site_perl/mach/5.42",
         "SITE_PERL": "lib/perl5/site_perl",
         "WWWDIR": "www/snowballstemmer",
@@ -46,7 +46,7 @@ port(
     tolerate_unlisted = ["share/doc/snowballstemmer", "share/examples/snowballstemmer"],
 )
 
-# snowballstemmer 3.1.1 (plain gmake, shared libstemmer).
+# snowballstemmer 3.2.1 (plain gmake, shared libstemmer).
 load("//build/rules:pkg.bzl", "upstream_build")
 upstream_build(
     name = "snowballstemmer",
@@ -63,9 +63,9 @@ gmake CC=cc -f GNUmakefile -j "${JOBS:-8}" >"$TMPDIR/b.log" 2>&1 || { tail -40 "
 mkdir -p "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/include"
 install -m 0755 stemwords "$STAGE_OUT/usr/bin/stemwords"
 install -m 0444 include/libstemmer.h "$STAGE_OUT/usr/include/libstemmer.h"
-install -m 0755 libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3.1.1"
-ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3"
-ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so"
+install -m 0755 libstemmer.so.3.2.1 "$STAGE_OUT/usr/lib/libstemmer.so.3.2.1"
+ln -s libstemmer.so.3.2.1 "$STAGE_OUT/usr/lib/libstemmer.so.3"
+ln -s libstemmer.so.3.2.1 "$STAGE_OUT/usr/lib/libstemmer.so"
 """,
     visibility = ["//visibility:public"],
     origin = "textproc/snowballstemmer",
@@ -73,5 +73,5 @@ ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so"
     pname = "snowballstemmer",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "3.1.1",
+    version = "3.2.1",
 )

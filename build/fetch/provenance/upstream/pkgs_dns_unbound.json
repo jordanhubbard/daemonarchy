@@ -1,11 +1,11 @@
 {
- "url": "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz",
- "version": "1.26.2",
+ "url": "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz",
+ "version": "1.26.3",
  "license": "BSD-3-Clause",
  "origin": "dns/unbound",
  "package": "//pkgs/dns/unbound",
- "tarball_sha256": "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7",
+ "tarball_sha256": "9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04",
  "imported_patches": [],
- "result_digest": "203541f2941a64622740f82e3e9def7c3f51fad0d54e04a51758eebae8a3a423",
+ "result_digest": "ccef02b8858295cdfd5920a194f0ed3a7d307cb486325ad320f95d87ae879d0a",
  "dropped_build_files": []
 }

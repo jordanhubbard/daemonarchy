@@ -36,7 +36,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "qtpass",
-        "PORTVERSION": "1.8.4",
+        "PORTVERSION": "1.8.6",
         "QT_ARCHDIR": "lib/qt6",
         "QT_BINDIR": "lib/qt6/bin",
         "QT_DATADIR": "share/qt6",

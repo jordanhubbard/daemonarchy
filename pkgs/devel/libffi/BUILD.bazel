@@ -30,13 +30,13 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "libffi",
-        "PORTVERSION": "3.8.2",
+        "PORTVERSION": "3.8.3",
         "WWWDIR": "www/libffi",
     },
     tolerate_unlisted = ["share/doc/libffi", "share/examples/libffi"],
 )
 
-# libffi 3.8.0 (autotools). Replaces the port devel/libffi. Port steps kept: --disable-multi-os-directory, -Wl,--undefined-version, the -Wno-psabi removal in the test suite (applied to the tree).
+# libffi 3.8.3 (autotools). Replaces the port devel/libffi. Port steps kept: --disable-multi-os-directory, -Wl,--undefined-version, the -Wno-psabi removal in the test suite (applied to the tree).
 load("//build/rules:pkg.bzl", "upstream_seed")
 
 # An upstream_seed: python312 (a tool of every upstream_build recipe) links it for _ctypes, which mesa's generators import.
@@ -65,5 +65,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     tools = ["//pkgs/devel/gmake:gmake"],
-    version = "3.8.0",
+    version = "3.8.3",
 )

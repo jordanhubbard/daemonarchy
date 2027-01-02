@@ -32,7 +32,7 @@ port(
         "PORTDOCS": "",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "libplist",
-        "PORTVERSION": "2.7.0",
+        "PORTVERSION": "2.9.1",
         "WWWDIR": "www/libplist",
     },
     docsdir = "share/doc/libplist",

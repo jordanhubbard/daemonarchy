@@ -24,7 +24,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "xtensor",
-        "PORTVERSION": "0.27.1",
+        "PORTVERSION": "0.27.2",
         "WWWDIR": "www/xtensor",
     },
     tolerate_unlisted = ["share/doc/xtensor", "share/examples/xtensor"],

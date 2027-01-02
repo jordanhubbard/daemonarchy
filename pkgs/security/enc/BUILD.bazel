@@ -31,7 +31,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "enc",
-        "PORTVERSION": "1.1.5",
+        "PORTVERSION": "1.2.0",
         "WWWDIR": "www/enc",
     },
     tolerate_unlisted = ["share/doc/enc", "share/examples/enc"],

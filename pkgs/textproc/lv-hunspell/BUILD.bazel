@@ -9,7 +9,7 @@ port(
     portname = "hunspell",
     system = "recipe",
     src = "@ports_hub//:textproc_lv_hunspell_src",
-    distname_dir = "lv_LV-1.5.0",
+    distname_dir = "lv_LV-1.7.0",
     do_install = [
         "mkdir -p ${STAGEDIR}/usr/local/share/hunspell/",
         "install -m 0644 ${WRKSRC}/lv_LV.aff ${WRKSRC}/lv_LV.dic ${STAGEDIR}/usr/local/share/hunspell/",
@@ -26,7 +26,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "hunspell",
-        "PORTVERSION": "1.5.0",
+        "PORTVERSION": "1.7.0",
         "WWWDIR": "www/hunspell",
     },
     tolerate_unlisted = ["share/doc/hunspell", "share/examples/hunspell"],

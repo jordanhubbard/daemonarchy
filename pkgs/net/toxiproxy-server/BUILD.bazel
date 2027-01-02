@@ -12,7 +12,7 @@ port(
     files = glob(["files/*"], exclude = ["files/patch-*"]),
     go_buildflags = [
         "-ldflags",
-        " \t\t\t-X 'github.com/Shopify/toxiproxy/v2.Version=2.12.0'",
+        " \t\t\t-X 'github.com/Shopify/toxiproxy/v2.Version=2.13.0'",
         "-buildmode=exe",
         "-v",
         "-trimpath",
@@ -26,7 +26,7 @@ port(
     sub_files = ["toxiproxy-server"],
     sub_list = {
         "PORTNAME": "toxiproxy-server",
-        "PORTVERSION": "2.12.0",
+        "PORTVERSION": "2.13.0",
     },
     plist_files = ["bin/toxiproxy-server"],
     auto_files = ["etc/rc.d/toxiproxy-server"],
@@ -39,7 +39,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "toxiproxy-server",
-        "PORTVERSION": "2.12.0",
+        "PORTVERSION": "2.13.0",
         "WWWDIR": "www/toxiproxy-server",
     },
     tolerate_unlisted = ["share/doc/toxiproxy-server", "share/examples/toxiproxy-server"],
