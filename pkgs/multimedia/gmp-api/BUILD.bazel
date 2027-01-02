@@ -45,7 +45,7 @@ if command -v patchelf >/dev/null 2>&1; then
 fi
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
-if [ -d "$OUT/usr/local" ] && [ "make" = make ]; then (cd "$OUT/usr/local" && tar cf - .) | (cd "$OUT/usr" && tar xf -); rm -rf "$OUT/usr/local"; fi
+if [ -d "$OUT/usr/local" ] && [ "make" = make ]; then (set -o pipefail; (cd "$OUT/usr/local" && tar cf - .) | (cd "$OUT/usr" && tar xf -)); rm -rf "$OUT/usr/local"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
 """,
     origin = "multimedia/gmp-api",
