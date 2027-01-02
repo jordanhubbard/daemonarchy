@@ -99,6 +99,10 @@ TEST(bazel_logs_are_parsed_for_actions_cache_hits_and_tests) {
   CHECK_EQ(r.get("tests_cached_hits").as_int(), 1);
   CHECK_EQ(r.get("failed").arr().size(), 1u);
   CHECK_EQ(r.get("failed").arr()[0].str(), std::string("//tests:y_sh"));
+  CHECK(r.get("skipped_uploads").arr().empty());
+  Json wrote = parse_log("WARNING: /src/pkgs/devel/libevent/BUILD.bazel:1:15: Skipping uploading outputs because of concurrent modifications with "
+                         "--guard_against_concurrent_changes enabled: pkgs/devel/libevent/src/configure was modified during execution\n");
+  CHECK_EQ(wrote.get("skipped_uploads").arr().size(), 1u);
   Json empty = parse_log("nothing here\n");
   CHECK(empty.get("hit_rate").is_null());
   CHECK(empty.get("bazel_elapsed_s").is_null());

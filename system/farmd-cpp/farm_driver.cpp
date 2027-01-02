@@ -473,6 +473,7 @@ Json parse_log(const std::string& text) {
   bool have_proc = false, have_elapsed = false;
   double elapsed = 0;
   std::set<std::string> failed;
+  Json skipped = Json::array();
   static const std::regex proc_re("INFO: (\\d+) processes?: (.*)"), elapsed_re("Elapsed time: ([0-9.]+)s"), exec_re("Executed (\\d+) out of (\\d+) tests?: (\\d+) tests? pass"),
       kind_re("(\\d+) ([a-z][\\w -]*?)(,|\\.?$)");
   bool have_exec = false;
@@ -494,6 +495,8 @@ Json parse_log(const std::string& text) {
       executed = atoll(m[1].str().c_str()); total = atoll(m[2].str().c_str()); pass = atoll(m[3].str().c_str());
     }
     for (size_t p = line.find("(cached)"); p != std::string::npos; p = line.find("(cached)", p + 8)) cached++;
+    // an action wrote to one of its inputs: Bazel keeps its outputs out of the cache, and every later build does the work again
+    if (line.find("Skipping uploading outputs") != std::string::npos && skipped.arr().size() < 100) skipped.push(trim(line).substr(0, 500));
     if (line.rfind("//", 0) == 0) {   // ^(//\S+)\s+.*FAILED
       size_t sp = line.find_first_of(" \t\r");
       if (sp != std::string::npos && line.find("FAILED", sp + 1) != std::string::npos) failed.insert(line.substr(0, sp));
@@ -509,6 +512,7 @@ Json parse_log(const std::string& text) {
   Json f = Json::array();
   for (const auto& x : failed) f.push(x);
   r["failed"] = f;
+  r["skipped_uploads"] = skipped;
   r["hit_rate"] = actions ? Json(std::round(static_cast<double>(hits) / static_cast<double>(actions) * 1e4) / 1e4) : Json();
   return r;
 }
@@ -679,7 +683,10 @@ Json run_one(Env& env, const FarmConfig& c, const Profile& p, const Worker& w, c
   res["mode"] = mode;
   res["seconds"] = to_int(cat("seconds"), 0);
   res["exit_code"] = exit_code;
-  res["passed"] = exit_code == 0;
+  res["passed"] = exit_code == 0 && res.get("skipped_uploads").arr().empty();
+  if (!res.get("skipped_uploads").arr().empty())
+    env.log(fmt("%s: FAILED: Bazel did not upload the outputs of %zu actions that wrote to their inputs (see skipped_uploads in the report and %s/bazel.log)", w.name.c_str(),
+                res.get("skipped_uploads").arr().size(), rundir.c_str()));
   res["log"] = rundir + "/bazel.log";
   if (!killed.empty()) { res["killed"] = killed; res["passed"] = false; }
   return res;

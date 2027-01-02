@@ -123,6 +123,19 @@ Keep pinned upstream inputs, patches and their recorded identities in
 `build/rules/pkg.bzl`, with declared dependencies and staged paths under `/usr`.
 Sources stay available for review and upstream contribution.
 
+An `upstream_build` recipe runs in a private copy of its source inputs, under a
+build path the compilers rewrite (`build/rules/isolate.sh`), and the staged tree
+is cleaned of build paths afterwards (`normalise.sh`). A recipe that writes into
+its sources (edits, touches, creates or removes a file there) fails the build:
+build in a directory under `$TMPDIR`, and copy there whatever must be patched,
+touched or built in place (`cp -RL pkgs/x/y/src "$W/src"`). A farm run fails if
+Bazel skips a cache upload because an input changed. To check that a component
+builds byte for byte the same twice, on a build worker:
+
+```sh
+scripts/repro-check.sh //pkgs/print/harfbuzz:harfbuzz
+```
+
 ```sh
 # Read/generate a FreeBSD port from an explicitly selected input tree.
 bazel run //tools/portgen -- show audio/lame --ports /path/to/ports

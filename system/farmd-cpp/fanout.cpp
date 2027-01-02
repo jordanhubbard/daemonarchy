@@ -209,6 +209,8 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   return share + "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events " + root + "/events.json; "
          "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && { w=$(pwd -P); ob=" + root + "/$(printf %s \"$w\" | md5 -q 2>/dev/null || printf %s \"$w\" | md5sum | cut -c1-32); mkdir -p $ob; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >$ob/steps.events; : >$ob/steps.out; ln -sfn $ob/steps.events " + root + "/steps.events; ln -sfn $ob/steps.out " + root + "/steps.out; } && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
          "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_publish_all_actions --build_event_json_file=" + root + "/events.json " + join(targets, " ") + "; rc=$?; "
+         // A skipped upload fails the chunk. From Bazel's command.log (a task log can be truncated), before the shutdown writes over it.
+         "grep -qs 'Skipping uploading' $ob/command.log && { echo 'ERROR: an action wrote to its inputs; not cached'; rc=1; }; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
          (base.empty()
               ? "rm -rf " + root + " 2>/dev/null; "   // nothing is kept: the remote cache holds the results

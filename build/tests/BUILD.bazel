@@ -360,3 +360,11 @@ lua_test(
     script = "test_dep_env.lua",
     data = ["//build/rules:dep_env.sh"],
 )
+
+# Recipes run on private copies of their sources, under build paths that do not reach their outputs (build/rules/isolate.sh, normalise.sh).
+sh_test(
+    name = "recipe_isolation_test",
+    size = "small",
+    srcs = ["recipe_isolation_test.sh"],
+    data = ["//build/rules:isolate.sh", "//build/rules:normalise.sh"],
+)
