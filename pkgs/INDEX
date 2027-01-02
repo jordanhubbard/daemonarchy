@@ -1611,7 +1611,7 @@ mail/libsrs_alt	//pkgs/mail/libsrs_alt	daemonarchy:pkgs/mail/libsrs_alt			libsrs
 mail/mail	//pkgs/mail/mail	freebsd-src:usr.bin/mail	src:usr.bin/mail		mail tools
 mail/mailutils	//pkgs/mail/mailutils	freebsd-ports:mail/mailutils	mail/mailutils		mailutils 3.21, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.
 mail/mailwrapper	//pkgs/mail/mailwrapper	freebsd-src:usr.sbin/mailwrapper	src:usr.sbin/mailwrapper		mail tools
-mail/mairix	//pkgs/mail/mairix	daemonarchy:pkgs/mail/mairix			mairix 0.24, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.
+mail/mairix	//pkgs/mail/mairix	daemonarchy:pkgs/mail/mairix			
 mail/mbox2imap	//pkgs/mail/mbox2imap	freebsd-ports:mail/mbox2imap	mail/mbox2imap		
 mail/mbox2mdir	//pkgs/mail/mbox2mdir	freebsd-ports:mail/mbox2mdir	mail/mbox2mdir		mbox2mdir 1.4, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.
 mail/milter-regex	//pkgs/mail/milter-regex	daemonarchy:pkgs/mail/milter-regex			milter-regex 2.7, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.
