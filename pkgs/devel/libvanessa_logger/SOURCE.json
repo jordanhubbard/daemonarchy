@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/vanessa_logger-0.0.10.tar.bz2",
+ "sha256": "f5517dcd31d1af11ca2dce6a281fa3a3bedea98e0441e4b3895583c23be5353f",
+ "strip_prefix": "vanessa_logger-0.0.10",
+ "version": "0.0.10",
+ "license": "",
+ "origin": "devel/libvanessa_logger",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "40535f35facfb0fd4c2df4ef8f29580ab9b1229aa479a92354d1e075f0d6eda6"
+}

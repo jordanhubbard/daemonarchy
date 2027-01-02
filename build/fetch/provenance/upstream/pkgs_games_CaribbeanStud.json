@@ -1,0 +1,25 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/CS.tar.gz",
+ "version": "1.0",
+ "license": "MIT",
+ "origin": "games/CaribbeanStud",
+ "package": "//pkgs/games/CaribbeanStud",
+ "tarball_sha256": "eff705aab1f85e21848a745aa19b38d7b3afbd939b0c4422b7017d848d09cb05",
+ "imported_patches": [
+  "patches/patch-Bitmaps.h",
+  "patches/patch-Card.cpp",
+  "patches/patch-Card.h",
+  "patches/patch-CaribbeanStud.cpp",
+  "patches/patch-Dealer.cpp",
+  "patches/patch-Dealer.h",
+  "patches/patch-Deck.cpp",
+  "patches/patch-Hands.cpp",
+  "patches/patch-Player.h",
+  "patches/patch-Seat.cpp",
+  "patches/patch-Seat.h",
+  "patches/patch-Table.cpp",
+  "patches/patch-Xmakefile"
+ ],
+ "result_digest": "e6627db3d8e9d9f622f47043e515441f74e66c1914349155699f4565b8474e9c",
+ "dropped_build_files": []
+}

@@ -1,0 +1,17 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bogosort/0.4.2/bogosort.tar.gz",
+ "version": "0.4.2",
+ "license": "",
+ "origin": "misc/bogosort",
+ "package": "//pkgs/misc/bogosort",
+ "tarball_sha256": "bfd66ce866bb8935088873c52323a06997f627a209da1017491425d93e5510ef",
+ "imported_patches": [
+  "patches/patch-config.h.in",
+  "patches/patch-getlines.c",
+  "patches/patch-getlines.h",
+  "patches/patch-sortedp.c",
+  "patches/patch-xmalloc.c"
+ ],
+ "result_digest": "f65d1b78ede5ef7a2cf9833aa0068b19f269c3dfe68653a7a6eeb6379027b5c2",
+ "dropped_build_files": []
+}

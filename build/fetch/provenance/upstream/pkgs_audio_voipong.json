@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/voipong-2.0.tar.gz",
+ "version": "2.0",
+ "license": "",
+ "origin": "audio/voipong",
+ "package": "//pkgs/audio/voipong",
+ "tarball_sha256": "d22aac1bf7adf2fc9e0cebbc1292b763d16c8d4a0e7ebbd6d4d460201986e9a3",
+ "imported_patches": [
+  "patches/patch-Makefile.bsd"
+ ],
+ "result_digest": "9b14fc7bf0d274bf3f6e21efa67b1d7c807ad2c57ad1b8c930d5898cbff4df7a",
+ "dropped_build_files": []
+}

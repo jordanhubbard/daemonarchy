@@ -1,0 +1,209 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>A more elaborate example</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Exceptions"
+HREF="exceptions.html"><LINK
+REL="PREVIOUS"
+TITLE="Exceptions"
+HREF="exceptions.html"><LINK
+REL="NEXT"
+TITLE="Safety Features"
+HREF="safety.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="exceptions.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 10. Exceptions</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="safety.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2144"
+>10.2. A more elaborate example</A
+></H1
+><P
+>Consider the following routine, which tries to read a boolean value from a string:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>get_bool(file_name:STR):BOOL is
+   f:FILE := FILE::open_for_read(file_name);
+   if f.error then
+      raise #FILE_OPEN_EXC(file_name);
+   end;
+   s:STR := f.str;  -- Read the file into a string
+   f.close;         -- Close the file
+   res:BOOL;
+   bool ::= "";
+   i:INT := 0;
+   loop
+      until!(~(s[i].is_alpha) or (s[i].is_space) or i &#62;= s.size);
+      bool := bool + s[i];
+      i := i + 1;
+   end;
+   case bool
+   when "true","t","True","T","TRUE" then
+      return true;
+   when "false","f","False","F","FALSE" then
+      return false;
+   else
+      raise #PARSE_BAD_BOOL_EXC(s);
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above routine there are two possible errors - either the file could not be opened or  it does not contain a valid boolean.  The two cases can be distinguised at the point  when the exception is caught
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>protect
+   file_name:STR; ... set to a value
+   b:BOOL := get_bool(s);
+when FILE_OPEN_EXC then
+   #ERR + "Could not open:" + exception.file_name + "\n";
+when PARSE_BAD_BOOL_EXC then
+   #ERR + "Error in reading boolean:" + exception.str + "\n";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The classes that implement these exceptions can be fairly simple
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FILE_OPEN_EXC is
+   readonly attr str:STR:
+   create(file_name:STR):SAME is
+      res ::= new;
+      res.str := file_name;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The other exception class is very similar.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="exceptions.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="safety.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Exceptions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="exceptions.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Safety Features</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

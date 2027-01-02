@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/MersenneTwister-Lab/TinyMT/tar.gz/v1.1.2",
+ "version": "v1.1.2",
+ "license": "BSD3CLAUSE",
+ "origin": "math/tinymt",
+ "package": "//pkgs/math/tinymt",
+ "tarball_sha256": "10dfa59d500b145bd4aa6f5eeac6db66da916de832945f30965d7a6e5020198c",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "ac6da4c4b3218cf1928165305de0b4c8e35bd3a06df43690b914d09304479de0",
+ "dropped_build_files": []
+}

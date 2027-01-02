@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/uael/sv/tar.gz/v1.2",
+ "version": "v1.2",
+ "license": "UNLICENSE",
+ "origin": "devel/sv",
+ "package": "//pkgs/devel/sv",
+ "tarball_sha256": "003ca74f3485fd1a4ab809413b1765b91d4314355d244264c98546ad2556cc99",
+ "imported_patches": [],
+ "result_digest": "41b54621837e4a41fd1a626db03f1ac91daf924b09ca96bc98664cb05577dea6",
+ "dropped_build_files": []
+}

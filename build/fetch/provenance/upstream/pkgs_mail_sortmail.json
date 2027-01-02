@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/sortmail-1.20.tar.gz",
+ "version": "1.20",
+ "license": "",
+ "origin": "mail/sortmail",
+ "package": "//pkgs/mail/sortmail",
+ "tarball_sha256": "7e335351da9dc11e81ed6626bcc63ea545bdeddd62eaf3ec783dd4abf369ab63",
+ "imported_patches": [],
+ "result_digest": "f983564a8a9746e3c9811b2a28620c29a78c4dba5f25f2f4db0befa7353b09d5",
+ "dropped_build_files": []
+}

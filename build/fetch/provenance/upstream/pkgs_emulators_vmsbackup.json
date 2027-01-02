@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/VMSBACKUP4-1-1.ZIP",
+ "version": "4.1.1",
+ "license": "",
+ "origin": "emulators/vmsbackup",
+ "package": "//pkgs/emulators/vmsbackup",
+ "tarball_sha256": "90a45a27db0e07a9ac71150f093aaa0a3647d1e1969a6a9da8cdb4466bf8affc",
+ "imported_patches": [
+  "patches/patch-vmsbackup.c"
+ ],
+ "result_digest": "cd2fa85b60cb64fd3ddf859854a92fb45e52c20b8ef38b410b104ab720cbd9b7",
+ "dropped_build_files": []
+}

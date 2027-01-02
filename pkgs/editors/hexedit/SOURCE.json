@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/pixel/hexedit/tar.gz/1.6",
+ "sha256": "598906131934f88003a6a937fab10542686ce5f661134bc336053e978c4baae3",
+ "strip_prefix": "hexedit-1.6",
+ "version": "1.6",
+ "license": "GPLv2",
+ "origin": "editors/hexedit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4e3ad3b71d3d899abc37215cb42644b731590c4d8a642b1d345d2d9dd9f59650",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

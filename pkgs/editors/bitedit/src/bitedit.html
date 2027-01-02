@@ -1,0 +1,121 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+ <META NAME="GENERATOR" CONTENT="SGML-Tools 1.0.9">
+ <TITLE>bitedit bit editor</TITLE>
+
+
+</HEAD>
+<BODY>
+<H1>bitedit bit editor</H1>
+
+<H2>Andrew McGill, <CODE>andrew at ledge dot co.za</CODE></H2>Document revision 0.2, 15 May 2003
+<P><HR>
+<EM>    bitedit is a simple ncurses program for editing a file.  It allows
+        direct editing of the individual bits in a graphical fashion.  This is
+        useful for directly editing existing bitmap font files, such as linux
+        psf and psfu font files.</EM>
+<HR>
+<H2><A NAME="s1">1. Introduction</A></H2>
+
+<P>bitedit is a ncurses program for editing a file.  It allows direct
+editing of the individual bits in a graphical fashion.  This is useful
+for editing existing bitmap font files, such as linux psf and psfu font 
+files.
+<P>bitedit is a rather simple program (at the moment) (and it will
+probably stay this way).  It does not attempt
+to interpret the data it is displaying, beyond showing the bits of the
+data file on the
+screen graphically.
+<P>
+<H2><A NAME="s2">2. Compiling</A></H2>
+
+<P>If <CODE>make</CODE> doesn't do it for you, and you are really excited about this program,
+send your problem report to me, or, even better, a patch.
+<P>
+<H2><A NAME="s3">3. Invoking</A></H2>
+
+<P>To run the program, you need a file containing the data you want to edit.  Although the
+program works perfectly well in an X terminal, the testing of your bitmap is not as
+satisfying outside of the linux console environment:
+<BLOCKQUOTE><CODE>
+<PRE>
+cp /usr/lib/kbd/consolefonts/fonttoedit.psfu.gz .
+gunzip fonttoedit.psfu.gz
+./bitedit fonttoedit.psfu
+setfont fonttoedit.psfu
+</PRE>
+</CODE></BLOCKQUOTE>
+
+The following command line options are supported:
+<UL>
+<LI><CODE>-t 'command'</CODE> - use the supplied command instead of `setfont' to
+test the changes to the file you are editing.</LI>
+<LI><CODE>-m</CODE> - mirror</LI>
+<LI><CODE>-1</CODE> - 1 byte display width (default)</LI>
+<LI><CODE>-2</CODE> - 2 byte display width (default)</LI>
+<LI><CODE>-3</CODE> - 3 byte display width (default)</LI>
+<LI><CODE>-4</CODE> - 4 byte display width (default)</LI>
+</UL>
+<P>
+<H2><A NAME="s4">4. Keys</A></H2>
+
+<P>The keys you use for editing and movement are similar to the <CODE>vi</CODE> keystrokes:
+<P>
+<H2>4.1 Movement keys</H2>
+
+<P>These are the keys to move the cursor in the editing area and edit.
+<UL>
+<LI>h - move left</LI>
+<LI>j - move down</LI>
+<LI>k - move up</LI>
+<LI>l - move right</LI>
+<LI>PgUp, b - Move a page towards the top of the file</LI>
+<LI>PgDn, n, Ctrl+D - Move a page towards the end of the file</LI>
+<LI>0 - zero, followed by a number, repeats the next command that many times.
+So, for example, if you type <CODE>020j</CODE>, you will move 20 lines down - like
+in vi, but not quite as useful.  This is probably the only way to get to where
+you want to be in a huge file.</LI>
+</UL>
+<P>
+<H2>4.2 Display control</H2>
+
+<P>These are the keys to change the format of the display.
+<UL>
+<LI>&lt; - Scroll the viewing window left by 1 byte without changing the cursor position</LI>
+<LI>&gt; - Scroll the viewing window right by 1 byte without changing the cursor position</LI>
+<LI>1, 2, 3, 4 - set the width of the display (ie. one, two, three or four bytes on a line)</LI>
+<LI>Ctrl+L - Redraw the display (if corrupted by the output of a program)</LI>
+<LI>m - mirror each byte from left to right.  This is useful for some fonts.</LI>
+</UL>
+<P>
+<H2>4.3 Editing keys</H2>
+
+<P>These are the keys that make changes to the data in memory.
+<UL>
+<LI>H - move left, changing current bit</LI>
+<LI>J - move down, changing current bit</LI>
+<LI>K - move up, changing current bit</LI>
+<LI>L - move right, changing current bit</LI>
+<LI>Space - flip current bit</LI>
+<LI>Enter - Set current bit</LI>
+<LI>Backspace - Clear current bit</LI>
+</UL>
+
+There is (currently) no undo function.
+<P>
+<H2>4.4 Saving and stuff</H2>
+
+<P>The keys to manage the file are:
+<UL>
+<LI>w - write file to disk.  You cannot change the name of the file -- it is
+always the file name invoked from the command line.</LI>
+<LI>t - test bitmap ... this is hard-coded to run <CODE>setfont</CODE>
+for the file you are editing.  The program which is run can be changed from 
+the default using the <CODE>-t</CODE> command line switch.  An <CODE>xsetfont.sh</CODE>
+file is included for showing the ascii characters in an xterm.</LI>
+<LI>q - try to quit <CODE>:)</CODE>, and print a message that SIGINT will do it.</LI>
+</UL>
+<P>
+</BODY>
+</HTML>

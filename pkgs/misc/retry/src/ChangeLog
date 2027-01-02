@@ -1,0 +1,38 @@
+
+Changes with v1.0.5
+
+  *) End getopt parsing on first non-option argument.
+     [recyard]
+
+  *) Allow multiple comma separated delay values. [Graham
+     Leggett]
+
+Changes with v1.0.4
+
+  *) Fix an issue where the stdout of the retried command
+     was not correctly captured on the second try. [Graham
+     Leggett]
+
+Changes with v1.0.3
+
+  *) Switch from help2man to txt2man. [Graham Leggett]
+
+Changes with v1.0.2
+
+  *) Add help2man to debian packaging build dependencies.
+     [Graham Leggett]
+
+Changes with v1.0.1
+
+  *) Add the --times option to repeat at most N times.
+     [Graham Leggett]
+
+  *) Move the close logic to the same place as the open logic.
+     [Graham Leggett]
+
+  *) Allow zero delay. [Graham Leggett]
+
+Changes with v1.0.0
+
+  *) Initial creation of the autotools. [Graham Leggett]
+

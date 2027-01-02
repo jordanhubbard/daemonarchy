@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ssb22-PrimerPooler-v1.89-gf33bf5d_GH0.tar.gz",
+ "version": "v1.89-gf33bf5d",
+ "license": "APACHE20",
+ "origin": "biology/pooler",
+ "package": "//pkgs/biology/pooler",
+ "tarball_sha256": "8e4f91ee42191c4b3fd8d7036f75e067c66a76f1fd4d105231daf91a8e3e4976",
+ "imported_patches": [],
+ "result_digest": "1e49e6a375ff5f472b464486bc73c8d48a40f2487b6be65ca61e7074d6901b96",
+ "dropped_build_files": []
+}

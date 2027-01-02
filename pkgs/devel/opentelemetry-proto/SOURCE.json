@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/open-telemetry/opentelemetry-proto/tar.gz/v1.10.0",
+ "sha256": "52c85df79badc45da7e6a8735e8090b05a961b0208756187e1492a40db2d1f5f",
+ "strip_prefix": "opentelemetry-proto-1.10.0",
+ "version": "v1.10.0",
+ "license": "APACHE20",
+ "origin": "devel/opentelemetry-proto",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f7ab9167fde25ac0228802fecad59e47a8b509e88566f2ac4d16b6dfda49d686",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

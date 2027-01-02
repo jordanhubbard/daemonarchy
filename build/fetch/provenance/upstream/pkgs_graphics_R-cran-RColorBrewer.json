@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/RColorBrewer_1.1-3.tar.gz",
+ "version": "1.1-3",
+ "license": "APACHE20",
+ "origin": "graphics/R-cran-RColorBrewer",
+ "package": "//pkgs/graphics/R-cran-RColorBrewer",
+ "tarball_sha256": "4f42f5423c45688b39f492c7892d93f37b4541831c8ffb140364d2bd89031ac0",
+ "imported_patches": [],
+ "result_digest": "c4c6aa5bfbde7ec30d76d758f6b8cf69ec1cb17eab94d17079abc4496a3acc9c",
+ "dropped_build_files": []
+}

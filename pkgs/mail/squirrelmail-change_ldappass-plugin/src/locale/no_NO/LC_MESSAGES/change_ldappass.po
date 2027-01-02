@@ -1,0 +1,122 @@
+# Squirrelmail plugin for changing user passwords in an LDAP-directory.
+# Copyright (C) 2003
+# This file is distributed under the same license as the change_ldappass package.
+# Georg Lehner <jorge@magma.com.ni>, 2003.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: change_ldappass\n"
+"POT-Creation-Date: 2003-03-17 16:23-0600\n"
+"PO-Revision-Date: 2003-03-17 23:12+0600\n"
+"Last-Translator: Georg Lehner <Jorge.Lehner@gmx.net>\n"
+"Language-Team: N.A. <jorge@magma.com.ni>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=iso-8859-1\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: setup.php:51
+msgid "<p align=center>Password changed successfully.</p>\n"
+msgstr "<p align=center>Passordet er endret.</p>\n"
+
+#: options.php:155
+msgid "Bind to database as $dn successful."
+msgstr "Koblet til LDAP som $dn."
+
+#: options.php:162
+msgid "Bind to database as $ldap_manager_dn successful."
+msgstr "Koblet til LDAP som $ldap_manager_dn."
+
+#: options.php:131
+msgid "Can't connect to Directory Server, please try later!"
+msgstr "Kan ikke koble til LDAP. Vennligst prøv senere."
+
+#: options.php:62
+#: setup.php:24
+msgid "Change Password"
+msgstr "Endre passord"
+
+#: options.php:127
+msgid "Connecting to LDAP Server"
+msgstr "Kobler til LDAP server"
+
+#: options.php:159
+msgid "Could not bind to the LDAP server as $ldap_manager_dn. Is the password correct?"
+msgstr "Kunne ikke koble til LDAP server som $ldap_manager_dn. Er passordet riktig?"
+
+#: options.php:138
+msgid "Duplicate login entries detected, cannot change password!"
+msgstr "Fant mer enn en konto med dette brukernavnet - kan ikke endre passord!"
+
+#: options.php:260
+msgid "LDAP Password change was not successful!"
+msgstr "Kunne ikke endre passord i LDAP!"
+
+#: options.php:81
+msgid "New Password:"
+msgstr "Nytt passord:"
+
+#: options.php:225
+msgid "New Password: $newpass"
+msgstr "Nytt passord: $newpass"
+
+#: options.php:77
+msgid "Old Password:"
+msgstr "Gammelt passord:"
+
+#: options.php:234
+msgid "Password changed for user $username"
+msgstr "Passordet er endret for bruker $username"
+
+#: options.php:195
+msgid "Password type is {MD5}"
+msgstr "Passordtype er {MD5}"
+
+#: options.php:199
+msgid "Password type is {SHA}"
+msgstr "Passordtype er {SHA}"
+
+#: options.php:191
+msgid "Password type is {crypt}, sub-type $stype"
+msgstr "Passordtype er {crypt}, undertype $stype"
+
+#: options.php:256
+msgid "SMB Password change was not successful, so LDAP not changed!"
+msgstr "Kunne ikke endre SMB passord. LDAP passord ble heller ikke endret!"
+
+#: options.php:208
+msgid "Stored Password: $lpass  Old Password: $cpass"
+msgstr "Lagret passord: $lpass  Gammelt passord: $cpass"
+
+#: setup.php:29
+msgid "This connects to your local Password Server to change your login password for all services."
+msgstr "Her kan du koble deg til din lokale LDAP server og endre passordet ditt."
+
+#: options.php:85
+msgid "Verify New Password:"
+msgstr "Bekreft nytt passord:"
+
+#: options.php:111
+msgid "You must also type in your new password in the verify box."
+msgstr "Du må bekrefte ditt nye passord."
+
+#: options.php:110
+msgid "You must type in a new password."
+msgstr "Du må skrive inn et nytt passord."
+
+#: options.php:109
+msgid "You must type in your old password."
+msgstr "Du må skrive inn ditt gamle passord."
+
+#: options.php:142
+msgid "Your login account was not found in the LDAP database, cannot change password!"
+msgstr "Kontoen din finnes ikke i LDAP. Kan ikke bytte passord!"
+
+#: options.php:112
+msgid "Your new password doesn't match the verify password."
+msgstr "De to nye passordene var er ikke like."
+
+#: options.php:152
+#: options.php:207
+msgid "Your old password is not correct."
+msgstr "Ditt gamle passord er ikke riktig."
+

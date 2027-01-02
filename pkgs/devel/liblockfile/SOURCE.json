@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/miquels/liblockfile/tar.gz/v1.17",
+ "sha256": "7d34e4b054f878be492dd782c34bfe2107689414aa82a361202756bbe3ec6ad8",
+ "strip_prefix": "liblockfile-1.17",
+ "version": "v1.17",
+ "license": "GPLv2+ LGPL21+",
+ "origin": "devel/liblockfile",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "48ae9edd6b2c6b2506c4c53532d2d59ff2e599a8704aba542aa7ef7addd40ed5",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

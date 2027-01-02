@@ -1,0 +1,258 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>A Running Example: Employees</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Class Parameters"
+HREF="classes771.html"><LINK
+REL="NEXT"
+TITLE="Loops and Iterators"
+HREF="iterators.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes771.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="iterators.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="EMPLOYEE"
+>2.9. A Running Example: Employees</A
+></H1
+><P
+>We will illustrate the points made above by using a simple example, which will be something of a running example to be extended in later chapters.  We will start here by defining a class <TT
+CLASS="LITERAL"
+>'EMPLOYEE'</TT
+>.  Please bear in mind that this example is used to illustrate various language features,  not object-oriented design.</P
+><H2
+>EMPLOYEE definition</H2
+><P
+>The class is composed of several attributes which hold the employee information. Various degrees of privacy are illustrated
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class EMPLOYEE is
+   private attr wage:INT;
+   readonly attr name:STR;
+   attr id:INT;
+   const high_salary:INT := 40000;
+
+   create(a_name:STR, a_id:INT, a_wage:INT):SAME is
+      res ::= new;
+      res.id := a_id;
+      res.name := a_name;
+      res.wage := a_wage;
+      return(res);
+   end;
+
+   highly_paid:BOOL is
+      return wage &#62;= high_salary;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note the use of the special type <TT
+CLASS="LITERAL"
+>SAME</TT
+> as the return type of the <TT
+CLASS="LITERAL"
+>create</TT
+> routine, which denotes the current class name.  <TT
+CLASS="LITERAL"
+>SAME</TT
+> changes to mean the including class when it is included, as will be explained in the next chapter on code inclusion.</P
+><H2
+>TESTEMP definition</H2
+><P
+>The employee class may be exercised using the following main class.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class TESTEMP is
+   main is
+      john:EMPLOYEE := #EMPLOYEE("John",100,10000);
+      peter:EMPLOYEE := #EMPLOYEE("Peter",3,10000);
+      john.id := 100;           -- Set the attr "id" in john to 100
+      #OUT + john.name + "\n";  -- Prints "John"
+      #OUT + peter.id + "\n";   -- Prints "3"
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the following calls would be illegal:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>#OUT + john.wage + "\n";  -- ILLEGAL! "wage" is private
+john.name := "martha";    -- ILLEGAL! "name" is readonly</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>A distinguished class must be specified when a Sather program is compiled (the default is to look for a class called <TT
+CLASS="LITERAL"
+>MAIN</TT
+>). This class must define a routine named <TT
+CLASS="LITERAL"
+>'main'</TT
+>. When the program executes, an object of the specified type is created and <TT
+CLASS="LITERAL"
+>'main'</TT
+> is called on it.</P
+><H2
+>Running the example</H2
+><P
+>To run the above example - type the code into a file emp.sa and then run the executable 'emp'
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sacomp emp.sa -main TESTEMP -o emp</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This generates the executable "emp", using the "main" routine in <TT
+CLASS="LITERAL"
+>TESTEMP</TT
+> as its starting point. You can browse the resulting code by calling
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sabrowse emp.sa -main TESTEMP</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes771.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="iterators.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Class Parameters</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Loops and Iterators</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

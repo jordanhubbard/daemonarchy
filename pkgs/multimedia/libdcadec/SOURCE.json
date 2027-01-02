@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/foo86/dcadec/tar.gz/v0.2.0",
+ "sha256": "ed9d207fde3e8d576f3af8b0d1235b3371e315175757173689104efcaebf0d44",
+ "strip_prefix": "dcadec-0.2.0",
+ "version": "v0.2.0",
+ "license": "LGPL21",
+ "origin": "multimedia/libdcadec",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "7a486139117eb0ecc149e16480a52b7ea3d77c75ca9a6d7b607bfb9c54ec5cc9",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

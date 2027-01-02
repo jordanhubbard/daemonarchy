@@ -1,0 +1,564 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Code Inclusion and Partial Classes</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Iterator Examples"
+HREF="iterators1034.html"><LINK
+REL="NEXT"
+TITLE="Partial Classes and Stub routines"
+HREF="inclusion1161.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="iterators1034.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="inclusion1161.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="INCLUSION"
+>Chapter 4. Code Inclusion and Partial Classes</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>4.1. <A
+HREF="inclusion.html#AEN1080"
+>Include Clauses</A
+></DT
+><DT
+>4.2. <A
+HREF="inclusion1161.html"
+>Partial Classes and Stub routines</A
+></DT
+></DL
+></DIV
+><P
+>Object oriented languages usually support the derivation of new classes by inheriting from existing classes and modifying them.  In Sather, the notion of inheritance is split into two separate concepts - type relations between classes and code relations between classes.  In this chapter we will deal with the latter (and simpler) concept, that of reusing the code of one class in another.  We refer to this as implementation inheritance or code inclusion.</P
+><H1
+><A
+NAME="AEN1080"
+>4.1. Include Clauses</A
+></H1
+><P
+>The re-use of code from one class in another class is defined by <I
+CLASS="EMPHASIS"
+>include clauses</I
+>. These cause the incorporation of the implementation of the specified class, possibly undefining or renaming features with feature modifier clauses. The <TT
+CLASS="LITERAL"
+>include</TT
+> clause may begin with the keyword '<TT
+CLASS="LITERAL"
+>private</TT
+>', in which case any unmodified included feature is made private.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>include A a-&#62;b, c-&#62;, d-&#62;private d;
+private include D e-&#62;readonly f;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Code inclusion permits the re-use of code from a parent concrete class in child concrete class . Including code is a purely syntactic operation in Sather.  To help illustrate the following examples, we repeat the interface of <TT
+CLASS="LITERAL"
+>EMPLOYEE</TT
+>.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class EMPLOYEE is
+   private attr wage:INT;
+   readonly attr name:STR;
+   attr id:INT;
+   const high_salary:INT := 40000;
+
+   create(a_name:STR, a_id:INT, a_wage:INT):SAME is ...
+
+   highly_paid:BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Routines that are redefined in the child class over-ride the corresponding routines in the included class. For instance suppose we define a new kind of <TT
+CLASS="LITERAL"
+>EMPLOYEE</TT
+> - a <TT
+CLASS="LITERAL"
+>MANAGER</TT
+>, who has a number of subordinates.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MANAGER is
+   include EMPLOYEE
+      create-&#62;private oldcreate;
+   -- Include employee code and rename create to 'oldcreate'
+
+   readonly attr numsubordinates:INT; -- Public attribute
+
+   create(aname:STR, aid:INT,awage:INT,nsubs:INT):SAME is
+      -- Create a new manager with the name 'aname'
+      -- and the id 'aid' and number of subordinates = 'nsubs'
+      res ::= oldcreate(aname,aid,awage);
+      res.numsubordinates := nsubs;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>See <A
+HREF="employee.html"
+>unnamedlink</A
+> for the EMPLOYEE definition.  The create routine  of the <TT
+CLASS="LITERAL"
+>MANAGER</TT
+> class extends the <TT
+CLASS="LITERAL"
+>EMPLOYEE</TT
+> create routine, which has been renamed to oldcreate (renaming is explained below) and is called by the new create routine.</P
+><H2
+>Points to Note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>The order of inclusion is not significant and cannot affect conflicts.</P
+></LI
+><LI
+><P
+>External classes may be included if the interface to the language permits this; external Fortran and C classes may not be included.</P
+></LI
+><LI
+><P
+>Immutable (see <A
+HREF="immutable.html"
+>unnamedlink</A
+>) and reference classes cannot be mixed into a single class during  inclusion. In the case of arrays (see <A
+HREF="arrays.html"
+>unnamedlink</A
+>), there cannot be include paths from reference types to <TT
+CLASS="LITERAL"
+>AVAL</TT
+> or from immutable types to <TT
+CLASS="LITERAL"
+>AREF</TT
+> i.e. reference types cannot include an immutable array portion and immutable classes cannot include a reference array portion.</P
+></LI
+><LI
+><P
+>There must be no cycle of classes such that each class includes the next, ignoring the values of any type parameters.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class A is include B; ...
+class B is include C; ...
+class C is include A; ...</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>If <TT
+CLASS="LITERAL"
+>SAME</TT
+> occurs in included code  it is interpreted as the eventual type of the class (as late as possible).  We make use of this fact every time we include a create routine that returns <TT
+CLASS="LITERAL"
+>SAME</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class  FOO is
+   create:SAME is  return new; end;
+end;
+
+class SON_OF_FOO is
+   include FOO;
+   -- Since create returns SAME, we have create:SON_OF_FOO;
+end;
+
+class GRANDSON_OF_FOO is
+   include SON_OF_FOO;   -- Now we have create:GRANDSON_OF_FOO;
+end;
+
+a ::= #GRANDSON_OF_FOO; -- Calls GRANDSON_OF_FOO::create:SAME,
+       -- which returns a GRANDSON_OF_FOO.</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN1119"
+>4.1.1. Renaming</A
+></H2
+><P
+>The include clause may selectively rename some of the included features.  It is also possible to include a class and make all routines private, or some selectively public
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MANAGER is
+   private include EMPLOYEE;
+   -- All included features are made private
+
+class MANAGER is
+   private include EMPLOYEE  id-&#62;id;
+   -- Makes the "id" routine public and others stay private</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>If no clause follows the '<TT
+CLASS="LITERAL"
+>-&#62;</TT
+>' symbol, then the named features are not included in the class.  This is equivalent to 'undefining' the routine or attribute.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MANAGER is
+   include EMPLOYEE id-&#62;;  -- Undefine the "id" routine
+   attr id:MANAGER_ID;     -- This ' id' has a different type</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>All overloaded features must be renamed at the same time - there is no way to specify them individually.</P
+></LI
+><LI
+><P
+>A public routine can be made private by either a private include or by renaming the individual routine to be private
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MANAGER is
+   include EMPLOYEE id-&#62;private id;
+   -- Renames both reader and writer routines of the attribute 'id'</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>In a private include, renaming a particular feature has the effect of making just that one feature public. For instance
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MANAGER is
+   private include EMPLOYEE
+      name-&#62;name;           -- only 'name' is made public</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>Iterator names may only be renamed as iterator names.</P
+></LI
+><LI
+><P
+>It is an error if there are no appropriate methods to rename in the included class. </P
+></LI
+><LI
+><P
+>Both a reader and a writer method must exist if '<TT
+CLASS="LITERAL"
+>readonly</TT
+>' is used in a renaming clause.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class I_INTERVAL is
+   private attr first, size:INT;
+
+   finish:INT is
+      return first + size - 1;
+   end;
+
+   finish(fin:INT) is
+      size := fin - first + 1;
+   end;
+...
+
+class LINE_SEGMENT is
+   include I_INTERVAL
+      finish-&#62;readonly finish;
+   -- makes private finish(fin:INT)
+   -- and leaves public finish:INT;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN1145"
+>4.1.2. Multiple Inclusion</A
+></H2
+><P
+>Sather permits inclusion of code from multiple source classes. The order of inclusion does not matter, but all conflicts between classes must be resolved by renaming. The example below shows a common idiom that is used in create routines to permit an including class to call the attribute initialization routines (by convention, this is frequently called 'init') of parent classes.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PARENT1 is
+   attr a:INT;
+
+   create:SAME is
+      return new.init;
+   end;
+
+   private init:SAME is
+      a := 42;
+      return self;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above class, the attributes are initialized in the <TT
+CLASS="LITERAL"
+>init</TT
+> routine. The use of such initialization routines is a good practice to avoid the problem of assigning attriutes to the "self" object in the create routine (which is void)</P
+><P
+>The other parent is similarly defined
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PARENT2 is
+   attr c:INT;
+
+   create:SAME is
+      return new.init;
+   end;
+
+   private init:SAME is
+      c := 72;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the child class, both parents are initialized by calling the initialization routines in the included classes
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class DERIVED is
+   include PARENT1 init-&#62; PARENT_init;
+   include PARENT2 init-&#62; PARENT2_init; -- Rename init
+
+   attr b:INT;
+
+   create:SAME is
+       -- a gets the value 42, b the value 99 and c the value 72
+      return new.PARENT1_init.PARENT2_init.init
+   end;
+
+   private init:SAME is b := 99; return self;
+end; -- class DERIVED</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN1155"
+>4.1.3. Resolving conflicts</A
+></H2
+><P
+>Two methods which are included from different classes may not be able to coexist in the same interface.  They are said to conflict with each other.  For a full discussion of resolving conflicts, please see <A
+HREF="overloading.html#INCLUSION-CONFLICTS"
+>unnamedlink</A
+>.  We have to first present the general overloading rule, before discussing when included signatures will conflict and what can then be done about it.</P
+><P
+>For now, we simply note that if we have  signatures with the same name in two included classes, we can simply rename one of them away i.e.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO is
+   include BAR bar-&#62;;     -- eliminate this 'bar' routine
+   include BAR2;          -- Use the 'bar' routine from BAR2</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="iterators1034.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="inclusion1161.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Iterator Examples</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Partial Classes and Stub routines</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

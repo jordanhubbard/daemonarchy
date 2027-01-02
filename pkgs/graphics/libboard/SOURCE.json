@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/c-koi/libboard/tar.gz/v0.9.6",
+ "sha256": "a5a06058b40828606dc61637f6c727278884a33fdb45528bc90c6eb93a97ea7d",
+ "strip_prefix": "libboard-0.9.6",
+ "version": "v0.9.6",
+ "license": "LGPL3",
+ "origin": "graphics/libboard",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ec00e2c8355498e1eb7db914b623af325be1dffd58cc7d10089d299d916c65f4"
+}

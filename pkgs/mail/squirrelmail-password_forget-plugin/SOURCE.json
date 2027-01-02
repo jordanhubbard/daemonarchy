@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/squirrelmail/password_forget-2.3-1.0.1.tar.gz",
+ "sha256": "ae04f712b0ac171c8795ab9aec6391a3659e14a5f5b6f73643485eb7fb22f327",
+ "strip_prefix": "password_forget",
+ "version": "2.3",
+ "license": "",
+ "origin": "mail/squirrelmail-password_forget-plugin",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "98ff361b5a9ecdd35211e2d80eaf25e910b9e31d95b97cd6d0723024a728c1e1"
+}

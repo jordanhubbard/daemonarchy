@@ -1,0 +1,13 @@
+The next step in this project will be a major revamp of the board
+representation to allow for the useage of quicker and more efficient algorithms.
+
+Major code and architectural cleanup.
+
+Bug fixes galour - repetative check/chase, null move,...
+
+Following that I want to get pondering to work.
+
+Better opening book format - weighting, indexing, etc...
+Opening book editor of some sort...
+
+Endgame database...

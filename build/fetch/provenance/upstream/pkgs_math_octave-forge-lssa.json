@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/lssa-0.1.4.tar.gz",
+ "version": "0.1.4",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-lssa",
+ "package": "//pkgs/math/octave-forge-lssa",
+ "tarball_sha256": "f0839494db8afc59fe2aa04460135fd615f050300b147fe24810df13f5a70982",
+ "imported_patches": [],
+ "result_digest": "cf94b1e2bb0ff749fe1fe454ab5a196ad842f2c6a0588a60833fa4563e1f91ab",
+ "dropped_build_files": []
+}

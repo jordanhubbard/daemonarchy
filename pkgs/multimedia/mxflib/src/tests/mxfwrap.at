@@ -1,0 +1,55 @@
+AT_BANNER([[Checking mxfwrap]])
+
+AT_SETUP([mxfwrap])
+
+AT_CHECK([mxfwrap -k=64 -a -f -r25/1 ../../small.wav ../../mxfwrap_wav.mxf], 0,
+[[MXFlib File Wrapper
+
+KAGSize     = 64
+
+Input file  = ../../small.wav
+Output file = ../../mxfwrap_wav.mxf
+
+Output OP = OP-Atom
+An updated header will be written after writing the footer
+At least 16384 padding bytes will be left after the initial writing of the header
+Index tables will be written for each frame wrapped essence container
+Index table segments will not share a partition with essence
+
+Selected wrapping for file "../../small.wav" : SMPTE 382M frame wrapping of wave audio
+
+Processing output file "../../mxfwrap_wav.mxf"
+
+Done
+]])
+
+AT_CHECK([mxfdump -c ../../mxfwrap_wav.mxf], 0,
+[[Dump an MXF file using MXFLib
+- using dictionary "dict.xml"
+
+Partition for BodySID 0x0000
+ Top level count = 1
+ Set/Pack count = 20
+ Sub item count = 136
+CBR Index Table Segment (covering whole Essence Container) :
+  Indexing BodySID 0x0001 from IndexSID 0x0081
+
+Partition for BodySID 0x0001
+
+Partition for BodySID 0x0000
+No header metadata in this partition
+CBR Index Table Segment (covering whole Essence Container) :
+  Indexing BodySID 0x0001 from IndexSID 0x0081
+
+Read RIP
+  BodySID 0x0000 and is not loaded
+  BodySID 0x0001 and is not loaded
+  BodySID 0x0000 and is not loaded
+
+Scanned RIP
+  BodySID 0x0000 type ClosedCompleteHeader
+  BodySID 0x0001 type ClosedCompleteBodyPartition
+  BodySID 0x0000 type CompleteFooter
+]])
+
+AT_CLEANUP

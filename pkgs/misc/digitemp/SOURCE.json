@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/bcl/digitemp/tar.gz/v3.7.2",
+ "sha256": "683df4ab5cc53a45fe4f860c698f148d34bcca91b3e0568a342f32d64d12ba24",
+ "strip_prefix": "digitemp-3.7.2",
+ "version": "v3.7.2",
+ "license": "GPLv2+",
+ "origin": "misc/digitemp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "94d4d45c3fd1221b6224b77f29869418e344823bfc8981a725af933fb449ec48",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

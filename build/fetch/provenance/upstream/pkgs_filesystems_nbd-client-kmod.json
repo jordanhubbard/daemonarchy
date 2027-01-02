@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/ryan-moeller/kernel-nbd-client/tar.gz/bb633716de4de2d228cc69bea1e7fa21e3dfcb8f",
+ "version": "g20251201",
+ "license": "BSD2CLAUSE",
+ "origin": "filesystems/nbd-client-kmod",
+ "package": "//pkgs/filesystems/nbd-client-kmod",
+ "tarball_sha256": "4533fb4ae8dd9b59b2b3dbd1cdd77b5d036983cbd0e03196082df2fc6ff53a7e",
+ "imported_patches": [
+  "patches/patch-lib_Makefile"
+ ],
+ "result_digest": "598a585de7ef6829b1ca5f2582c0f30dd7681bcdd770683d6e8ce1e7f001a1f3",
+ "dropped_build_files": []
+}

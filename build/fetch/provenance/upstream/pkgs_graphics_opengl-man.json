@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/opengl-man-657-plusmissing.tar.bz2",
+ "version": "657.2",
+ "license": "",
+ "origin": "graphics/opengl-man",
+ "package": "//pkgs/graphics/opengl-man",
+ "tarball_sha256": "366473106fe1f8ff7bfa0f6ec74f22dd03074a8bde6fb96d346a218fa1ebb4f6",
+ "imported_patches": [],
+ "result_digest": "578133d2a51cb04e853ef48bbfae1c32f573223a4531be57dbdc43e480571f74",
+ "dropped_build_files": []
+}

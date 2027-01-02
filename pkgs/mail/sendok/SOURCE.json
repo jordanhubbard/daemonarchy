@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sendok-0.9.2.tar.gz",
+ "sha256": "eab903848f75bf152d1c8f1ff189b9e1e161d9861d50957adfbe5f2df56fbfa9",
+ "strip_prefix": "sendok-0.9.2",
+ "version": "0.9.2",
+ "license": "",
+ "origin": "mail/sendok",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ca052699a29114359809227af228fd1d7304b4497addc9252c6ef03f1ed87ac8"
+}

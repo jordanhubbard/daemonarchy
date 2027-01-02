@@ -1,0 +1,28 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/libusb/hidapi/tar.gz/hidapi-0.15.0",
+ "sha256": "5d84dec684c27b97b921d2f3b73218cb773cf4ea915caee317ac8fc73cef8136",
+ "strip_prefix": "hidapi-hidapi-0.15.0",
+ "version": "hidapi-0.15.0",
+ "license": "BSD3CLAUSE GPLv3",
+ "origin": "comms/hidapi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c515a458b96ad9eb6f55e37a7d3e8e9966cbe78f8a13760184a98e894df1ec9d",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "hidtest/.gitignore",
+  "libusb/.gitignore",
+  "linux/.gitignore",
+  "m4/.gitignore",
+  "mac/.gitignore",
+  "pc/.gitignore",
+  "testgui/.gitignore",
+  "windows/.gitignore"
+ ]
+}

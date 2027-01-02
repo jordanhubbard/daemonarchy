@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hp48cc-1.3.tar.gz",
+ "version": "1.3",
+ "license": "GPLv2",
+ "origin": "devel/hp48cc",
+ "package": "//pkgs/devel/hp48cc",
+ "tarball_sha256": "8c2af638d9e0ae25a2554348a2a44ba5f1425da7d7658d758795c815c3d297d5",
+ "imported_patches": [],
+ "result_digest": "525403efc6acf6db9ecc70afb31b7a22d3c9801e643602fbd17ec49a61e448bb",
+ "dropped_build_files": []
+}

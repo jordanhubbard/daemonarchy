@@ -1,0 +1,38 @@
+                        History of Ised
+                        ===============
+
+2009-06-12:
+
+	Creation of this file.
+
+2009-09-18:
+
+	Launched project on sourceforge
+
+2009-10-16:
+
+	New version 2.1.0 released: end of beta stage
+
+2009-03-11
+
+	Many new features: vector and polynomial operators
+
+2011-03-18
+
+	Version 2.2.3; change to long integer type as default
+
+2011-05-21
+
+	Version 2.2.4 released, introduces better internal data structures
+
+2011-08-07
+
+	Version 2.3.0 released: ised becomes Turing complete
+
+2013-11-01
+
+	Version 2.5.0 released
+
+2014-05-06
+
+	Version 2.6.0 released

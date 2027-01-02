@@ -1,0 +1,10 @@
+TestSweeper version NA, id NA
+input: ./tester --check n sort5
+                                                                                                                             
+type       m       n       k    nb      alpha  beta     error  time (ms)       Gflop/s  ref time (ms)   ref Gflop/s  status  
+   d     100     100     100   384   3.1+1.4i   2.7        NA  ---------  ------------  -------------  ------------  no check  
+   d     200     200     200   384   3.1+1.4i   2.7        NA  ---------  ------------  -------------  ------------  no check  
+   d     300     300     300   384   3.1+1.4i   2.7        NA  ---------  ------------  -------------  ------------  no check  
+   d     400     400     400   384   3.1+1.4i   2.7        NA  ---------  ------------  -------------  ------------  no check  
+   d     500     500     500   384   3.1+1.4i   2.7        NA  ---------  ------------  -------------  ------------  no check  
+All tests passed.

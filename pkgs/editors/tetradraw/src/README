@@ -1,0 +1,20 @@
+TetraDraw 2.0.2 by John McCutchan
+
+All source code is licensed under the GPL.
+All artwork is owned by the artists.
+
+How to get started:
+	alt-h in TetraDraw for help
+For more detailed documentation:
+	docs/td2.doc
+
+Howto install:
+	./autogen.sh
+	make
+	make install
+
+**NOTE**: On some Operating Systems you will need to add "-lnsl -lsocket"
+to Makefile.am under src/
+
+art: bl_Union, rawlock, ttb, warder, ZeroVision.
+patches: Maurizio Sartori, <masar@libero.it>

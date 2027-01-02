@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/vandry/mairix/tar.gz/0.24",
+ "version": "0.24",
+ "license": "GPLv2",
+ "origin": "mail/mairix",
+ "package": "//pkgs/mail/mairix",
+ "tarball_sha256": "78dfe1773936a57c943260ec6734d2492d0a0345655f28367988dcf3a77aeaec",
+ "imported_patches": [
+  "patches/patch-imap.c"
+ ],
+ "result_digest": "53fa0e46d5efc9a6352f4b116c4348d697e13091b1f751f1c457f740dd2f546f",
+ "dropped_build_files": []
+}

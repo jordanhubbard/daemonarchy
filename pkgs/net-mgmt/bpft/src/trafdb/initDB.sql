@@ -1,0 +1,12 @@
+DROP TABLE traflog;
+
+
+CREATE TABLE traflog(
+	RegTime TIMESTAMP,
+	InIP INTEGER,
+	OutIP INTEGER,
+	TrafSize BIGINT,
+	DataSize BIGINT,
+	
+	PRIMARY KEY (RegTime,InIP,OutIP)
+);

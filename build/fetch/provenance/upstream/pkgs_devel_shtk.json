@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/shtk-1.7.tar.gz",
+ "version": "1.7",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/shtk",
+ "package": "//pkgs/devel/shtk",
+ "tarball_sha256": "9386b7dbf1a28361eaf56dd1712385abdbdf3a02f03e17ccbf5579bf22695e27",
+ "imported_patches": [],
+ "result_digest": "79f61dbedd0a59ffc2465da8697971e350500e13e14fc0d66ab4b7dcee6db719",
+ "dropped_build_files": []
+}

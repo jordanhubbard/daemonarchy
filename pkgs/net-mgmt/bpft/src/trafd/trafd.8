@@ -1,0 +1,379 @@
+.\" Copyleft 2001 Stas Degteff <g@grumbler.org>
+.\"
+.\" $Id: trafd.8,v 1.2 2002/10/18 03:28:28 stas_degteff Exp $
+.\" $Log: trafd.8,v $
+.\" Revision 1.2  2002/10/18 03:28:28  stas_degteff
+.\" Fix \r\n on cvs tree.
+.\"
+.\" Revision 1.1  2002/10/01 10:36:05  stas_degteff
+.\" Cosmetic update
+.\"
+.\" Revision 1.11  2002/07/29 11:42:30  stas
+.\" Insert some recommendations
+.\"
+.\" Revision 1.10  2002/07/29 08:41:26  stas
+.\" Describe default value for -m option
+.\"
+.\" Revision 1.9  2002/02/01 17:33:32  stas
+.\" Add "binary" for data files descriptions
+.\"
+.\" Revision 1.8  2001/12/02 20:20:14  stas
+.\" Add option '-m minsize'
+.\" ,
+.\"
+.\" Revision 1.7  2001/12/02 09:14:55  stas
+.\" Add return code 127 (==-1)
+.\"
+.\" Revision 1.6  2001/10/10 06:47:19  stas
+.\" merge with revision 1.3
+.\"
+.\" Revision 1.5  2001/10/10 06:44:45  stas
+.\" Cosmetic changes.
+.\"
+.\"
+.Dd September 11, 2001
+.Dt TRAFD 8
+.Os
+
+.Sh NAME
+.Bl -tag -width 9n -compact
+.It Nm trafd
+.Nd ip traffic collector daemon.
+.Pp
+.It Nm trafdump
+.Nd Script to dump current traffic to disk.
+.It Nm trafsave
+.Nd Script to save current traffic to disk.
+.It Nm trafstart
+.Nd Startup script for trafd.
+.It Nm trafstop
+.Nd Shutgown script for trafd.
+.It Nm trafd.sh
+.Nd Start/stop script for trafd, placed to the
+.Sq local startup directory
+.Pa ( \&*/rc.d ) .
+.El
+
+.Sh SYNOPSIS
+.Pp
+.Nm trafd
+.Op Fl dOprVX
+.Op Fl c Ar count
+.Op Fl i Ar iface
+.Op Fl f Ar ext
+.Oo
+.Fl F Ar file |
+.Ar expr
+.Oc
+.Pp
+.Nm trafdump
+.Op Nm All | Ar iface Op ...
+.Nm trafsave
+.Op Nm All | Ar iface Op ...
+.Nm trafstart
+.Op Nm All | Ar iface Op ...
+.Nm trafstop
+.Op Nm All | Ar iface Op ...
+.Nm trafd.sh
+.Ar start | stop
+
+.Sh DESCRIPTION
+.Pp
+.Nm Trafd
+daemon listen specified interface and summ all ip packet sizes and
+sub-protocol data frame length (tcp, udp, icmp, igmp and other,
+listed in
+.Pa /etc/protocols
+.Xr protocols 5 ,
+or, if sub-protocol unknown, ip data frame length).
+.Pp
+Trafd use Berkeley Packet Filter mechanism: open pseudo-device
+.Pa /dev/bpf*
+(see
+.Xr bpf 4 ) ,
+read from it all ip packets and store into internal table following information:
+.Bl -bullet -compact
+.It
+source hostname or ip address
+.It
+source ip port name or number (not stored with
+.Fl X
+option)
+.It
+destination hostname or ip address
+.It
+destination ip port name or number (not stored with
+.Fl X
+option)
+.It
+protocol name
+.It
+protocol data frame length
+.It
+ip packet length (this is ip traffic value)
+.El
+.Pp
+.Nm trafd
+store buffer to
+.Sq dump
+file on the SIGHUP signal (used in
+.Cm trafdump
+script). Also it append traffic table to
+.Sq save
+file and clear table where received the SIGINT signal (this used in
+.Cm trafsave
+script).
+
+.Nm trafd
+records its process ID in the file
+.Pa /var/run/trafd.<iface>
+to assist dumping, saving and quitting.
+
+.Ss Usage
+Trafd is full-blooded daemon. After run it self-detached from the tty and
+running in background.
+.Pp
+
+.Pp
+Good idea is using startup script for launch trafd in boot time.
+This method implemented in
+.Cm trafd.sh ,
+using the rc.d mechanism (see
+.Pa /usr/local/etc/trafd.sh ) .
+.Pp
+Into BPFT programs set also included two scripts:
+.Cm trafstart
+and
+.Cm trafstop
+(see
+.Pa /usr/local/bin/trafstart
+and
+.Pa /usr/local/bin/trafstop ) .
+
+.Ss Logging
+.Nm trafd
+use the system logger daemon
+.Cm syslogd
+(see
+.Xr syslogd 8 )
+for the logging various information.
+.Pp
+Thus, it use options LOG_PID for log the process id and LOG_CONS for
+if cannot pass the message to syslogd it will attempt to write the message
+to console, use facility
+.Sq Li daemon
+and levels
+.Sq Li info ,
+.Sq Li notice ,
+.Sq Li warning
+and
+.Sq Li error .
+(Facility defined in include/traffic.h, see
+.Dv SYSLOG_FACILITY . )
+.Pp
+If you want additional information about condition of your daemon,
+i.e. what is it doing and how do it do, then you should set syslog message
+level in your syslog.conf up to 'info'.
+
+.Ss Warnings and recommendations.
+Before use of the
+.Nm trafd
+make sure that
+.Nm bpf
+support included into kernel and
+device
+.Pa /dev/bpf0 ( /dev/bpf1, ... )
+is exist (analogous requrements to the
+.Cm tcpdump ,
+see
+.Xr tcpdump 1 ) .
+.Pp
+You must launch trafd from root or other user with writing right to
+.Pa /dev/bpf*
+devices.
+.Pp
+We recomend: more often invoke
+.Cm trafdump
+via
+.Cm cron
+(see
+.Xr cron 8 )
+to avoid loss data as a result of system crash and invoke
+.Cm trafsave
+one per day
+(for example, using
+.Cm periodic
+(see
+.Xr periodic 8 )
+or
+.Pa /etc/daily.local )
+to have log file aligment by days. Log file is binary file with
+little size, average size per day approximate to several kilobytes.
+.Pp
+Configure syslogd for collect trafd messages into
+.Fa /var/log/trafd.log
+(common for trafstart & other scripts), for example:
+.Dl !trafd
+.Dl *.*	/var/log/trafd.log
+.Pp
+After system crash (power drop & etc) need remove PID file: insert into one
+of the startup scripts (usually rc.local) line like this:
+.Dl rm /var/run/trafd.ed1
+
+.Sh OPTIONS
+.Bl -tag -width 10n
+.It Fl c Ar count
+Collate
+.Ar count
+number of packets and exit.
+.It Fl i Ar iface
+Interface name to listen. Current supported types:
+.Nm ethernet , slip , ppp , loopback
+(see details in
+.Xr pcap 3
+and
+.Xr tcpdump 1
+man pages). See also
+.Sx ENVIRONMENT
+section of this man page.
+.It Fl f Ar ext
+Specify extension for traffic save & dump files (interface name by default).
+.It Fl d
+Print compiled packet-matching code and exit (see
+.Xr tcpdump 1
+for details).
+.It Fl F Ar file
+File with packet filter expression.
+.It Fl m Ar minsize
+Minimal record summary size for save into file with collected traffic via
+.Cm trafsave. Records with values less 
+.Ar minsize
+in the 'all' field summ to one and saved to last record (for decrease file size).
+Default value is 1024 bytes.
+.It Fl O
+Turn off the packet-matching code optimizer (see
+.Xr pcap 3
+for details).
+.It Fl p
+Don't put the interface into promiscuous mode (don't effect to point-to
+point links, effected to the
+.Nm ethernet ) .
+.It Fl r
+Attempt to resume data from dumped file if exist.
+.It Fl V
+Print version number and exit.
+.It Fl X
+Use only ip information (don't store ports and protocol, store ip data frame
+lenght in the
+.Sq Data
+field).
+.It Ar expr
+Packet filter expression (see
+.Xr tcpdump 1
+for details).
+.El
+
+.Sh EXIT STATUS
+.Bl -tag -width 3n -compact
+.It Sy 1
+Error (file not found, permissions denied \&& etc.)
+.It Sy 0
+Normal program complete: daemon started.
+.It Sy 127
+Illegal command line parameter(s).
+.El
+
+.Sh SIGNALS
+.Bl -tag -compact -width 7n
+.It SIGHUP
+Backup collected traffic records into dump file.
+.It SIGINT
+Append collected traffic records into save file.
+.It SIGTERM
+.It SIGQUIT
+Backup traffic and exit.
+.El
+
+.Sh ENVIRONMENT
+.Bl -tag -width IFF_LISTEN -compact
+.It Dv IFF_LISTEN
+Set the name of the network interface for listen,
+same as
+.Sq Fl i Ar iface
+and
+.Fl i
+overwrite it's value.
+.El
+
+.Sh FILES
+.Bl -tag -width 3n
+.It Pa /var/log/trafd.log
+Log file for trafstart, trafstop and trafd.sh
+.It Pa /var/trafd/trafd.*
+Files with saved traffic statistic tables (binary).
+.It Pa /var/trafd/tmp/trafd.*
+Files with traffic dumps (binary).
+.It Pa /var/tmp/trafd.*
+Sockets for send data to trafstatd \&& etc. This files may be deleted at boot-time tmp cleaning process
+.It Pa /var/run/trafd.*
+Trafd PID files
+.El
+
+.Sh EXAMPLES
+
+
+.Sh COMPATIBILITY
+Version 4.0 of the
+.Nm trafd
+store traffic information in incompatible format with previous versions. (Hoverer
+if
+.Nm trafd
+compiled with #define
+.Dv LAYOUT=OLD
+then it use compatible with previous version format).
+.Pp
+Tested on:
+.Tn BSDI BSD/386 1.0
+.Tn ( BPFT
+versions 1.0-2.0),
+.Fx 2.2.8
+.Tn ( BPFT
+version 2.0),
+.Fx 3.0
+and above,
+.Fx 4.0
+and above (BPFT version 3.0 and above).
+.Pp
+.Tn BPFT
+versions 3.*, 4.* work only on
+.Fx 3.0
+and above: requred library
+.Nm pcap
+(see
+.Xr pcap 3 )
+don't present in previous versions of the
+.Fx .
+
+.Sh SEE ALSO
+.Xr traflog 1 ,
+.Xr trafstatd 8 ,
+.Xr trafstat 1 ,
+.Xr trafshow 1 ,
+.Xr bpf 4 .
+.Sh AUTHORS
+.An Vladimir Vorobyev Aq bob@turbo.nsk.su
+.Dl autor of the BPFT project, versions 1.0..2.0
+.An Vitaly V. Belekhov Aq vitaly@riss-telecom.ru
+.Dl 3.0 release
+.An Stas Degteff Aq g@grumbler.org
+.Dl 4.0 release, man pages
+
+.Sh BUGS
+If
+.Nm trafd
+run on the slow, very busy computer or very fast ip channel then it can't
+read all packets from kernel and some packets is dropped. Trafd check this
+on each dump/save event and store dropped packets quantity to log (if to
+sislog's then write on
+.Sq error
+level).

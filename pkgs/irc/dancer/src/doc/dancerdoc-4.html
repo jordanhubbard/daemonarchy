@@ -1,0 +1,392 @@
+<HTML>
+<HEAD>
+<TITLE>Dancer - An IRC bot: Administration of Users</TITLE>
+</HEAD>
+<BODY>
+<A HREF="dancerdoc-3.html">Previous</A>
+<A HREF="dancerdoc-5.html">Next</A>
+<A HREF="dancerdoc.html#toc4">Table of Contents</A>
+<HR>
+<H2><A NAME="s4">4. Administration of Users</A></H2>
+
+
+<P>This section describes what a bot maintainer can do with users. Adding,
+deleting, changing, fixing so that they are treated correctly by the bot and
+to the benefit of the channel the bot is visiting.</P>
+
+<H2><A NAME="ss4.1">4.1 Vocabulary</A></H2>
+
+
+<P>The vocabulary used here is as follows:</P>
+<P>
+<DL>
+<DT><B>Users</B><DD><P>Registered users. They're recognized by the bot when they join and
+they have different status levels, flags and privileges.</P>
+<DT><B>Guests</B><DD><P>Persons joined in the channel.</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss4.2">4.2 Userdata</A></H2>
+
+
+<P>Registered users have a set of data stored that is connected to the
+particular user. That data include:
+<UL>
+<LI>A list of recognized hostpatterns (possibly including nick)</LI>
+<LI>Nick name (used for i.e off-channel references to the user)</LI>
+<LI>Access level</LI>
+<LI>Comment (changeable by the user itself and the COMMENT command)</LI>
+<LI>Email/real name</LI>
+<LI>Flags (Autoop, Banprotect, Linkbot, Regularbot, etc)</LI>
+<LI>Encrypted password (there is no way to reverse engineer the password)</LI>
+</UL>
+
+Some data is automatically taken care of:
+<UL>
+<LI>Total number of joins</LI>
+<LI>Various dates, such as date of last password change and general change</LI>
+<LI>Information about who added (or raised, or lowered) the user and when </LI>
+</UL>
+</P>
+
+
+<H2><A NAME="ss4.3">4.3 Adding Users</A></H2>
+
+
+<P>No user is recognized until he or she is added. There is only one single
+command that adds users: USERADD, and you can only add the user once. If the
+user is on-channel when you add him/her, the bot will try to inform the newly
+added user.</P>
+<P>The simplest and most commonly used format of this command is
+<BLOCKQUOTE><CODE>
+USERADD &lt;nick> &lt;level> [email]
+</CODE></BLOCKQUOTE>
+
+If the guest <EM>foobar</EM> should get added as a level 20 users, we just enter
+<BLOCKQUOTE><CODE>
+USERADD foobar 20
+</CODE></BLOCKQUOTE>
+
+To do the same, but include the user's email address too
+<BLOCKQUOTE><CODE>
+USERADD foobar 20 foo@unsigned.int
+</CODE></BLOCKQUOTE>
+
+In some situations, we want to alter details in the data that is about to get
+stored for the user. Then we can specify a few options that does it for us.
+For example, if <EM>foobar</EM> isn't joined when we want to add him, the bot can't
+possibly know what hostpattern to add for the user and we have to specify that
+manually. Then we could do it like
+<BLOCKQUOTE><CODE>
+USERADD -p foo@*unsigned.int foobar 20
+</CODE></BLOCKQUOTE>
+
+(Specifying the hostpattern can be useful even if the user is joined if the
+bot hasn't picked a perfect pattern as viewed with &quot;<CODE>SVIEW -A</CODE>&quot;.)</P>
+<P>If you want to register the user with a certain nick, which he isn't using
+when you add him, for example he is using <EM>foobar2</EM> instead of <EM>foobar</EM>, use
+the -R option like this
+<BLOCKQUOTE><CODE>
+USERADD -r foobar foobar2 20
+</CODE></BLOCKQUOTE>
+
+Adding a user that is joined, but preventing the bot to inform him, can be
+done with -Q like
+<BLOCKQUOTE><CODE>
+USERADD -q foobar 20
+</CODE></BLOCKQUOTE>
+
+Of course, all or any of the flags can be combined as in
+<BLOCKQUOTE><CODE>
+USERADD -q -n mypasswd -p foo@*unsigned.int -r Newbie foobar 20 foo@unsigned.int
+</CODE></BLOCKQUOTE>
+</P>
+
+<H3>USERADD Error Messages</H3>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>I need a pattern for off-channel addings</B><DD><P>You wanted to add a user that is not currently joined without specifying
+a hostpattern. The bot cannot possibly know how to match the user without
+that knowledge.</P>
+<DT><B>Another user with nick XXX is already added</B><DD><P>The registered nick has to be unique. Most often this error occurs when
+the user actually already is added properly, just not matching any of the
+hostpatterns as he is joined now. If that is the case, add the pattern to
+the userdata instead (see USERMOD -p).</P>
+<DT><B>&lt;XXX&gt; is already added</B><DD><P>Despite what you think or what the user says, this user is already added.
+This may be because this user matches a hostpattern of an already
+registered user. If that is the case, you should make sure that
+hostpattern gets narrowed.</P>
+<DT><B>Illegal pattern (XXX)</B><DD><P>The added hostpattern was seriously wrong. A hostpattern <EM>should</EM> be in
+one of the two formats
+<BLOCKQUOTE><CODE>
+&lt;nick&gt;!&lt;user&gt;@&lt;site&gt;&lt;domain&gt;
+</CODE></BLOCKQUOTE>
+
+or
+<BLOCKQUOTE><CODE>
+&lt;user&gt;@&lt;site&gt;&lt;domain&gt;
+</CODE></BLOCKQUOTE>
+
+For our imaginary user, normally using the nick <EM>foobar</EM>, the pattern
+could be like &quot;<CODE>foo*!foo@*unsigned.int</CODE>&quot; or if you don't
+want the nick to matter, pick a pattern like
+&quot;<CODE>foobar@*foobar.com</CODE>&quot;.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss4.4">4.4 Changing Users</A></H2>
+
+
+<P>Users are humans (yes, that's true). They change accounts, they disappear,
+they show up, they behave, they go bananas or they remain the same. To change
+any(*) of the registered user's data fields, use the USERMOD command.</P>
+<P>The basic syntax of this command is USERMOD <F>options</F> &lt;nick&gt; <F>level</F>.  The
+options specifies with properties you want to change and if level is
+specified, that will become the new level of the user (if it isn't higher or
+equal to the level of yourself, which will then cause the level to get set to
+your level -1). Plain and simple change the user 'foobar' to status 50
+<BLOCKQUOTE><CODE>
+USERMOD foobar 50
+</CODE></BLOCKQUOTE>
+
+When the user shows up in the channel with a new hostpattern that is not
+previously added to the user (and thus the user isn't recognized by the bot)
+you can add a new pattern to the user in a few different ways. Specify the
+complete new pattern as in
+<BLOCKQUOTE><CODE>
+USERMOD -p foo@*short.int foobar
+</CODE></BLOCKQUOTE>
+
+or add the currently used pattern to the registered user with that same nick
+<BLOCKQUOTE><CODE>
+USERMOD -p - foobar
+</CODE></BLOCKQUOTE>
+
+(this can be done by the user itself by using the IDENT command as described
+further down) or you can &quot;steal&quot; the pattern from a user in the
+channel and add that pattern to the registered user. If the user shows up with
+a nick different to the one that he is registered as (<EM>foobar_</EM> in this
+example), and you want to add the user's current hostpattern to the user's
+list of patterns, you can use it like
+<BLOCKQUOTE><CODE>
+USERMOD -p foobar_ foobar
+</CODE></BLOCKQUOTE>
+
+If you added a bad pattern to the user, or if the user has hostpatterns he
+will without doubt not use anymore, you can delete one from a user like
+<BLOCKQUOTE><CODE>
+USERMOD -d foo@*.unsigned.int foobar
+</CODE></BLOCKQUOTE>
+
+or if you have done a &quot;<CODE>SVIEW -A</CODE>&quot; previously and remember
+the number of the pattern you want to remove (2 in our example), you can
+write it like
+<BLOCKQUOTE><CODE>
+USERMOD -d 2 foobar
+</CODE></BLOCKQUOTE>
+
+Further, you can change the email field for the user like
+<BLOCKQUOTE><CODE>
+USERMOD -e bar@short.int foobar
+</CODE></BLOCKQUOTE>
+
+You can change the registered nick name like
+<BLOCKQUOTE><CODE>
+USERMOD -r foobie foobar
+</CODE></BLOCKQUOTE>
+
+To alter the flags of a user, you use the -F option. You should specify the
+flags to add preceded with a '+' and the flags to remove preceded with a
+'-'. The existing flags(*2) at this point are
+<UL>
+<LI>A = Autoop (automatically ops the person on join if AUTOOP is enabled)</LI>
+<LI>B = Banprotect (try to unban bans matching this user)</LI>
+<LI>L = Linkbot (this is a linkbot user. This reserved for future use)</LI>
+<LI>R = Regularbot (this is a regular bot user)</LI>
+</UL>
+
+Enable Autoop and disable Banprotect like
+<BLOCKQUOTE><CODE>
+USERMOD -f +a-b foobar
+</CODE></BLOCKQUOTE>
+
+Prevent a joined user from getting information about the change by using the
+-Q option like
+<BLOCKQUOTE><CODE>
+USERMOD -q foobar 50
+</CODE></BLOCKQUOTE>
+
+Remember that &quot;<CODE>SVIEW -A</CODE>&quot; is a very good command to use to
+view any user's data.</P>
+<P>(*) Exceptions are the comment field which is set by the user itself with the
+COMMENT command and the password which can be reset to 'pass' for a specified
+user with the DEFPASS command.</P>
+<P>(*2) There is in fact a 'DELETE' flag too, that is not possible to add nor to
+remove with the USERMOD command. Read further about the USERDEL command for
+more info.</P>
+
+
+<H2><A NAME="ss4.5">4.5 Deleting Users</A></H2>
+
+
+<P>Sometimes a registered user quits visiting IRC or just your channel. Instead
+of keeping the users entry in the database present forever (which could lead
+to an extensive amount of never-joining users) there is a USERDEL
+command. Write a command like
+<BLOCKQUOTE><CODE>
+USERDEL foobar
+</CODE></BLOCKQUOTE>
+
+to delete the registered user named foobar. If there is a user joined using
+the registered nick without actually being the user with that nick registered,
+you can specify that you want this to affect the registered nick's user with
+<BLOCKQUOTE><CODE>
+USERDEL -r foobar
+</CODE></BLOCKQUOTE>
+
+Deleting a user DOES NOT mean that the user will be erased from the userlist
+immediately. The user will instead get marked with the DELETE flag and if the
+user isn't changed the following month (meaning that if there is a one month
+old or older DELETE-flag) the user will no longer get saved in the
+userfile. Thus, at next restart the user won't exist.
+This allows the undo option, that can be used in case you change your mind
+before the user is actually erased
+<BLOCKQUOTE><CODE>
+USERDEL -u foobar
+</CODE></BLOCKQUOTE>
+
+Like the other user-commands, this will tell the affected user unless the -Q
+(quiet) option is used as in
+<BLOCKQUOTE><CODE>
+USERDEL -q foobar
+</CODE></BLOCKQUOTE>
+</P>
+
+
+<H2><A NAME="ss4.6">4.6 Password</A></H2>
+
+
+<P>All registered users have passwords. By default, all initial users have
+'pass' as password (can be specified with the 'USERADD -n' command though).
+Passwords are stored encrypted and cannot be reverse engineered. Passwords
+are never shown in spylinks or in logfiles. Alas, nobody but the user himself
+knows what sequence of letters that creates his encrypted password.</P>
+<P>A user identifies himself with the <CODE>&quot;PASS &lt;password>&quot;</CODE>
+command, or can get the bot to make him chanop at the same time (if the
+user has sufficient status) by entering <CODE>&quot;OP &lt;password>&quot;</CODE>.
+A new password is set with <CODE>&quot;NEWPASS &lt;password>&quot;</CODE> but of
+course the old password has to be entered accordingly first.</P>
+<P><EM>All users should set their own passwords as soon as possible. Keeping
+the default password is considered very insecure! The IDENT command will even
+reject users that try it with the default password!</EM></P>
+<P>DEFPASS is the only command that can change another user's password. It
+re-installs the default password for the specified user.</P>
+<P>NOTE: If the SVIEW output includes the word 'Confirmed', the user has
+successfully entered his passwords and is considered identified.</P>
+
+
+<H2><A NAME="ss4.7">4.7 Seen</A></H2>
+
+
+<P>The seen data has nothing to do with the userdata. They are two completely
+different systems and stored users may very well not be found by a seen
+command and vice versa.</P>
+
+
+<H2><A NAME="ss4.8">4.8 Hostpatterns</A></H2>
+
+
+<P>User hostpatterns are tricky business. The hostpatterns listed for a single
+user should <F>preferably</F> match only one single person. A typical bad case
+where a hostpattern matches an unintended person, is when the guy claims he
+has lost his password and wants you to reset it for him and voila, he has
+taken control of that user.</P>
+<P>The hostpatterns listed for a user are compared against the user regardless
+of the ircd-server prefixes (known to this date) like ~, -, + etc. So,
+adding a pattern like &quot;<CODE>~foo@*unsigned.int</CODE>&quot; to a user
+still matches the user joining as &quot;<CODE>foo@static.unsigned.int</CODE>&quot;
+as well as &quot;<CODE>+foo@const.unsigned.int</CODE>&quot; and similar.</P>
+<P>The hostpattern can optionally contain a nick match too, like if the previous
+user always used a nick starting with &quot;<CODE>foo</CODE>&quot;, the hostpattern
+could be written like &quot;<CODE>foo*!foo@*unsigned.int</CODE>&quot;.</P>
+<P>A user can (if IDENTPROTECT is off) add it's current userdomain pattern to its
+list of host patterns by using the IDENT command. It is typically used when the
+user joins from an account not recognized by the bot. The user then enters the
+command
+<BLOCKQUOTE><CODE>
+IDENT &lt;password&gt;
+</CODE></BLOCKQUOTE>
+</P>
+
+
+<H3>Userdomain Pattern</H3>
+
+
+<P>Another pattern that should not be confused with the hostpatterns is the
+userdomain pattern that the bot constructs when a user joins. That pattern is
+what the bot considers is a good string to match that particular person. The
+userdomain is used i.e when the bot bans the person or if the person is added
+to the warnlist. That pattern is also used as default hostpattern in case the
+user is added (with USERADD) or get its current pattern added (with &quot;
+<CODE>USERMOD -p -</CODE>&quot;). This is the pattern that is viewed on the first
+line of an sview output.</P>
+<P>Some hosts are what we refer to as host-only ISPs (short for Internet Service
+Providers). When the bot is about to create a userdomain pattern for a user
+from such a host, the machine name will be kept and the username will be '*'
+and if the host from the example above was listed as 'hostisp' the userdomain
+for a user like &quot;<CODE>+foo@static.unsigned.int</CODE>&quot; would look like
+&quot;<CODE>*@static.unsigned.int</CODE>&quot;. The bot will also do its best to
+never siteban such a host.</P>
+<P>Users that join with a userhost that looks like &quot;<CODE>user@host.domain</CODE>&quot;
+(with only one dot) get a pattern that looks like &quot;<CODE>user@*ost.domain</CODE>&quot;.</P>
+
+
+<H2><A NAME="ss4.9">4.9 Bans</A></H2>
+
+
+<P>When banning a single user with the BAN command (as in <CODE>&quot;BAN
+foobar&quot;</CODE>), the userdomain pattern of the user will be used when
+creating the banpattern. That pattern will also be used in case the user
+floods or is abusive in any other sense that makes the bot ban him.</P>
+
+
+<H2><A NAME="ss4.10">4.10 Warnings</A></H2>
+
+
+<P>Similarly to bans, the userdomain pattern (see details under Hostpatterns) is
+used as default warn-pattern when a user is added to the warnlist without
+specifying the pattern especially.</P>
+
+
+<H2><A NAME="ss4.11">4.11 Comment</A></H2>
+
+
+<P>The comment field of a user is only settable by the user itself with the
+COMMENT command. The comment is displayed when 'sview'ing the person. It can
+also get displayed when the user joins, if the SET item named COMMENT is
+enabled.</P>
+
+
+<H2><A NAME="ss4.12">4.12 Email</A></H2>
+
+
+<P>The email field of a user is settable by the single user with the SETEMAIL
+command. The email field of other users is displayable with the EMAIL command.
+A high level user can change other users' email fields by using the USERMOD -E
+command.</P>
+
+
+
+<HR>
+<A HREF="dancerdoc-3.html">Previous</A>
+<A HREF="dancerdoc-5.html">Next</A>
+<A HREF="dancerdoc.html#toc4">Table of Contents</A>
+</BODY>
+</HTML>

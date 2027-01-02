@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/labeling_0.4.3.tar.gz",
+ "version": "0.4.3",
+ "license": "MIT",
+ "origin": "math/R-cran-labeling",
+ "package": "//pkgs/math/R-cran-labeling",
+ "tarball_sha256": "c62f4fc2cc74377d7055903c5f1913b7295f7587456fe468592738a483e264f2",
+ "imported_patches": [],
+ "result_digest": "cfaded4917b0b56a356da0b2736a55a02012245f3d354a3230eba58d72a6bfd6",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libfap-1.5.tar.gz",
+ "version": "1.5",
+ "license": "ART10 GPLv1+",
+ "origin": "comms/libfap",
+ "package": "//pkgs/comms/libfap",
+ "tarball_sha256": "5259702e4d8f15ccc1e64d04641ade042660e748b59895b9fc22d1c0a6239b09",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "98ac4ecd62a48bd474660cf1327a44cb50d5681ab96954011d8d714fa92f886f",
+ "dropped_build_files": []
+}

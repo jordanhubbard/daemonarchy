@@ -1,0 +1,949 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>The Overloading Rule</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="The typecase statement"
+HREF="typecase.html"><LINK
+REL="NEXT"
+TITLE="When Covariance Ails You"
+HREF="abstract1606.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="typecase.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="abstract1606.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="OVERLOADING"
+>5.7. The Overloading Rule</A
+></H1
+><P
+>We mentioned an abridged form of the overloading rule in the chapter on Classes and Objects.  That simple overloading rule  was very limited - it only permitted overloading based on the number of arguments and the presence or absence of a return value. Here, it is generalized.</P
+><P
+>As a preliminary warning:the  overloading are flexible,  but are intended  to support the coexistance of  multiple functions that <I
+CLASS="EMPHASIS"
+>have the same meaning,  but differ in some implementation detail.</I
+> Calling functions that do different things by the same name is  wrong, unwholesome and severely frowned upon!  Hence, using the function name times with different number of arguments to mean </P
+><H2
+><A
+NAME="AEN1433"
+>5.7.1. Extending Overloading</A
+></H2
+><H2
+>Overloading based on Concrete Argument Types</H2
+><P
+>However, we often want to overload a function based on the actual type of the arguments.  For instance, it is common to want to define addition routines (<TT
+CLASS="LITERAL"
+>plus</TT
+>) that work for different types of values.  In the <TT
+CLASS="LITERAL"
+>INT</TT
+> class, we could define
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>plus(a:INT):INT is ...
+plus(a:FLT):INT is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can clearly overload based on a the type of the argument if it is a non-abstract class - at the point of the call, the argument can match only one of the overloaded signatures.</P
+><H2
+>Overloading based on Abstract Argument Types</H2
+><P
+>Extending the rule to handle abstract types is not quite as simple. To illustrate the problem, let us first introduce the <TT
+CLASS="LITERAL"
+>$STR</TT
+> abstract class
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $STR is
+   str:STR;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>$STR</TT
+> absraction indicates that subtypes provide a routine that renders a string version of themselves.  Thus, all the common basic types such as <TT
+CLASS="LITERAL"
+>INT</TT
+>,  <TT
+CLASS="LITERAL"
+>BOOL</TT
+> etc. are subtypes of <TT
+CLASS="LITERAL"
+>$STR</TT
+> and provide a <TT
+CLASS="LITERAL"
+>str: STR</TT
+> routine that returns a string representation of themselves. </P
+><P
+>Now consider the interface to the <TT
+CLASS="LITERAL"
+>FILE</TT
+> class.  In the file class  we would  like to have a general  purpose routine that appends any old <TT
+CLASS="LITERAL"
+>$STR</TT
+> object, by calling the str routine on it and then appending the resulting string.  This allows us to append any subtype of <TT
+CLASS="LITERAL"
+>$STR</TT
+> to a file at the cost of a run-time dispatch. We also want to define more efficient, special case routines (that avoid the dispatched call to the str routine) for common classes, such as integers
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FILE is
+   -- Standard output class
+   plus(s:$STR) is ...   -- (1)
+   plus(s:INT) is ...    -- (2)
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The problem arises at the point of call
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:FILE := FILE::open_for_read("myfile");
+a:INT := 3;
+f+a;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now which plus routine should we invoke? Clearly, both routines are valid, since <TT
+CLASS="LITERAL"
+>INT</TT
+> is a subtype of <TT
+CLASS="LITERAL"
+>$STR</TT
+>.  We want the <I
+CLASS="EMPHASIS"
+>strongest</I
+> or <I
+CLASS="EMPHASIS"
+>most specific</I
+> among the matching methods, (2) in the example above.  Though the notion of the most specific routine may be clear in this case, it can easily get murky when there are more arguments and the type graph is more complex.  </P
+><H2
+>The Demon of Ambiguity</H2
+><P
+>It is not difficult to construct cases where there is no single most specific routine.  The following example is hypotheical and not from the current Sather library, but illustrates the point. Suppose we had an abstraction for classes that can render a binary versions of themselves.  This might be useful, for instance, for the floating point classes, where a binary representation may be more compact and reliable than a decimal string version
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $BINARY_PRINTABLE is
+   -- Subtypes can provide a binary version of themselves
+   binary_str:STR;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now suppose we have the following interface to the <TT
+CLASS="LITERAL"
+>FILE</TT
+> class
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FILE is
+   plus(s:$STR) is ...        -- (1)
+   plus(s:$BINARY_STR) is ... -- (2)
+   plus(s:INT) is ...         -- (3)
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now certain classes, such as <TT
+CLASS="LITERAL"
+>FLT</TT
+> could subtype from <TT
+CLASS="LITERAL"
+>$BINARY_STR</TT
+> instead of from <TT
+CLASS="LITERAL"
+>$STR</TT
+>. Thus, in the following example, second plus routine would be seletected
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:FILE;
+f + 3.0;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Everything is still fine, but suppose we now consider
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FLTD &#60; $BINARY_STR, $STR is
+   binary_str:STR is ... -- binary version
+   str:STR is ...        -- decimal version</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The plus routine in <TT
+CLASS="LITERAL"
+>FILE</TT
+> cannot be unambiguously called with an argument of type <TT
+CLASS="LITERAL"
+>FLTD</TT
+> i.e. a call like  '<TT
+CLASS="LITERAL"
+>f+3.0d'</TT
+> is ambiguous. None of the 'plus' routines match exactly; (1) and (2) both match equally well. </P
+><P
+>The above problem arises because neither (1) nor (2) is more specific than the other - the problem could be solved if we could always impose some ordering on the overloaded methods,  such that there is a most specific method for any call. </P
+><P
+>We could resolve the above problem by ruling the <TT
+CLASS="LITERAL"
+>FILE</TT
+> class to be illegal, since there is a common subtype to both <TT
+CLASS="LITERAL"
+>$STR</TT
+> and <TT
+CLASS="LITERAL"
+>$BINARY_STR</TT
+>, namely <TT
+CLASS="LITERAL"
+>FLTD</TT
+>.  Thus, a possible rule would be that overloading based on abstract arguments is permitted, provided that the  abstract types involved  have no subtypes in common.</P
+><P
+>However, the problem is somewhat worse than this in Sather, since both subtyping and supertyping edges can be introduced after the fact.  Thus, if we have the following definition of <TT
+CLASS="LITERAL"
+>FLTD</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FLTD &#60; $BINARY_STR is
+   binary_str:STR is ...
+   str:STR is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>the file class will work.  However, at a later point, a user can introduce new edges that cause the same ambiguity described above to reappear!
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $BRIDGE_FLTD &#60; $STR &#62; FLTD is
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Adding this new class introduces an additional edge into the type graph and breaks existing code.</P
+><P
+><IMG
+SRC="rem-5.png"
+ALIGN="CENTER"
+ALT=""></P
+><P
+>The essense of the full-fledged overloading rule avoids this problem by requiring that the type of the argument in one of the routines must be known to be more specific than the type of the argument in the corresponding position in the other routine. Insisting that a subtyping relationship between corresponding arguments must exist, effectively ensures that one of the methods will be more specific in any given context.  Most importantly, this specificity cannot be affected by the addition of new edges to the type graph.  Thus, the following definition of <TT
+CLASS="LITERAL"
+>$BINARY_STR</TT
+> would permit the overloading in the <TT
+CLASS="LITERAL"
+>FILE</TT
+> class to work properly
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $BINARY_STR &#60; $STR is
+   binary_str:STR;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When the <TT
+CLASS="LITERAL"
+>'plus'</TT
+> routine is called with a <TT
+CLASS="LITERAL"
+>FLTD</TT
+>, the routine <TT
+CLASS="LITERAL"
+>'plus($BINARY_STR)'</TT
+> is unambiguously more specific than <TT
+CLASS="LITERAL"
+>'plus($STR)'</TT
+>.</P
+><P
+><IMG
+SRC="rem-6.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+><A
+NAME="AEN1503"
+>5.7.2. Permissible overloading</A
+></H2
+><P
+>Two signatures (of routines or iterators)  can  overload, if they can be distinguised in some manner- thus, they must differ in one of the following ways</P
+><P
+>Overload 1.:   The presence/absence of a return value</P
+><P
+>Overload 2.:   The number of arguments</P
+><P
+>Overload 3.:   In at least one case corresponding arguments must have different marked modes (in and once modes are not marked at the point of call and are treated as being the same from the point of view of overloading).</P
+><P
+>Overload 4.:   In at least one of the  <TT
+CLASS="LITERAL"
+>in, once</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+>  argument positions: (<I
+CLASS="EMPHASIS"
+>a</I
+>) both types are concrete and different or (<I
+CLASS="EMPHASIS"
+>b</I
+>) there is a subtyping relationship between the corresponding arguments i.e. one must be more specific than the other. Note that this subtyping ordering between the two arguments cannot be changed by other additions to the type graph, so that working libraries cannot be broken by adding new code.</P
+><P
+>Note that this definition of permissible permissible coexistance  is the converse of the definition of conflict in the specification.  That is, if two signatures cannot coexist, they conflict and vice-versa.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $VEC is ...
+abstract class $SPARSE_VEC &#60; $VEC is ...
+abstract class $DENSE_VEC &#60; $VEC is...
+
+class DENSE_VEC &#60; $DENSE_VEC is ...
+class SPARSE_VEC &#60; $SPARSE_VEC is ....</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Given the above definitions of vectors, we can define a multiply and add routine in the matrix class
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $MATRIX is
+-- (1)
+   mul_add(by1:$VEC, add1:$SPARSE_VEC);
+
+-- (2) 
+   mul_add(by2:$DENSE_VEC,  add2:$VEC);
+   -- (1) and (2) can overload, since the arg types can be ordered
+   -- by2:$DENSE_VEC &#60; by1:$VEC,
+   -- add2:$VEC       &#62; add1:$SPARSE_VEC
+
+-- (3)
+   mul_add(by3:DENSE_VEC, add3:SPARSE_VEC);
+   -- (3) does not conflict with the (1) and (2) because there
+   --     is a subtyping relation between corresponding arguments.
+   -- (vs 1) by3:DENSE_VEC    &#60; by1:$VEC ,
+   --        add3:SPARSE_VEC &#60; add1:$SPARSE_VEC
+   -- (vs 2) by3:DENSE_VEC    &#60; by2:$DENSE_VEC ,
+   --        add3:SPARSE_VEC &#60; add2:$VEC
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>While any of the above  conditions ensures that a pair of routines  can co-exist  in an interface,  it still does not describe which one will be chosen during a call.</P
+><H2
+>Finding matching signatures</H2
+><P
+>When the time comes to make a call, some of the coexisting routines will match - these are the routines whose arguments are supertypes of the argument types in the call.   Among these matching signatures, there must be a single most specific signature.  In the example below, we will abuse sather notation slightly to demonstrate the types directly, rather than using variables of those types in the arguments
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:$MATRIX;
+f.mul_add(DENSE_VEC, SPARSE_VEC);     -- Matches (1), (2) and (3)
+f.mul_add($DENSE_VEC, $SPARSE_VEC);   -- Matches (1) and (2)
+f.mul_add($DENSE_VEC, $DENSE_VEC);    -- Matches (2)
+f.mul_add($SPARSE_VEC, SPARSE_VEC);   -- Matches (1)</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Finding a most specific matching signature</H2
+><P
+>For the method call to work, the call must now find an unique signature which is most specific in each argument position
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:$MATRIX;
+f.mul_add(DENSE_VEC, SPARSE_VEC)      -- (3) is most specific
+f.mul_add($DENSE_VEC, $DENSE_VEC);    -- Only one match
+f.mul_add($SPARSE_VEC, $SPARSE_VEC);  -- Only one match</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The method call <TT
+CLASS="LITERAL"
+>'f.mul_add($DENSE_VEC, $SPARSE_VEC)'</TT
+> is illegal, since both (1) and (2) match, but neither is more specific.</P
+><H2
+>More examples</H2
+><P
+>Let us illustrate overloading with some more examples. Consider <TT
+CLASS="LITERAL"
+>'foo(a:A, out b:B);'</TT
+></P
+><P
+>All the following can co-exist with the above signature
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a:A, out b:B):INT    -- Presence return value (Overload 1)
+foo(a:A)                 -- Number of arguments (Overload 2)
+foo(a:A, b:B)            -- Mode of second argument (Overload 3)
+foo(a:B, out b:B)        -- Different concrete types in
+         -- the first argument (Overload 4a)</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The following cannot be overloaded with <TT
+CLASS="LITERAL"
+>foo(a:A,out b:B):INT;</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a:A,b:B):BOOL;  -- Same number, types of arguments,
+                    -- both have a return type.
+-- Difference in actual return type cannot be used to overload</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>For another example, this time using abstract classes, consider the mathematical abstraction of a ring over numbers and integers.  The following can be overloaded with the <TT
+CLASS="LITERAL"
+>'plus'</TT
+> function in a class which describes the mathematical notion of rings
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $RING is
+   plus(arg:$RING):$RING;
+...
+
+abstract class $INT  &#60; $RING is
+   plus(arg:$INT):$RING;
+   --  By Overload 4 since he type of  arg:$INT  &#60; arg:$RING
+...
+
+abstract class $CPX &#60; $RING is
+   plus(arg:$CPX):$RING;
+   -- By Overload 4b, since the type of arg:$CPX &#60; arg:$RING
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The overloading works because there is a subtyping relationship between the arguments 'arg' to 'plus'    The following overloading also works
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $RING is
+   mul_add(ring_arg1:$RING, ring_arg2:$RING);
+...
+
+abstract class $INT &#60; $RING is
+   mul_add(int_arg1:$INT, int_arg2:$INT);
+   -- int_arg1:$INT  &#60; ring_arg:$INT and
+   -- int_arg2:$INT &#60; ring_arg2:$INT
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now there is a subtyping relationship between <TT
+CLASS="LITERAL"
+>$INT::mul_add</TT
+>  and <TT
+CLASS="LITERAL"
+>$RING::mul_add</TT
+>  for both <TT
+CLASS="LITERAL"
+>'arg1'</TT
+> and <TT
+CLASS="LITERAL"
+>'arg2'</TT
+>, but there is no subtyping </P
+><P
+>This somewhat complex rule permits interesting kinds of overloading that are needed to implement a kind of statically resolved, type-safe co-variance which is useful in the libraries, while not sacrificing compositionality.  Externally introducing subtyping or supertyping edges into the typegraph cannot suddenly break overloading in a  library.</P
+><H2
+><A
+NAME="AEN1546"
+>5.7.3. Overloading as Statically resolved Multi-Methods</A
+></H2
+><P
+>For the curious reader,  we  would like to point out  a connection to the issue of co and contra-variance. It was this connection that actually motivated our overloading rules.  The first point to note is that overloading is essentially like statically resolved multi-methods i.e. methods that can dispatch on more than one argument.  Overloaded methods are far more restricted than multi-methods since the declared type must be used to perform the resolution.  The second point to note is that multi-methods can permit safe 'covariance' of argument types.  For instance, consider the following abstractions
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $FIELD_ELEMENT is
+   add(f:$FIELD_ELEMENT):$FIELD_ELEMENT;
+...
+
+abstract class $NUMBER &#60; $FIELD_ELEMENT is
+   add(f:$NUMBER):$NUMBER
+...
+
+abstract class $INTEGER &#60; $NUMBER is
+   add(f:$INTEGER):$INGEGER
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that all the above definitions of the <TT
+CLASS="LITERAL"
+>'plus'</TT
+> routines safely overload each other.  As a consequence, it is possible to provide more specific versions of functions in sub-types.  </P
+><H2
+><A
+NAME="AEN1552"
+>5.7.4. Conflicts when subtyping</A
+></H2
+><P
+>When we described subtyping earlier, we said that the interface of the abstract class being defined is augmented by all the signatures of the types in the subtyping clause.  But what if some of these supertypes contain conflicting signatures?  </P
+><P
+>It is important to note that a conflict occurs when two signatures are so similar that they cannot  co-exist by the over-loading rules.  This happens when there is not even one argument where there is a sub- or supertyping relationship or where both arguments are concrete.   As a consequence, you can always construct a signature that is more general than  the conflicting signatures
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $ANIMAL is ...
+abstract class $PIG &#60; $ANIMAL is ...
+abstract class $COW &#60; $ANIMAL is ...
+abstract class $COW_FARM is
+   has(a:$COW);
+...
+
+abstract class $PIG_FARM is
+   has(a:$PIG);
+...
+
+abstract class $ANIMAL_FARM &#60; $COW_FARM, $PIG_FARM is
+   -- The signatures for has(a:$COW) and has(a:$PIG) must
+   -- be generalized
+   has(a:$ANIMAL);
+   -- $ANIMAL is a supertype of $COW and $PIG, so this 'has'
+   -- conforms to both the supertype 'has' signatures
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above example, when we create a more general farm, we must provide a signature that conforms to all the conflicting signatures by generalizing the in arguments.  If  the arguments in the parent used the  <TT
+CLASS="LITERAL"
+>out</TT
+>  mode, we would have to use a subtype in the child.  A problem is exposed if the mode of the arguments in the parents is <TT
+CLASS="LITERAL"
+>inout</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $COW_FARM is
+   processes(inout a:$COW);
+end;
+
+abstract class $PIG_FARM is
+   processes(inout a:$PIG);
+end;
+
+-- ILLEGAL! abstract class $ANIMAL_FARM &#60; $COW_FARM, $PIG_FARM is
+-- No signature can conform to both the 'processes' signatures
+-- in the $COW_FARM and $PIG_FARM</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="INCLUSION-CONFLICTS"
+>5.7.5. Conflicts during code inclusion</A
+></H2
+><P
+>Since Sather permits inclusion from mulitple classes,  conflicts can easily arise between methods from different classes. The resolution of inclusion conflicts is slightly different for attributes than it is for methods, so let us consider them separately.</P
+><H2
+>Conflicting Methods</H2
+><P
+><P
+></P
+><DL
+><DT
+></DT
+><DD
+><P
+>1.  First, let us consider the resolution method for routines. Conflicts can occur between methods in different classes that have been included  and must be resolved by renaming the offending feature in all but one of the included classes:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PARENT1 is
+   foo(INT):INT;
+...
+
+class PARENT2 is
+   foo(INT):BOOL; -- conflicts with PARENT1::foo
+...
+
+class PARENT3 is
+   foo(INT):FLT;  -- would similarly conflict
+...
+
+class CHILD is
+   include PARENT1 foo -&#62; parent1_foo;
+   -- Include and rename away the routine 'foo'
+   include PARENT2 foo -&#62; parent2_foo;
+   -- Include and rename away the routine 'foo'
+   include PARENT3;
+   -- Use the routine from this class
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+></DD
+><DT
+></DT
+><DD
+><P
+>2.  The other way to resolve method conflicts is to explicitly define a method in the child class that will then over-ride all the parent methods.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class CHILD is
+   include PARENT1;
+   include PARENT2;
+   include PARENT3;
+
+   foo(INT):BOOL is
+   -- over-rides all the included, conflicting routines.
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></DD
+></DL
+></P
+><H2
+>Conflicting Attributes</H2
+><P
+>With conflicting attributes (including shareds and consts),  the offending attributes must be renamed away, even if they are going to be replaced by  other attributes i.e. Method 2 described above is not allowed for attributes:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PARENT is
+   attr foo:INT;
+...
+
+class CHILD is
+   foo:BOOL;   -- ILLEGAL!
+ -- Conflicts with the included reader for 'foo' i.e. foo:INT
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Also the implicit reader and writer routines  of attributes defined in the child must not conflict with routines in a parent
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PARENT is
+   foo(arg:INT);
+...
+
+class CHILD is
+   include PARENT;
+   -- ILLEGAL! attr foo:INT;
+   -- the writer routine foo(INT) conflicts
+   -- with the writer for the include attribute foo(INT)
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In other words, as far as attributes are concerned, they must always be explicitly renamed away - they are never silently over-ridden.</P
+><H2
+><A
+NAME="AEN1583"
+>5.7.6. Points to note</A
+></H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>It is not possible to overload based based solely on <TT
+CLASS="LITERAL"
+>out</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments (by the pre-condition for applying  the overload rule 4a and 4b)</P
+></LI
+><LI
+><P
+>When a class explicitly defines a signature and includes  a conflicting signature from another class, the included signature is over-ridden.  This might lead to included signatures unexpectedly disappearing, instead of overloading.</P
+></LI
+><LI
+><P
+>In certain special cases, subtyping from two classes with conflicting signatures that use <TT
+CLASS="LITERAL"
+>out</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments might not be possible, since the conflict cannot be resolved.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN1597"
+>5.7.7. Overloading in Parametrized Classes</A
+></H2
+><P
+>For details on the overloading rule for parametrized classes, see <A
+HREF="parameterized-overloading.html"
+>unnamedlink</A
+>.</P
+><H2
+><A
+NAME="AEN1601"
+>5.7.8. Why not use the return type to resolve conflicts?</A
+></H2
+><P
+>According to the current overloading rules, the type of the return value and <TT
+CLASS="LITERAL"
+>out</TT
+> arguments cannot be used to differentiate between methods in the interface.  There is no theoretical reason to disallow this possibility.   However permitting overloading based on such return values  involves significant implementation  work and was not needed for the usages we envisaged.  Thus, overloading is not permitted based on differences in the return type (or  <TT
+CLASS="LITERAL"
+>out</TT
+>  arguments, which are equivalent to return types) of a method</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="typecase.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="abstract1606.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>When Covariance Ails You</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

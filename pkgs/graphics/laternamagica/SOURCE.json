@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/LaternaMagica-0.5.tar.gz",
+ "sha256": "3afd9345a4c046bb24e6f4c7b562cc32dc6a06415bc57d189ffb7cf0510ce8e0",
+ "strip_prefix": "LaternaMagica-0.5",
+ "version": "0.5",
+ "license": "GPLv2+",
+ "origin": "graphics/laternamagica",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1ec35fbd1dff554ffa00bd68be2a3e138f54611c456e3d909dddc01e63bd62d9"
+}

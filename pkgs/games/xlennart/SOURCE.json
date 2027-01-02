@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Xylemon/xlennart/tar.gz/1.1.1",
+ "sha256": "c614db5e7cc0e64469b7dbf6957170ff14e93b580e7ca1885e94041a5102bd57",
+ "strip_prefix": "xlennart-1.1.1",
+ "version": "1.1.1",
+ "license": "GPLv2",
+ "origin": "games/xlennart",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c10b391f7ba901d8c3fe59fc01d110f0b4ca4ec2ad409783397fae7bb7678c84"
+}

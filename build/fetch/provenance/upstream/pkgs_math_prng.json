@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/prng-3.0.2.tar.gz",
+ "version": "3.0.2",
+ "license": "GPLv2",
+ "origin": "math/prng",
+ "package": "//pkgs/math/prng",
+ "tarball_sha256": "8299182b97c24b7891d74590a8a8438641a6c681ce34d6c3f7bc98a0649da48b",
+ "imported_patches": [
+  "patches/patch-examples_pairs.c",
+  "patches/patch-no-gets"
+ ],
+ "result_digest": "2c8921961433bbfe0838877201a4cb075981ae71dc937d9bbcf75651714fab04",
+ "dropped_build_files": []
+}

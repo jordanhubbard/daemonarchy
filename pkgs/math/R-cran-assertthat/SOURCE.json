@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/assertthat_0.2.1.tar.gz",
+ "sha256": "85cf7fcc4753a8c86da9a6f454e46c2a58ffc70c4f47cac4d3e3bcefda2a9e9f",
+ "strip_prefix": "assertthat",
+ "version": "0.2.1",
+ "license": "GPLv3",
+ "origin": "math/R-cran-assertthat",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d724dc77d2f1eb2d006ba221d4780c5981aa65e57dbd4428b51771e2a270c4ed"
+}

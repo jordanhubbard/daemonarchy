@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ratbox-respond-1.0.tgz",
+ "version": "1.0",
+ "license": "",
+ "origin": "irc/ratbox-respond",
+ "package": "//pkgs/irc/ratbox-respond",
+ "tarball_sha256": "e3641296fc9cc245c951c6daf24b51c295f21aacf8f25317744c718b791e9bdc",
+ "imported_patches": [
+  "patches/patch-ratbox-respond_ratbox-respond.c"
+ ],
+ "result_digest": "1c025bf08ba1e464d6398d8dfba9e247b0bb30b813d1dbc3c3a086891c0f0bc9",
+ "dropped_build_files": []
+}

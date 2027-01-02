@@ -1,0 +1,15 @@
+Begin3
+Title:		bogosort
+Version:	@VERSION@
+Entered-date:	@ISODATE@
+Description:	sorts or doesn't sort files or its standard input
+		@configure_input@
+Keywords:	bogosort, randomize, scramble, bogus
+Author: 	qha@lysator.liu.se (Ulrik Haugen)
+Maintained-by:	qha@lysator.liu.se (Ulrik Haugen)
+Primary-site:	l82.ryd.student.liu.se /pub/unix/bogosort
+Alternate-site:	
+Original-site:	
+Platforms:	
+Copying-policy:	GNU copyleft
+End

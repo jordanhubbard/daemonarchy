@@ -1,0 +1,106 @@
+<HTML>
+<HEAD>
+<TITLE>Dancer - An IRC bot: Introduction</TITLE>
+</HEAD>
+<BODY>
+Previous
+<A HREF="dancerdoc-2.html">Next</A>
+<A HREF="dancerdoc.html#toc1">Table of Contents</A>
+<HR>
+<H2><A NAME="s1">1. Introduction</A></H2>
+
+
+<P>All commands are case-insensitive, although they are written in
+upper-case in this document.
+Throughout this documentation the ircII command line interface is
+used for the examples -- this may be different for your client.
+In the examples it is assumed that the nickname of the bot is
+<EM>robot</EM>. If a command is written directly without a prepending
+&quot;<CODE>/msg robot</CODE>&quot; you must add this yourself.</P>
+
+<P>
+<DL>
+<DT><B>&lt;argument&gt;</B><DD><P>is used to mark arguments which must be substituted
+with the actual argument, ie. &quot;SEEN &lt;nick&gt;&quot; could
+become &quot;SEEN foobar&quot;.</P>
+<DT><B>[argument]</B><DD><P>is used to mark optinal arguments</P>
+<DT><B>arg1 | arg2</B><DD><P>is used to seperate possible arguments</P>
+</DL>
+</P>
+<P>We will use the imaginary user <EM>foobar</EM> (<CODE>foo@static.unsigned.int</CODE>)
+throughout our examples.</P>
+
+<H2><A NAME="ss1.1">1.1 Quickstart</A></H2>
+
+
+<P>
+<DL>
+<DT><B>On-line help</B><DD><P>The syntax and a short description of each command is available
+directly from the bot. To get the syntax of a command write
+<BLOCKQUOTE><CODE>
+/msg robot SYNTAX &lt;command&gt;
+</CODE></BLOCKQUOTE>
+
+To get the short description of a command write
+<BLOCKQUOTE><CODE>
+/msg robot HELP &lt;command&gt;
+</CODE></BLOCKQUOTE>
+
+The on-line help is always more up-to-date than this document.</P>
+<DT><B>Password authentication</B><DD><P>As it is easy to fake the username on many sites, Dancer
+requires authentication by password for most higher-level commands.
+You only need to register once, as long as the bot is able to keep
+track of you. This is possible as long as you are on the same
+channel (provided you don't split) and/or if you have an active dcc
+chat connection to the bot. To authenticate use the PASS command
+<BLOCKQUOTE><CODE>
+/msg robot PASS &lt;your-password&gt;
+</CODE></BLOCKQUOTE>
+
+To change the password use the NEWPASS command
+<BLOCKQUOTE><CODE>
+/msg robot NEWPASS &lt;your-new-password&gt;
+</CODE></BLOCKQUOTE>
+
+You must have authenticated with PASS before using NEWPASS.</P>
+<P>Dancer uses MD5 for encryption, which is an even stronger encryption
+than the one used at login on Unix systems.</P>
+<DT><B>Direct Client to Client Chat</B><DD><P>You can establish a dcc chat connection with the bot. A dcc chat
+connection bypasses the servers and is hence not subject to lag,
+netsplit or the other meanies that curse IRC. All usual messages
+from the bot are delayed, but not on a dcc chat.
+<BLOCKQUOTE><CODE>
+/dcc chat robot<P>/msg =robot &lt;command&gt;</P>
+</CODE></BLOCKQUOTE>
+
+Notez-bien: The &quot;=&quot; letter is important, as it means
+that the client will send the message through the dcc chat connection
+rather than as a normal message.</P>
+<P>To disconnect type
+<BLOCKQUOTE><CODE>
+/dcc close chat robot
+</CODE></BLOCKQUOTE>
+
+or simply quit your IRC client.</P>
+<P>If you are behind a firewall (or similar) that prevents you from
+invoking the dcc chat yourself, you can ask the bot to do it by using
+the CLIENT command.</P>
+<DT><B>Multiple arguments</B><DD><P>Most commands take several <EM>arguments</EM> per command. These should
+be seperated by a comma (,)
+<BLOCKQUOTE><CODE>
+SYNTAX help,syntax
+</CODE></BLOCKQUOTE>
+
+performs a &quot;SYNTAX help&quot; followed by a &quot;SYNTAX
+syntax&quot; (SYNTAX is executed twice with different arguments.)</P>
+</DL>
+</P>
+
+
+
+<HR>
+Previous
+<A HREF="dancerdoc-2.html">Next</A>
+<A HREF="dancerdoc.html#toc1">Table of Contents</A>
+</BODY>
+</HTML>

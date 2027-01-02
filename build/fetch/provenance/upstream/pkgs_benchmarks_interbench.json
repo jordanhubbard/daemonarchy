@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/interbench-0.31.tar.bz2",
+ "version": "0.31",
+ "license": "GPLv2",
+ "origin": "benchmarks/interbench",
+ "package": "//pkgs/benchmarks/interbench",
+ "tarball_sha256": "89d438b28aef22d26e79812762a57a9f9344a8dd8826edebfe60dad48ee1c784",
+ "imported_patches": [
+  "patches/patch-interbench.c"
+ ],
+ "result_digest": "fd9b60c0da74140241a619e005db82f0b1c5730b166331b6bd2ea56a501de8c5",
+ "dropped_build_files": []
+}

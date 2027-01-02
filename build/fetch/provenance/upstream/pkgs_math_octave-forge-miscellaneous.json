@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/gnu-octave/octave-miscellaneous/tar.gz/release-1.3.3",
+ "version": "release-1.3.3",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-miscellaneous",
+ "package": "//pkgs/math/octave-forge-miscellaneous",
+ "tarball_sha256": "e1d12e891463431a42b9cf48797745add1fd82bdec487f33450b5ca914155ab1",
+ "imported_patches": [],
+ "result_digest": "a7b3ea41e37e4a86701d57ae41e66f1f33138fde0c3f2cdf0157ffd9a8d076d2",
+ "dropped_build_files": []
+}

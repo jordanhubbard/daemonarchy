@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ondir-0.2.4.tar.gz",
+ "version": "0.2.4",
+ "license": "GPLv2",
+ "origin": "misc/ondir",
+ "package": "//pkgs/misc/ondir",
+ "tarball_sha256": "52921cdcf02273e0d47cc6172df6a0d2c56980d724568276acb0591e0bda343a",
+ "imported_patches": [
+  "patches/patch-ondir.1"
+ ],
+ "result_digest": "a40ed68de768b3c684448bdabf9a5c808de6a6f2619c7d62df4576107c747199",
+ "dropped_build_files": []
+}

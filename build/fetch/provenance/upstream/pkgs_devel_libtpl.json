@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/waitman/libtpl/tar.gz/8fa17e5",
+ "version": "1.6",
+ "license": "GPLv3 MIT",
+ "origin": "devel/libtpl",
+ "package": "//pkgs/devel/libtpl",
+ "tarball_sha256": "3bfd7d6d1fe4a91438aa1c848ecf150c8d4db2584755d01cd0fc2a8744893157",
+ "imported_patches": [],
+ "result_digest": "8974ea0a45fdc9580ddd82f60195ff29fefdde29fc45b5bbbaa30cf17465791f",
+ "dropped_build_files": []
+}

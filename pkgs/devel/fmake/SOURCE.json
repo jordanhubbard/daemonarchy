@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/fmake-r250982.tar.gz",
+ "sha256": "29a7c3b6e247a564fa6ac4bc7515b1ccc56df8061df023456d10e89f0916f4fd",
+ "strip_prefix": "fmake-r250982",
+ "version": "r250982",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/fmake",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "81cb4630028418d5ea5a2cffa14974e89e85e35ce9e40edb5c6d48e4d08b87ca"
+}

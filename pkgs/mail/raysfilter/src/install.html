@@ -1,0 +1,396 @@
+<HTML>
+
+<TITLE>Ray's Mail Filter - Installation</TITLE>
+</HEAD>
+
+<BODY>
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=5 WIDTH="100%">
+   <TR>
+      <TD VALIGN="TOP" COLSPAN=2>
+         <H1>Ray's Mail Filter - Installation</H1>
+         <B>Version 1.04/1.14</B>
+      </TD>
+      <TD WIDTH="10%">
+      </TD>
+      <TD WIDTH=100 ROWSPAN=2>
+      <TD WIDTH="100" ALIGN="RIGHT" VALIGN="TOP" ROWSPAN=2>
+         <IMG SRC="http://www.sbu.ac.uk/graphics/sbu_logo.gif">
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         On this page:-<BR>
+         <HR>
+         <A HREF="#require">Requirements</A><BR>
+         <A HREF="#install">Installing the Filter</A><BR>
+      </TD>
+      <TD VALIGN="TOP">
+         Other pages:-<BR>
+         <HR>
+         <A HREF="rays-filter.html">Home Page</A><BR>
+         <A HREF="configure.html">Configuration</A><BR>
+         <A HREF="operate.html">Operation</A><BR>
+         <A HREF="utilities.html">Utilities</A><BR>  
+      </TD>
+   </TR>
+</TABLE>  
+
+<P><BR>
+<A NAME="require"></A>
+<H3>Requirements</H3>
+
+Sendmail (version 8.10.1 or above), including the "libmilter" library, must  
+be built before the filter program can be compiled.  Information on building  
+Sendmail and libmilter, so that the Mail Filter API is available, is  
+distributed with Sendmail in the 
+file<TT> "sendmail-8.1<I>N.N</I>/libmilter/README".</TT>  <B>Please 
+read the relevant parts of that file first.</B> 
+
+<P><BR>
+<A NAME="install"></A>
+<H3>Installing the Filter</H3>
+
+<P>
+<OL>
+<LI>Download the "tar" file or the "gzipped tar" file appropriate to the
+version of Sendmail that you are running.  Save the file in a convenient 
+directory outside the Sendmail source directory tree.
+<P>
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD><B>Sendmail<BR>version</TD>
+      <TD><B>Download file</B></TD>
+      <TD><B>Approximate<BR>size (kB)</B></TD>
+   </TR>
+   <TR>
+      <TD>
+         8.10.*<BR>
+         8.11.0.Beta1
+      </TD>
+      <TD>
+         <TT>
+         <A HREF="rays-filter-1.04.tar">rays-filter-1.04.tar</A><BR>
+         <A HREF="rays-filter-1.04.tar.gz">rays-filter-1.04.tar.gz</A>
+         </TT>
+      </TD>
+      <TD ALIGN="RIGHT">
+         <TT>150<BR>
+              37</TT>
+      </TD
+   </TR>
+   <TR>
+      <TD>
+         8.11.0
+      </TD>
+      <TD>
+         <TT>
+         <A HREF="rays-filter-1.14.tar">rays-filter-1.14.tar</A><BR>
+         <A HREF="rays-filter-1.14.tar.gz">rays-filter-1.14.tar.gz</A>
+         </TT>
+      </TD>
+      <TD ALIGN="RIGHT">
+         <TT>150<BR>
+              37</TT>
+      </TD
+   </TR>
+
+</TABLE>
+
+<P><BR>
+<LI>Unzip and uncompress the tar archive, e.g.:
+<BLOCKQUOTE>
+<TT>
+% <B>gunzip rays-filter-1.<I>NN</I>.tar.gz</B><BR>
+<BR>
+% <B>tar xvf rays-filter-1.<I>NN</I>.tar</B>
+</TT>
+</BLOCKQUOTE>
+This should create a subdirectory 
+called<TT> rays-filter-1.<I>NN</I> </TT>which contains the following 
+files.  The ones marked with "*" are <I>required</I> to produce a 
+working filter:
+<P>
+<A NAME="file_table"></A>
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP"><B>Shell scripts *</B></TD>
+      <TD>
+      <TT>
+         build<BR>
+         mail-filter<BR>
+         mf-reset<BR>
+         mf-start<BR>
+         mf-stop<BR>
+
+      </TT
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>C source files *</B></TD>
+      <TD>
+      <TT>
+         rays-filter.c<BR>
+         rays-filter.h<BR>
+      </TT>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Configuration files *</B></TD>
+      <TD>
+      <TT>
+         header_list.conf<BR>
+         mail-filter.conf<BR>
+         string_list.conf<BR>
+      </TT>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Utilities</B></TD>
+      <TD>
+      <TT>
+         mf-archive<BR>
+         mf-analyze<BR>
+         mf-memory<BR>
+      </TT>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Documentation (HTML)</B></TD>
+      <TD>
+      <TT>
+         rays-filter.html<BR>
+         install.html<BR>
+         configure.html<BR>
+         operate.html<BR>
+         utilities.html
+      </TT>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Licence & Copyright</B></TD>
+      <TD>
+      <TT>
+         README<BR>
+         GNU-public-licence.txt<BR>
+         copyright.txt<BR>
+      </TT>
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<LI>Make the following changes to the files as required:
+<P>
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP">
+         <TT>build</TT>
+      </TD>
+      <TD VALIGN="TOP">
+         This is just a handy script to save having to type out the whole
+         command line when you want to compile<TT> rays-filter.c. 
+         </TT>Edit the following values as required:-
+         <P>
+         <TT>SRCDIR </TT>should equal the absolute path to your sendmail 
+         source directory, e.g.
+         <P>
+         <TT>SRCDIR=/usr/local/src/sendmail/sendmail-8.11.0</TT>
+         <P>
+         <TT>OBJDIR </TT>should be the location, relative to<TT> SRCDIR, </TT>of 
+         the platform-specific object directory which is created when you build 
+         sendmail, e.g.
+         <P>
+         <TT>OBJDIR=obj.OSF1.V4.0.alpha</TT>
+         <P>
+         Depending on your operating system and/or C compiler, you may also 
+         have to modify the compiler command (e.g.<TT> gcc </TT>instead of<TT> cc</TT>)
+         and/or some of the compiler options.  See the 
+         file<TT> libmilter/README </TT>(distributed with Sendmail) for more 
+         information.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         <A NAME="mail_filter_conf"></A>
+         <TT>
+         mail-filter.conf<BR>
+         </TT>
+      </TD>
+      <TD VALIGN="TOP">
+         The<TT> WORK_DIR </TT> variable specifies the directory that you 
+         wish the filter to use as its working directory.   This directory 
+         must be created before the filter program is started.  It will 
+         contain the log files produced by the scripts and utilities, and 
+         the<TT> rejects </TT>subdirectory, where the rejected messages 
+         will be saved. E.g.:
+         <P>
+         <TT>WORK_DIR="/users/mf-user/mail-filter"</TT>
+         <P>
+         The<TT> SOCKET </TT>variable specifies the socket that you want 
+         the mail filter to create and use to communicate with Sendmail.
+         The socket can be a local file or an internet port. <B>The way 
+         that sockets are specified varies between different 
+         versions of Sendmail.</B> Refer to the 
+         file<TT> libmilter/README, </TT>distributed with Sendmail, for
+         the various socket options.  (See also the table of 
+         <A HREF="rays-filter.html#known_bugs">known bugs</A>).  If a 
+         local file socket is specified,the user who will run the filter
+         must have read, write and execute access to the directory where
+         it will reside. E.g.:
+         <P>
+         <TT>SOCKET="local:/users/mf-user/mail-filter/mf-socket"</TT>
+         <P>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         <TT>
+         header-list.conf<BR>
+         string-list.conf<BR>
+         </TT>
+      </TD>
+      <TD VALIGN="TOP">
+         These configuration files specify the criteria by which the filter will
+         accept or reject messages.  These files can be edited at any time, even
+         while the filter is running.  See the 
+         <A HREF="configure.html">Configuration Page</A> for details.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         <TT>
+         rays-filter.h<BR>
+         </TT>
+      </TD>
+      <TD VALIGN="TOP">
+         The text part of the 
+         <A HREF="rays-filter.html#smtp_reply">SMTP reply</A> can be specified
+         in this file if you don't want to use the default message.  Other
+         parameters can also be changed.  See the comments in the file for details.
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<LI>Compile and link the program using the<TT> build </TT>script (or the
+command line given in the<TT> libmilter/README </TT>file referred to above):
+<BLOCKQUOTE>
+<TT>% <B>./build rays-filter</B></TT>
+</BLOCKQUOTE>
+If successful, this will produce a binary file,<TT> rays-filter</TT>.
+
+<P><BR>
+<LI>Copy the following files into<TT> /usr/local/bin:-</TT>
+    <BLOCKQUOTE>
+    <TT>
+    rays-filter<BR>
+    mail-filter<BR>
+    mf-reset<BR>
+    mf-start<BR>
+    mf-stop<BR>
+    </TT>
+    </BLOCKQUOTE>
+    If you wish to use the <A HREF="utilities.html">utilities</A>, then also
+    copy the following files:-
+    <BLOCKQUOTE>
+    <TT>
+    mf-analyze<BR>
+    mf-archive<BR>
+    mf-memory<BR>
+    </TT>
+    </BLOCKQUOTE>
+    Ensure that the user who will run the filter has read and execute rights to
+    these files. (The filter does not have to be run by root - however, see the
+    remarks about sockets in the table of 
+    <A HREF="rays-filter.html#known_bugs">known bugs</A>.)
+
+<P><BR>
+<LI>Create the directory<TT> /usr/local/etc/mail-filter, </TT>and copy the
+    following files into it:-
+    <BLOCKQUOTE>
+    <TT>
+    header-list.conf<BR>
+    mail-filter.conf<BR>
+    string-list.conf<BR>
+    </TT>
+    </BLOCKQUOTE>
+    Ensure that the user who will run the filter has read and write privileges to
+    these files.
+    
+<P><BR>
+<LI>Create the filter's working directory, as specified 
+    in<TT> mail-filter.conf. </TT>  Within this directory, create a 
+    sub-directory called<TT> rejects. </TT>If you intend to use the 
+    <A HREF="utilities.html#mf-analyze">Analysis Utility</A>, then 
+    also create a subdirectory called<TT> analysis, </TT>i.e.
+    <BLOCKQUOTE>
+    <TT>
+    % <B>mkdir</B> <I>WORK_DIR</I><BR>
+    % <B>mkdir</B> <I>WORK_DIR</I><B>/rejects</B><BR>
+    % <B>mkdir</B> <I>WORK_DIR</I><B>/analysis</B><BR>
+    </TT>
+    </BLOCKQUOTE>
+    where<TT> <I>WORK_DIR</I> </TT>is the value of the<TT> WORK_DIR </TT>variable
+    specified in<TT> mail-filter.conf. </TT>Ensure that the user who will run the 
+    filter has read, write and execute privileges in all of these directories.
+
+<P><BR>
+<LI>At this point the filter can be started and stopped, as described in the 
+<A HREF="operate.html">Operation Page</A> to make sure it will run and
+make entries in its log file,<TT> mail-filter.log, </TT>and the system log
+file.  However, it will not actually filter any messages until references 
+to it are added to the Sendmail configuration file,<TT> sendmail.cf</TT>.
+
+<P><BR>
+<LI>Insert the following lines into<TT> sendmail.cf, </TT>
+after the definitions of mail delivery agents (lines beginning
+<TT> M...</TT>)
+<PRE>
+Xrays-filter, S=local:/users/mf-user/mail-filter/mf-socket, F=R, T=S:60s;R:60s;E:5m 
+O InputMailFilters=rays-filter
+</PRE>
+Note that the socket specification,<TT> "S=...", </TT>must match 
+the<TT> SOCKET </TT>specified in<TT> mail-filter.conf. </TT>Please see the 
+file distributed with Sendmail,<TT> libmilter/README, </TT>for information
+about the<TT> "F=..." </TT>and<TT> "T=..." </TT>parameters.
+
+<P><BR>
+<LI>Shut down<TT> sendmail.</TT>
+
+<P><BR>
+<LI>Start the filter:
+<BLOCKQUOTE>
+<TT>% <B>/usr/local/bin/mail-filter start</B></TT>
+</BLOCKQUOTE>
+
+<P><BR>
+<LI>Re-start<TT> sendmail.</TT>
+
+<P><BR>
+<LI>Check the system log files to verify that Sendmail and the filter are 
+both functioning correctly.
+</OL>
+
+<P><BR>
+<A HREF="rays-filter.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Ray's Mail Filter Home Page</A><BR>
+<A HREF="configure.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Filter Configuration</A><BR>
+<A HREF="operate.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Running the Filter</A><BR>
+<A HREF="utilities.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Utilities</A><BR>
+
+
+<P>
+<HR>
+<ADDRESS>butlerra@sbu.ac.uk</ADDRESS>
+08 March 2001<BR>
+
+</BODY>
+</HTML>
+

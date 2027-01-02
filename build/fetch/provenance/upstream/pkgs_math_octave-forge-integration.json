@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/integration-1.0.7.tar.gz",
+ "version": "1.0.7",
+ "license": "GPLv2",
+ "origin": "math/octave-forge-integration",
+ "package": "//pkgs/math/octave-forge-integration",
+ "tarball_sha256": "b9035ea89b6834feb146fe4e8749a9289d4a26f2de40e79ad74e5ce3532e3ea7",
+ "imported_patches": [],
+ "result_digest": "8729060071ac55ae2d6c8f0ea22ba0bcc3277184dfb86dbc480152fdc42cfac4",
+ "dropped_build_files": []
+}

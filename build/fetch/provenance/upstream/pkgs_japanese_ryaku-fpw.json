@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/Ryaku-1.0.1.zip",
+ "version": "1.0.1",
+ "license": "",
+ "origin": "japanese/ryaku-fpw",
+ "package": "//pkgs/japanese/ryaku-fpw",
+ "tarball_sha256": "fdf80471701afd4abd5dac1daed316f938a3d2465884a38f6d9cc2882a375354",
+ "imported_patches": [],
+ "result_digest": "f67047edf5521149025ab032cb7fa6709112ad1bbbde05fa1befdff19bd550f7",
+ "dropped_build_files": []
+}

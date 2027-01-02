@@ -1,0 +1,44 @@
+libassa (3.5.0) unstable; urgency=low
+	
+  * Fixed bug #1716602 (Acceptor doesn't properly cleanup failed
+    SH::open() call).
+  * Fixed bug #1716593 ("options" section name should be case-insensitive)
+  * Fixed bug #1716596 (GenServer::init() fails to convert args to full path).
+  * Fixed bug #1716668 (Assure_exit() macro won't compile).
+  * Fixed bug #1716588 (assa-genesis generates proper app version).
+  * Added a no-op virtual destructor to SigHandler base class (bug #1716597).
+  * Fixed 'maxfd+1' miscalculation bug in Reactor's select() method.
+  * Fixed assa.spec.in to fit FC extras strict spec rules.
+  * Patch to compile with GCC 4.3 (Martin Michlmayr <tbm AT cyrius DOT com>).
+
+ -- Vladislav Grinchenko <vlg@users.sourceforge.net>  Wed, 16 Jan 2008 17:28:53 -0500
+	
+libassa (3.4.2-2) unstable; urgency=low
+
+  * Port to ming32 (network communication layer).
+  * Changed ASSA::ERROR mask to ASSA::ASSSAERR.
+  * Optionally enable tests and examples.
+  * Remove Socket::blocking option.
+  * Fix race condition bug between Reactor and Logger::log_close().
+	
+ -- Vladislav Grinchenko <vlg@users.sourceforge.net>  Sun, 13 Aug 2006 20:34:06 +0050
+
+libassa (3.4.1) unstable; urgency=low
+
+  * Release 3.4.1
+  * Applied all upstream patches from debian 3.4.0-5 diffs (Eric Dorland <eric@debian.org>)
+
+ -- Vladislav Grinchenko <vlg@users.sourceforge.net>  Tue, 14 Mar 2006 08:34:06 +0050
+
+libassa (3.4.0) unstable; urgency=low
+
+  * Release 3.4.0
+
+ -- Vladislav Grinchenko <vlg@users.sourceforge.net>  Tue, 13 Dec 2005 22:03:39 +0000
+
+libassa (3.3.2-1) unstable; urgency=low
+
+  * Initial Release.
+
+ -- Miriam Ruiz <little_miry@yahoo.es>  Wed,  1 Jun 2005 19:41:39 +0000
+

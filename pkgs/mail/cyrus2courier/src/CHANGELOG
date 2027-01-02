@@ -1,0 +1,42 @@
+CHANGELOG
+=========
+
+Version 1.4:
+	- [bugfix] preserve atime/mtime when converting mail files
+	- [bugfix] fixed namespace for dovecot subscription files
+	- added example script for cyrus2dovecot mass-migration (thanks Adam!)
+
+Version 1.3:
+	- [bugfix] fixed regression w/ old-style seen-files
+	- [bugfix] compiles and works on HPUX/ia64
+	- [bugfix] compiles and works on Compaq Tru64
+	- [bugfix] compiles on AIX 5.1
+
+Version 1.2:
+	- generates courierpop3dsizelist files (v1-style)
+	- supports Cyrus 2.0 db-style seen files (--seen-dir, --hashed=e)
+	- includes script to simplify mass-migration (scripts/convert.sh)
+	- includes improved error handling
+	- [bugfix] fixed memleaks (lots of 'em)
+	- [bugfix] sub-subfolders are now correctly converted
+	- [bugfix] some missing #includes fixed
+	- [bugfix] commandline handling fixed
+	- [bugfix] filename-encoded filesizes fixed
+	- [bugfix] superfluous \t in courierimapsubscribe files are now removed
+	- [bugfix] courierimapuiddb files need filenames without ":2,$flags"
+	- [bugfix] courierimapuiddb files start w/ "1 $uidvalidity $last_uid+1"
+		earlier versions just produced "1 $uidvalidity $last_uid"
+	- [tested] w/ Courier-Imap 2.0
+	
+
+Version 1.1:
+	- Cyrus-Imap 2.0 and 2.1 support
+	- Dovecot support
+	- 64bit fixes
+	- Cyrus-Imap hashed subscribe/quota directory support
+
+Version 1.0 	
+	- Initial Public Release
+
+--
+ $Id: CHANGELOG,v 1.22 2006/03/15 10:21:01 mad Exp $

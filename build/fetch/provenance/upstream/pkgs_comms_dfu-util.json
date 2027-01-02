@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dfu-util-0.11.tar.gz",
+ "version": "0.11",
+ "license": "GPLv2",
+ "origin": "comms/dfu-util",
+ "package": "//pkgs/comms/dfu-util",
+ "tarball_sha256": "b4b53ba21a82ef7e3d4c47df2952adf5fa494f499b6b0b57c58c5d04ae8ff19e",
+ "imported_patches": [],
+ "result_digest": "230c055a448f495a85740c445652b3830651291ec7f06fe42dea7d28fb65200a",
+ "dropped_build_files": []
+}

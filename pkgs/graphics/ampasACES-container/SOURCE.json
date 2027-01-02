@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ampas/aces_container/tar.gz/7a4e21e",
+ "sha256": "2560bf54d307a026456053bad747fb5e0643004c887fe7751246acb4055ba096",
+ "strip_prefix": "aces_container-7a4e21e",
+ "version": "1.0.2",
+ "license": "AMPAS",
+ "origin": "graphics/ampasACES-container",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-aces__formatter.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "14c423c9db1a91db3c46958fcbd14560ed761b9001ee3537d6c0d13744a392c3",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

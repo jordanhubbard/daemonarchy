@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Jehops/zap/tar.gz/0.8.3",
+ "sha256": "59a38f1c8e820cfda7426389265b104cc1a5d2bbfd454d729f8ec18718b05937",
+ "strip_prefix": "zap-0.8.3",
+ "version": "0.8.3",
+ "license": "BSD2CLAUSE",
+ "origin": "filesystems/zap",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "bf66c9aeda14e155f14995fbf1f29f2d1f93b9ea3430a18079f5c11c84389af2"
+}

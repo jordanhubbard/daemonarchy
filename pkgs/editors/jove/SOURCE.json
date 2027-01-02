@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/jonmacs/jove/tar.gz/4.17.5.5",
+ "sha256": "4261d7cab02816eb03f3f356a0a2869d7f6168fce53478ede8e5fdd06a9ecfb9",
+ "strip_prefix": "jove-4.17.5.5",
+ "version": "4.17.5.5",
+ "license": "BSD0CLAUSE",
+ "origin": "editors/jove",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "cb5bf60cf82a5d8f2b406812caf4a52df346de873b7f559d8b3f819339d20a0f"
+}

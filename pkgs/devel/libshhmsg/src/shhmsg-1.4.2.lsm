@@ -1,0 +1,13 @@
+Begin3
+Title:		shhmsg - library for displaying messages.
+Version:	1.4.2
+Entered-date:	19JAN14
+Description:	C-functions for error messages, verbose messages and
+                `normal' messages in terminalbased programs.
+Keywords:	programming, library, lib, message, error
+Author: 	shh@thathost.com (Sverre H. Huseby)
+Primary-site:	http://shh.thathost.com/pub-unix/
+Platforms:	Requires ANSI C-compiler.
+Copying-policy:	Artistic License
+		http://www.opensource.org/licenses/artistic-license.html
+End

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/scatterplot3d_0.3-45.tar.gz",
+ "sha256": "2ad524da39f0cb33547693bed52e3d8e917c28580671568036dc3c7a9ca48340",
+ "strip_prefix": "scatterplot3d",
+ "version": "0.3-45",
+ "license": "GPLv2",
+ "origin": "math/R-cran-scatterplot3d",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "05034be9fcb54b317e43546fcca88682d6cbb87464f717ec70ac0a31f8978f1d"
+}

@@ -1,0 +1,378 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>User-defined External C types</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Interfacing with ANSI C"
+HREF="c.html"><LINK
+REL="PREVIOUS"
+TITLE="Built-in C classes"
+HREF="c-builtin.html"><LINK
+REL="NEXT"
+TITLE="Parameter Passing"
+HREF="c-parameters.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="c-builtin.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 14. Interfacing with ANSI C</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="c-parameters.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="C-USER-TYPES"
+>14.3. User-defined External C types</A
+></H1
+><P
+>User-defined external C classes are used for multiple purposes. C routines in external C classes implement Sather/C and C/Sather call interfaces. In addition, objects of external C types could be created and passed to or received from C. C global variables are accessed from Sather as shared attributes of external C classes.</P
+><H2
+><A
+NAME="AEN3024"
+>14.3.1. Constants and C binding names</A
+></H2
+><P
+>Constants are allowed in external C classes. The rules for constant initialization are the same as for constants in "regular" Sather classes.</P
+><P
+>There are two constant features of external C classes that have a special semantics. If present, the <TT
+CLASS="LITERAL"
+>STR</TT
+> constant '<TT
+CLASS="LITERAL"
+>C_name</TT
+>' may be used to force a particular C declaration for an external C type. Similarly the <TT
+CLASS="LITERAL"
+>STR</TT
+> constant '<TT
+CLASS="LITERAL"
+>C_header</TT
+>' may be used to specify a list of C header files that should be included  in each file in which the C declaration appears. </P
+><P
+>The STR constant 'C_name' provides a C binding name for the type in which it occurs. The STR constant 'C_header' must be initialized to a space separated list of header files (the standard C notation &#60;foo.h&#62; is allowed). Note that if constants C_name and C_header are absent, the Sather compiler generates layouts for the external C objects. If they are present, no layouts are generated and the necessary types must be defined in the specified header files. In this case, it is the responsibility of the programmer to ensure that attribute names are exactly as the structure filed names provided by the header files.</P
+><H2
+>Examples</H2
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external C class BAR is
+   attr bar_attr_int:C_INT;
+   attr bar_attr_float:C_FLOAT;
+
+   -- the constructor is defined in C
+   create_bar:BAR;
+   -- this routine that does some processing of bar is also
+   -- defined in   C
+   process_bar(bar:BAR);
+end;
+
+-- create an object of type BAR by calling an external
+-- C constructor
+bar:BAR := BAR::create_bar;
+
+-- now pass "bar" back to C from processing
+BAR::process_bar(bar);&#13;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In this example, the Sather compiler generates the layout for the external objec BARt. The corresponding C layout and prototypes of C functions that are called from Sather are below:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>typedef struct {
+   int integer_field;
+   float float_field;
+} *C_BAR;
+/* Note that C names for the type and struct fields could be
+   different from the corresponding names in Sather */
+
+C_BAR create_bar();
+void process_bar(C_BAR bar);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This is a similar example, but an existing C header file is used with Sather code:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external C class BAR is
+   const C_name:STR := "C_BAR";   -- C binding name for the type
+   const C_header:STR := "bar.h &#60;stdlib.h&#62;";
+
+   attr integer_field:C_INT;
+   attr float_field:C_FLOAT;  -- the constructor is defined in C
+   create_bar:BAR;
+     -- this routine that does some processing of bar is also
+     -- defined in C
+   process_bar(bar:BAR);
+end;
+
+-- code that creates an object of type BAR by calling an external
+-- C constructor and then passes the object back to C
+   bar:BAR := BAR::create_bar;
+
+      -- now pass "bar" back to C from processing
+   BAR::process_bar(bar);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The C header "bar.h" contains the following:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>typedef struct {
+   int integer_field;
+   float float_field;
+} *C_BAR;
+/* Note that C names for the type must be exactly as the binding C
+   name specified by the C_name attribute.
+   also, struct field names must be exactly the same as attribute
+   names in the external C class*/
+
+C_BAR create_bar();
+void process_bar(C_BAR bar);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This creates a Sather type '<TT
+CLASS="LITERAL"
+>X_WIDGET</TT
+>' which may be used to declare variables, parameterize classes, and so forth. Furthermore, the C declaration used for variables of type '<TT
+CLASS="LITERAL"
+>X_WIDGET</TT
+>' will be '<TT
+CLASS="LITERAL"
+>struct XSomeWidget *</TT
+>'. Any generated C file containing any variable of this type will also include '<TT
+CLASS="LITERAL"
+>&#60;widgets.h&#62;</TT
+>'
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external C class X_WIDGET is
+   const C_name:STR := "struct XSomeWidget *";
+   const C_header:STR := "&#60;widgets.h&#62;";
+end; -- external class X_WIDGET</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN3048"
+>14.3.2. Attributes and C structs</A
+></H2
+><H2
+>Attributes and C structs</H2
+><P
+>Attributes may be placed in external C classes; they are interpreted as fields of a C struct. If the layout of the class is generated by Sather (C_name and C_header symbolic constants are absent), then attributes can have any names. If a C layout from a header file specified by C_header is used, attribute textual names must be exactly the same as a struct filed names from a corresponding C type. It is the responsibility of the programmer to ensure this correspondence.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>External C class attributes may only have built-in or user-defined external C types.</P
+></LI
+><LI
+><P
+>Class constants do not contribute anything to the class layouts; all attributes do.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN3059"
+>14.3.3. Shared Attributes and C globals</A
+></H2
+><P
+>Global C variables may be accessed from Sather as shared attributes of external C classes. Such shared attributes must have names corresponding to those of C globals. Similar to constants, shared attributes do not contribute to the storage needed to layout the class objects.</P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external C class FOO is
+   C_name:STR := "FOO";
+   C_header:STR := "foo.h";
+
+   shared foo:FOO:
+   attr val:C_INT;
+
+   -- this is implemented in C
+   create_foo:FOO;
+end;
+
+-- accessing a global C variable
+FOO::foo := FOO::create_foo;
+FOO::foo.val := #(10);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>#ifndef _FOO_H_
+#define _FOO_H_
+
+typedef struct {
+   int val;
+} *FOO;
+
+FOO create_foo();
+#endif  _FOO_H_</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>/* in some C file */
+FOO foo;</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="c-builtin.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="c-parameters.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Built-in C classes</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="c.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Parameter Passing</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

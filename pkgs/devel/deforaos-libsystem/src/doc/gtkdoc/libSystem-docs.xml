@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook XML V4.3//EN"
+               "http://www.oasis-open.org/docbook/xml/4.3/docbookx.dtd"
+[
+  <!ENTITY % local.common.attrib "xmlns:xi  CDATA  #FIXED 'http://www.w3.org/2003/XInclude'">
+  <!ENTITY % gtkdocentities SYSTEM "xml/gtkdocentities.ent">
+  %gtkdocentities;
+  <!ENTITY % configentities SYSTEM "config.ent">
+  %configentities;
+]>
+<book id="index" xmlns:xi="http://www.w3.org/2003/XInclude">
+  <bookinfo>
+    <title>&vendor; &package; &title;</title>
+    <releaseinfo>
+      for &vendor; &package; &version;.
+      The latest version of this documentation can be found on-line at
+      <ulink role="online-location" url="https://&server;/&package;/">https://&server;/&package;/</ulink>.
+    </releaseinfo>
+  </bookinfo>
+
+  <chapter>
+    <title>&vendor; &package;</title>
+    <xi:include href="xml/array.xml"/>
+    <xi:include href="xml/buffer.xml"/>
+    <xi:include href="xml/config.xml"/>
+    <xi:include href="xml/error.xml"/>
+    <xi:include href="xml/event.xml"/>
+    <xi:include href="xml/file.xml"/>
+    <xi:include href="xml/hash.xml"/>
+    <xi:include href="xml/license.xml"/>
+    <xi:include href="xml/mutator.xml"/>
+    <xi:include href="xml/object.xml"/>
+    <xi:include href="xml/parser.xml"/>
+    <xi:include href="xml/plugin.xml"/>
+    <xi:include href="xml/string.xml"/>
+    <xi:include href="xml/token.xml"/>
+    <xi:include href="xml/variable.xml"/>
+  </chapter>
+  <!-- enable this when you use gobject types
+  <chapter id="object-tree">
+    <title>Object Hierarchy</title>
+    <xi:include href="xml/tree_index.sgml"/>
+  </chapter>
+  -->
+  <index id="api-index-full">
+    <title>API Index</title>
+    <xi:include href="xml/api-index-full.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="deprecated-api-index" role="deprecated">
+    <title>Index of deprecated API</title>
+    <xi:include href="xml/api-index-deprecated.xml"><xi:fallback /></xi:include>
+  </index>
+  <!-- enable this when you use gobject introspection annotations
+  <xi:include href="xml/annotation-glossary.xml"><xi:fallback /></xi:include>
+  -->
+</book>

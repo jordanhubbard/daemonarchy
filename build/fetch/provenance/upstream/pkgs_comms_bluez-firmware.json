@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bluez-firmware-1.2.tar.gz",
+ "version": "1.2",
+ "license": "",
+ "origin": "comms/bluez-firmware",
+ "package": "//pkgs/comms/bluez-firmware",
+ "tarball_sha256": "b6119e118fabc6bd34584afcbe6fff00a44caeb64152b02ed57c6fba9fd99eec",
+ "imported_patches": [],
+ "result_digest": "1db7f84df49abc7d4d65508b8c5397e83450231cd7063ded5e8700bd5a8ae658",
+ "dropped_build_files": []
+}

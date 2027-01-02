@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cliquer-1.22.tar.gz",
+ "sha256": "6ff79e1e9983ebabbca3dd276a8a310cbdeb48c7adf95f37abd83129b566340e",
+ "strip_prefix": "cliquer-1.22",
+ "version": "1.22",
+ "license": "GPLv2",
+ "origin": "math/cliquer",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e57f3cfb9f855060d02c7c553e1348208395a75d943d7aab8b26510b616c0a56"
+}

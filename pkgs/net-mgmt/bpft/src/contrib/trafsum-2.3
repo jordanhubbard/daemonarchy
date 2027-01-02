@@ -1,0 +1,235 @@
+#!/bin/sh
+
+# $VOID-hs: TYPE_931 /usr/local/bin/trafsum, v.2.3,5.2 2004.02.23,16:50:25 void$
+# trafsum: Xtracts, calculates & presents traf summaries & stats - needs bpft4 !
+# (c) Copyright Silvio - Network Operations <surt@houril.com>
+
+##############################################################################
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# Redistributions of source code must retain the above copyright notice,
+# this list of conditions and the following disclaimer.
+# Redistributions in binary form must reproduce the above copyright notice,
+# this list of conditions and the following disclaimer in the documentation
+# and/or other materials provided with the distribution.
+# The name of the author may not be used to endorse or promote products
+# derived from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+# IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+# OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN
+# NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+# TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+# PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+# LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+# NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+# SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+##############################################################################
+
+# html scale is Adsl / 640Kbps version
+# -r = prints summary only
+
+# user vars - fancy data 4 your output ...
+host=$(hostname)
+date=$(date "+%Y.%m.%d,%H:%M:%S")
+footer=$(echo $host at $date)
+outhtml=/usr/local/var/trafd/trafsum.$date.htm
+bandw=640		# in Kbps
+gcol1=dbc30f		# totals
+gcol2=3e3582		# odd summaries
+gcol3=7a68ff		# even summaries
+gcol4=000000		# full bandwidth
+gcol5=00ff00		# occupied bandw.
+
+# production vars - what trafsum needs ta no 'bout your bpft4 & network
+
+path=/usr/local/bin/traflog
+ipub=/usr/local/var/trafd/trafd.public
+ipri=/usr/local/var/trafd/trafd.private
+idmz=/usr/local/var/trafd/trafd.dmz
+host1=irad
+host2=nod
+
+# data xtraction - trafsum won't talk to bpf(4), but traflog does ...
+# requesting many different '-r' summaries, all data xpressed in Bytes
+
+header=$($path -i $ipub port 65535 | head -2 | cut -d ")" -f2)
+pubT=$($path -r -i $ipub)
+http=$($path -r -i $ipub port 80)
+pop3=$($path -r -i $ipub port 110)
+smtp=$($path -r -i $ipub port 25)
+dmzT=$($path -r -i $idmz)
+toh1=$($path -r -i $idmz to $host1)
+frh1=$($path -r -i $idmz from $host1)
+toh2=$($path -r -i $idmz to $host2)
+frh2=$($path -r -i $idmz from $host2)
+
+# calc 'lib' - as 4 now, it does bits, KB, MB, GB, per sec. and percent ...
+
+calcbi () { echo "scale=3;$1 * 8" | bc; }		# value in bits
+calcKB () { echo "scale=3;$1 / 1024" | bc; }		# value in kilobytes
+calcMB () { echo "scale=3;$1 / 1024 / 1024" | bc; }	# value in megabytes
+calcGB () { echo "scale=3;$1 / 1024 / 1024 / 1024" | bc; } # value in gigabytes
+calcpc () { echo "scale=3;$1 * 100 / $2" | bc; }	# value in % to a total
+calcsc () { echo "scale=3;$1 / 24 / 3600" | bc; }	# average value per sec.
+
+# output vars - calculated values based on xtracted summaries
+# add as many of these as u like, adding data xtraction strings when needed
+
+pubTMB=$(calcMB $pubT)
+pubTGB=$(calcGB $pubT)
+httpMB=$(calcMB $http)
+httpGB=$(calcGB $http)
+httppc=$(calcpc $http $pubT)
+pop3MB=$(calcMB $pop3)
+pop3GB=$(calcGB $pop3)
+pop3pc=$(calcpc $pop3 $pubT)
+smtpMB=$(calcMB $smtp)
+smtpGB=$(calcGB $smtp)
+smtppc=$(calcpc $smtp $pubT)
+else=$(echo "scale=3;$pubT - $http - $pop3 - $smtp" | bc)
+elseMB=$(calcMB $else)
+elseGB=$(calcGB $else)
+elsepc=$(calcpc $else $pubT)
+dmzTMB=$(calcMB $dmzT)
+dmzTGB=$(calcGB $dmzT)
+toh1MB=$(calcMB $toh1)
+toh1GB=$(calcGB $toh1)
+toh1pc=$(calcpc $toh1 $dmzT)
+frh1MB=$(calcMB $frh1)
+frh1GB=$(calcGB $frh1)
+frh1pc=$(calcpc $frh1 $dmzT)
+toh2MB=$(calcMB $toh2)
+toh2GB=$(calcGB $toh2)
+toh2pc=$(calcpc $toh2 $dmzT)
+frh2MB=$(calcMB $frh2)
+frh2GB=$(calcGB $frh2)
+frh2pc=$(calcpc $frh2 $dmzT)
+bwBYsc=$(calcsc $pubT)
+bwbisc=$(calcbi $bwBYsc)
+bwKbsc=$(calcKB $bwbisc)
+bwpcsc=$(calcpc $bwKbsc $bandw)
+TWpubT=$(echo $pubTMB | cut -d "." -f1)
+TWhttp=$(echo $httpMB | cut -d "." -f1)
+TWpop3=$(echo $pop3MB | cut -d "." -f1)
+TWsmtp=$(echo $smtpMB | cut -d "." -f1)
+TWelse=$(echo $elseMB | cut -d "." -f1)
+TWdmzT=$(echo $dmzTMB | cut -d "." -f1)
+TWtoh1=$(echo $toh1MB | cut -d "." -f1)
+TWfrh1=$(echo $frh1MB | cut -d "." -f1)
+TWtoh2=$(echo $toh2MB | cut -d "." -f1)
+TWfrh2=$(echo $frh2MB | cut -d "." -f1)
+TWbwsc=$(echo $bwKbsc | cut -d "." -f1)
+
+
+# Plain TXT Output
+
+echo "--------------------------------------------------------------"
+echo ">>> Traffic Collector Summaries"
+echo "--------------------------------------------------------------"
+echo $header
+echo
+echo -e "$host: $ipub: traffic: total:\t\t$pubT Bytes"
+echo -e "$host: $ipub: traffic: total:\t\t$pubTMB MB"
+echo -e "$host: $ipub: traffic: total:\t\t$pubTGB GB"
+echo -e "$host: $ipub: traffic: http:\t\t$http Bytes"
+echo -e "$host: $ipub: traffic: http:\t\t$httpMB MB"
+echo -e "$host: $ipub: traffic: http:\t\t$httpGB GB"
+echo -e "$host: $ipub: traffic: pop3:\t\t$pop3 Bytes"
+echo -e "$host: $ipub: traffic: pop3:\t\t$pop3MB MB"
+echo -e "$host: $ipub: traffic: pop3:\t\t$pop3GB GB"
+echo -e "$host: $ipub: traffic: smtp:\t\t$smtp Bytes"
+echo -e "$host: $ipub: traffic: smtp:\t\t$smtpMB MB"
+echo -e "$host: $ipub: traffic: smtp:\t\t$smtpGB GB"
+echo -e "$host: $ipub: traffic: other:\t\t$else Bytes"
+echo -e "$host: $ipub: traffic: other:\t\t$elseMB MB"
+echo -e "$host: $ipub: traffic: other:\t\t$elseGB GB"
+echo -e "$host: $ipub: traffic: total:\t\t$dmzT Bytes"
+echo -e "$host: $ipub: percentage: http:\t\t$httppc %"
+echo -e "$host: $ipub: percentage: pop3:\t\t$pop3pc %"
+echo -e "$host: $ipub: percentage: smtp:\t\t$smtppc %"
+echo -e "$host: $ipub: percentage: other:\t\t$elsepc %"
+echo -e "$host: $ipub: percentage: bandwidth:\t$bwpcsc %"
+echo -e "$host: $ipub: throughput: average:\t$bwBYsc Bps"
+echo -e "$host: $ipub: throughput: average:\t$bwbisc bps"
+echo -e "$host: $ipub: throughput: average:\t$bwKbsc Kbps"
+echo -e "$host: $idmz: traffic: total:\t\t$dmzTMB MB"
+echo -e "$host: $idmz: traffic: total:\t\t$dmzTGB GB"
+echo -e "$host: $idmz: traffic: to $host1:\t\t$toh1 Bytes"
+echo -e "$host: $idmz: traffic: to $host1:\t\t$toh1MB MB"
+echo -e "$host: $idmz: traffic: to $host1:\t\t$toh1GB GB"
+echo -e "$host: $idmz: traffic: from $host1:\t\t$frh1 Bytes"
+echo -e "$host: $idmz: traffic: from $host1:\t\t$frh1MB MB"
+echo -e "$host: $idmz: traffic: from $host1:\t\t$frh1GB GB"
+echo -e "$host: $idmz: traffic: to $host2:\t\t$toh2 Bytes"
+echo -e "$host: $idmz: traffic: to $host2:\t\t$toh2MB MB"
+echo -e "$host: $idmz: traffic: to $host2:\t\t$toh2GB GB"
+echo -e "$host: $idmz: traffic: from $host2:\t\t$frh2 Bytes"
+echo -e "$host: $idmz: traffic: from $host2:\t\t$frh2MB MB"
+echo -e "$host: $idmz: traffic: from $host2:\t\t$frh2GB GB"
+echo -e "$host: $idmz: percentage: to $host1:\t\t$toh1pc %"
+echo -e "$host: $idmz: percentage: from $host1:\t\t$frh1pc %"
+echo -e "$host: $idmz: percentage: to $host2:\t\t$toh2pc %"
+echo -e "$host: $idmz: percentage: from $host2:\t\t$frh2pc %"
+echo
+echo $footer
+echo "--------------------------------------------------------------"
+echo "HTML version available @ $host:$out2                       <<<"
+echo "--------------------------------------------------------------"
+
+
+# HTML Output
+
+cat << EOF > $outhtml
+
+<html>
+<head>
+<title>Traffic Collector Summaries</title>
+<style>
+<!--
+
+body     { background-color: 666666 }
+td       { font-family: verdana ; font-size: 8 ; color: e3e3e3 }
+.header  { font-family: verdana ; font-size: 8 ; color: 666666 ; background-color: ffffff }
+.title   { font-weight: bold ; color: e3e3e3 }
+.graph   { height: 10px ; border: 2px ridge #ffffff ; padding: 0 ; border-spacing: 0 }
+.tdgraph { margin: 0 ; padding: 0 ; border-spacing: 0 }
+
+-->
+</style>
+</head>
+
+<body>
+<table width=100% cellpadding=0 cellspacing=0 border=0>
+  <tr><td class=header colspan=2>&nbsp; $header</td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td class=title>PUBLIC DATA</td><td class=title>1px=1MB</td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td>Total Traffic</td><td><table class=graph bgcolor=$gcol1 width=$TWpubT><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>http Traffic</td><td><table class=graph bgcolor=$gcol2 width=$TWhttp><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>pop3 Traffic</td><td><table class=graph bgcolor=$gcol3 width=$TWpop3><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>smtp Traffic</td><td><table class=graph bgcolor=$gcol2 width=$TWsmtp><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Other Traffic</td><td><table class=graph bgcolor=$gcol3 width=$TWelse><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td class=title>DMZ DATA</td><td class=title>1px=1MB</td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td>Total Traffic</td><td><table class=graph bgcolor=$gcol1 width=$TWdmzT><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Traffic to $host1</td><td><table class=graph bgcolor=$gcol2 width=$TWtoh1><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Traffic from $host1</td><td><table class=graph bgcolor=$gcol3 width=$TWfrh1><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Traffic to $host2</td><td><table class=graph bgcolor=$gcol2 width=$TWtoh2><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Traffic from $host2</td><td><table class=graph bgcolor=$gcol3 width=$TWfrh2><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td class=title>Bandwidth Occupation DATA</td><td class=title>Total Available=$bandw Kbps</td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td>Available BW</td><td><table class=graph bgcolor=$gcol4 width=$bandw><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td>Occupied BW</td><td><table class=graph bgcolor=$gcol5 width=$TWbwsc><tr><td class=tdgraph>&nbsp;</td></tr></table></td></tr>
+  <tr><td colspan=2>&nbsp;</td></tr>
+  <tr><td class=header colspan=2 align=right>$footer &nbsp;</td></tr>
+</table>
+
+</body>
+</html>
+
+EOF

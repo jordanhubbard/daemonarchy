@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/atheme/libmowgli-2/tar.gz/v2.1.3",
+ "version": "v2.1.3",
+ "license": "ISCL",
+ "origin": "devel/libmowgli2",
+ "package": "//pkgs/devel/libmowgli2",
+ "tarball_sha256": "b7faab2fb9f46366a52b51443054a2ed4ecdd04774c65754bf807c5e9bdda477",
+ "imported_patches": [],
+ "result_digest": "cc049419f704b303b4c93cc5f03a4ca770dc29dde99d4840d177a10a18d1e6d3",
+ "dropped_build_files": []
+}

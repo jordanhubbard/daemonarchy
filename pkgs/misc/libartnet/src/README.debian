@@ -1,0 +1,4 @@
+
+To build a .deb:
+
+$ dpkg-buildpackage

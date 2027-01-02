@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 1997 2007-2012 Free Software Foundation, Inc.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+load_lib ../config/monitor.exp

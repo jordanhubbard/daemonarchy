@@ -1,0 +1,9 @@
+SRCS=bus_if.h device_if.h opt_usb.h pwc.c pwc-ctrl.c \
+     pwc-dec1.c pwc-dec23.c pwc-kiara.c pwc-misc.c \
+     pwc-timon.c pwc-uncompress.c pwc-v4l.c opt_bus.h \
+     usb_if.h
+KMOD=pwc
+KMODDIR?=/boot/modules
+#DEBUG_FLAGS=-g
+
+.include <bsd.kmod.mk>

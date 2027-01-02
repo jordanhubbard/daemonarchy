@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ttcp-ttcp-1.13.tar.gz",
+ "sha256": "00aabc3a63f6607a9bb9c3b25b75619410d8d0a561a9997d7fe11387cb536992",
+ "strip_prefix": "ttcp",
+ "version": "ttcp-1.13",
+ "license": "BSD0CLAUSE",
+ "origin": "benchmarks/ttcp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ed544fffa2097d61b289bddac584d785a70602016a5a4bfc5b123f1a8d69882f"
+}

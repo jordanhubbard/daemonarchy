@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/splat-1.4.2.tar.bz2",
+ "version": "1.4.2",
+ "license": "GPLv2",
+ "origin": "comms/splat",
+ "package": "//pkgs/comms/splat",
+ "tarball_sha256": "39b0b314e2e927bdf00d1eda4b9865efd128ba850305f987aec049c4fd58a29c",
+ "imported_patches": [
+  "patches/patch-splat.cpp",
+  "patches/patch-utils_postdownload"
+ ],
+ "result_digest": "438031f14894e75b8f268e45ae50b5f5ff83278c6c7f411fa5a5ceb35460d779",
+ "dropped_build_files": []
+}

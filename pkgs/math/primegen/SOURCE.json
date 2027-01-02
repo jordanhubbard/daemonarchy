@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/primegen-0.97.tar.gz",
+ "sha256": "54285baf8eed9e421ff2220a2112d38cfb20c1ebef6014ef3f0004c22c95f40d",
+ "strip_prefix": "primegen-0.97",
+ "version": "0.97",
+ "license": "",
+ "origin": "math/primegen",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-eratspeed.c",
+  "patches/patch-primegaps.c",
+  "patches/patch-primes.c",
+  "patches/patch-primespeed.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ced2958cac9fbb8da7e2a5edd8fa4ffbb0cd34d8d91f586681ddd422f00e0e57"
+}

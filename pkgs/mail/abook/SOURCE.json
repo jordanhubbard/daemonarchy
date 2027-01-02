@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/abook-0.6.2.tar.gz",
+ "sha256": "2d6bde2d2d03523f164f930e4fdec6025f3a94abe48a43706f543880a1a21ebe",
+ "strip_prefix": "",
+ "version": "0.6.2",
+ "license": "GPLv3",
+ "origin": "mail/abook",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-database.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "0b8cc5150127f5a135a77362170a900cede44ecd2cfaad76d3619fbb736187dc"
+}

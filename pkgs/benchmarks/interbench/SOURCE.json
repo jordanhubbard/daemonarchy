@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/interbench-0.31.tar.bz2",
+ "sha256": "89d438b28aef22d26e79812762a57a9f9344a8dd8826edebfe60dad48ee1c784",
+ "strip_prefix": "interbench-0.31",
+ "version": "0.31",
+ "license": "GPLv2",
+ "origin": "benchmarks/interbench",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-interbench.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "fd9b60c0da74140241a619e005db82f0b1c5730b166331b6bd2ea56a501de8c5"
+}

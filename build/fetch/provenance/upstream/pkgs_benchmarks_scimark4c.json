@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/scimark4c.zip",
+ "version": "4",
+ "license": "PD",
+ "origin": "benchmarks/scimark4c",
+ "package": "//pkgs/benchmarks/scimark4c",
+ "tarball_sha256": "91c839bca629d01efe6c2fc298530efed330c5ff6aea7bee16fd2f452cb731b1",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-scimark4.c"
+ ],
+ "result_digest": "8007258896735d706288b5e3b1342ea7f27060d0a1268c1ee3a49c01e3dba56d",
+ "dropped_build_files": []
+}

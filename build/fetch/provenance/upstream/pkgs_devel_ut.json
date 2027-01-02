@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/boost-ext/ut/tar.gz/v2.3.1",
+ "version": "v2.3.1",
+ "license": "BSL",
+ "origin": "devel/ut",
+ "package": "//pkgs/devel/ut",
+ "tarball_sha256": "e51bf1873705819730c3f9d2d397268d1c26128565478e2e65b7d0abb45ea9b1",
+ "imported_patches": [],
+ "result_digest": "7f375da925afe527d258e3404257c3c4c6de6b593f0faa3181dea6327db2187a",
+ "dropped_build_files": []
+}

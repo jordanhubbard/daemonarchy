@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/hanickadot/compile-time-regular-expressions/tar.gz/v3.11.0",
+ "version": "v3.11.0",
+ "license": "APACHE20",
+ "origin": "devel/ctre",
+ "package": "//pkgs/devel/ctre",
+ "tarball_sha256": "7d4b30d0bdd8864a47cceb2ab8e7c4d1846f0ec62383f8c45122435d32f19530",
+ "imported_patches": [],
+ "result_digest": "e187e16a83e2e18a077cdfd895be06085e63af7554f9336123790e5a62fafcd1",
+ "dropped_build_files": []
+}

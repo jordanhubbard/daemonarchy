@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/liblo-0.36.tar.gz",
+ "sha256": "c08d14832e8dcf8f06840405824a4f9611a0cb3daed0198946326c740941c8b6",
+ "strip_prefix": "liblo-0.36",
+ "version": "0.36",
+ "license": "LGPL21",
+ "origin": "audio/liblo",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "328c280752dbf0319cae0a49ae240d7a9346d1e7815cf925885150472149d79c"
+}

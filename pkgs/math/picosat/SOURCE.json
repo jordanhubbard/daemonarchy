@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/picosat-965.tar.gz",
+ "sha256": "15169b4f28ba8f628f353f6f75a100845cdef4a2244f101a02b6e5a26e46a754",
+ "strip_prefix": "picosat-965",
+ "version": "965",
+ "license": "MIT",
+ "origin": "math/picosat",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "78901975e64d3ebec5b868725546f0ef40c823ef2784b32c260d626609c2e2b3"
+}

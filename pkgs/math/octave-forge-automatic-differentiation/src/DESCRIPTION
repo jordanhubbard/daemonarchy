@@ -1,0 +1,9 @@
+name: Automatic-Differentiation
+version: 1.0.1
+date: 2022-07-15
+author: Steven Waldrip <https://mathsfromnothing.cf>
+maintainer: Steven Waldrip <https://mathsfromnothing.cf>
+title: Automatic Differentiation for Octave
+Description: Automatic Differentiation for Octave see: https://mathsfromnothing.cf/scalar-functions-vector-matrix-and-tensor-functions/ for documentation.
+categories: package
+depends: octave (>= 5.1.0)

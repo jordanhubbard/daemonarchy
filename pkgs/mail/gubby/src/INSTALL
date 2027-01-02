@@ -1,0 +1,16 @@
+INSTALLING GUBBY -- Executive Summary
+
+  (More information is in README.TXT)
+
+  On most systems (Linux/SVR4, etc): 
+	$ make all install
+
+  On BSD systems:
+	$ gmake all install
+
+  If you have an old STL library and get errors with
+  sstream, try:
+
+	$ COPTS=-DUSE_STRSTREAM make all install
+
+$Id: INSTALL,v 1.1 2003/04/02 15:15:16 cslsublevel3org Exp $

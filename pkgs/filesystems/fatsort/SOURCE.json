@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/fatsort-1.7.1.683.tar.xz",
+ "sha256": "58d93e3a1096d2219202379ff1cacdf0abc0b3d9edb5fbd6deabdd954dc3ec68",
+ "strip_prefix": "fatsort-1.7.1.683",
+ "version": "1.7.1.683",
+ "license": "GPLv2+",
+ "origin": "filesystems/fatsort",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-src-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "54aea018b3efd2053dee97b69817074473099ce3fa1814862b526955a9db1175"
+}

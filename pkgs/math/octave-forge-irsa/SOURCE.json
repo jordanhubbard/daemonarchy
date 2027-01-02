@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/irsa-1.0.7.tar.gz",
+ "sha256": "244c344e1217e3323aac46142c087ba303e5af2e2169cc7ea3287f4b5f2fe07c",
+ "strip_prefix": "irsa-1.0.7",
+ "version": "1.0.7",
+ "license": "GPLv2",
+ "origin": "math/octave-forge-irsa",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "55af81257633a9b518bd46372a4537d9c47f166c57397522ac7a83768240f79c"
+}

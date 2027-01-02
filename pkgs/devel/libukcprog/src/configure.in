@@ -1,0 +1,39 @@
+#                                               -*- Autoconf -*-
+# Process this file with autoconf to produce a configure script.
+#
+# configure.in for libukcprog
+# $Id: configure.in,v 1.9 2003/10/12 14:46:07 tdb Exp $
+#
+
+# Change these to change the package name and version
+AC_INIT(libukcprog, 1.0.2, bugs@i-scream.org)
+AM_INIT_AUTOMAKE(libukcprog, 1.0.2)
+
+# Revision number (automatically updated)
+AC_REVISION($Revision: 1.9 $)
+
+# Might work with older autoconfs... but tested on 2.57
+AC_PREREQ(2.57)
+
+# Checks for programs
+AC_PROG_CC
+AC_PROG_INSTALL
+AC_PROG_LIBTOOL
+
+# Checks for header files
+AC_HEADER_STDC
+
+# Checks for typedefs, structures, and compiler characteristics
+AC_C_CONST
+
+# On Slaris add some LIBS to make linking against libukcprog easier
+case $host_os in
+solaris2.*)
+	LIBS="$LIBS -lnsl -lsocket"
+	;;
+esac
+
+# And finish by changing these files
+AC_CONFIG_FILES([Makefile src/Makefile doc/Makefile libukcprog.pc])
+
+AC_OUTPUT

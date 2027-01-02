@@ -1,0 +1,140 @@
+<!DOCTYPE html public "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+<HEAD>
+<TITLE></TITLE>
+</HEAD>
+<BODY text="#363636">
+	<TABLE>
+		<TR>
+			<TD height="10">
+			</TD>
+		</TR>
+		<TR>
+			<TD><IMG src="images/searching.png" alt="" width="350" height="21" border="0">
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD>	&nbsp;
+			</TD>
+			<TD>
+				<TABLE>
+					<TR>
+						<TD>	Searching in the dictionary is rather simple. If you don't want to perform any special searching just type the word into the text field you are searching for, hit enter or click the 'Go' button
+					and the searching process will be started. One more thing: While you are typing into the text filed, a panel will appear right below the text filed with some radio buttons on it. This is the expression chooser.
+						</TD>
+					</TR>
+					<TR>
+						<TD><IMG src="images/expressionchooser.jpg" alt="" width="443" height="30" border="0">
+						</TD>
+					</TR>
+					<TR>
+						<TD>	Please check whether the Wildcards button is selected. This is the default settings. That's all if you know how the word is spelled you are looking for, or if you don't want looking for a group of words, for example all words that end with apple (apple, grapple, pineapple, toffe-apple etc.) If you want to do things like this latter read on!
+						</TD>
+					</TR>
+				</TABLE>
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD height="10">
+			</TD>
+		</TR>
+		<TR>
+			<TD><IMG src="images/wildcards.png" alt="" width="350" height="21" border="0">
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD>	&nbsp;
+			</TD>
+			<TD>
+				<TABLE>
+					<TR>
+						<TD><STRONG>Note, the examples below were borrowed from the English-Hungarian plugin, so if you would like to try them out use that plugin.<BR></STRONG>Probably wildcards sound familiar for you. It was used in DOS (you know that crap stuff from Bill G.), but it is used in windows, too (another Bill G. classic).
+					However, these wildcards are very useful, and very simple to use. The '<STRONG>?</STRONG>' character will substitute one character, and a '<STRONG>*</STRONG>'
+			character will substitute one or more characters. With these two special characters you can do useful things:<BR><BR>Let's search for words which end with 'apple'! You just
+			type this into the text field:<BR><STRONG>*apple</STRONG><BR>And the result will contain the apple, grapple, pineapple etc., and some terms with these words.<BR><BR>If you search the words which start with 'full':<BR><STRONG>full*</STRONG><BR>The result will be rather big, containing full, fullness, fully, full-blood etc. and a lot of expressions with these words. Quite big result, but you can use those output 
+			type chooser arrows below the result table to split the result into parts. For instance into expressions and words.<BR><BR>You can use more than one '<STRONG>*</STRONG>' characters in the text field. Try these:<BR><STRONG>*full*</STRONG><BR><STRONG>j*ese</STRONG><BR><BR>Let's play a bit with the '<STRONG>?</STRONG>' character. Remember it will substitute only one character.
+			The next example will show the word that consists of 9 letters, but only four letters are known: the 1st letter is 'p', the 4th is 'f', the 5th is 'e' and the 7th is 't'.
+			So type this into the text field:<BR><STRONG>p??fe?t??</STRONG><BR>The result will be the <STRONG>perfectly</STRONG>. Are you solving cross-word puzzles? :)<BR><BR>If you are looking for the Hungarian word 'fúrógép' but your keyboard doesn't contain those funny characters like 'ú', 'ó', 'é' etc. you just type this:<BR><STRONG>f?r?g?p</STRONG><BR>You can combine the <STRONG>*</STRONG> and the <STRONG>?</STRONG> characters.
+						</TD>
+					</TR>
+				</TABLE>
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD height="10">
+			</TD>
+		</TR>
+		<TR>
+			<TD><IMG src="images/templates.png" alt="" width="350" height="21" border="0">
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD>	&nbsp;
+			</TD>
+			<TD>
+				<TABLE>
+					<TR>
+						<TD>	This is the third radio button on the expression chooser. When you select it, the so called combo box will be active
+					and when you click on it, four chooses will appear:
+						</TD>
+					</TR>
+					<TR>
+						<TD><IMG src="images/combo.jpg" alt="" width="443" height="89" border="0">
+						</TD>
+					</TR>
+					<TR>
+						<TD>	Here you can set which part of the word you are looking for the text you typed into the input field. For example:
+					if you type into the input field the word: <STRONG>apple</STRONG> and select from the combo box the <STRONG>'The given word isn't complete (End)'</STRONG>
+				then push the 'Go' button you will get all the words that end with apple. (And some expressions with these words.) If you had selected the <STRONG>wildcards</STRONG> method and typed into the input field:
+				<STRONG>*apple</STRONG> you got just the same results.
+						</TD>
+					</TR>
+				</TABLE>
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD height="10">
+			</TD>
+		</TR>
+		<TR>
+			<TD><IMG src="images/regexp.png" alt="" width="350" height="21" border="0">
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE>
+		<TR>
+			<TD>	&nbsp;
+			</TD>
+			<TD>
+				<TABLE>
+					<TR>
+						<TD>	This is the most complex method. Regexp (Regular Expression) is the standard UNIX pattern matching language. Regexp in this plugin allows 
+			you to construct a pattern for the words you are looking for. If you are not familiar with UNIX then it isn't worth getting involved in regexp. Probably
+			wildcards will do its job very well. This function was designed for UNIX users, who know regexp.<BR>For list of Regexp special characters click <A href="regexpspecchars2.html">here.</A>
+						</TD>
+					</TR>
+				</TABLE>
+			</TD>
+		</TR>
+	</TABLE>
+	<TABLE width="100%">
+		<TR>
+			<TD height="10">
+			</TD>
+		</TR>
+</TABLE>
+</BODY>
+</HTML>
+

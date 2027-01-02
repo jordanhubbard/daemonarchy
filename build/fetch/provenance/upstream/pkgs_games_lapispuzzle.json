@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LapisPuzzle-1.2.tar.gz",
+ "version": "1.2",
+ "license": "GPLv2+",
+ "origin": "games/lapispuzzle",
+ "package": "//pkgs/games/lapispuzzle",
+ "tarball_sha256": "883b104c4223ad90f8f5e83573f8b93b05abb9863492aef0ac23e929868c47b9",
+ "imported_patches": [],
+ "result_digest": "53fd2616d65f37287a998c97ff1fcd8f0e01ff0e6cf460e8f3861c2aac925463",
+ "dropped_build_files": []
+}

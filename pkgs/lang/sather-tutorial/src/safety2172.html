@@ -1,0 +1,274 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Postconditions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Safety Features"
+HREF="safety.html"><LINK
+REL="PREVIOUS"
+TITLE="Safety Features"
+HREF="safety.html"><LINK
+REL="NEXT"
+TITLE="Assertions"
+HREF="safety2208.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="safety.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 11. Safety Features</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="safety2208.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2172"
+>11.2. Postconditions</A
+></H1
+><P
+>Post conditions state what a method guarantees to the caller.  It is the method's end of the contract.  Post conditions are also stated as an optional initial construct in a method.</P
+><P
+>The optional '<TT
+CLASS="LITERAL"
+>post</TT
+>' construct of method definitions contains a boolean expression which must evaluate to true whenever the method returns; it is a fatal error if it evaluates to <TT
+CLASS="LITERAL"
+>false</TT
+>. The expression may refer to <TT
+CLASS="LITERAL"
+>self</TT
+> and to the method's arguments.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class VECTOR is
+   ...
+   norm:FLT; -- norm of the vector
+
+   normalize
+   post norm = 1.0
+   is ...
+   -- Normalize the vector. The norm of the result must be 1.0</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>It is frequently useful to refer to the values of the arguments before the call, as well as the result of the method call.  A problem arises because the initial argument values are no longer known by the time the method terminates, since they may have been arbitrarily modified.  Also, since the post condition is outside the scope of the method body, it cannot easily  refer to values which are computed before the method executes.  The solution to this problem consists of using <TT
+CLASS="LITERAL"
+>result</TT
+> expressions which provide the return value of the method and <TT
+CLASS="LITERAL"
+>initial</TT
+> expressions which are evaluated at the time the method is invoked.</P
+><H2
+><A
+NAME="AEN2183"
+>11.2.1. <TT
+CLASS="LITERAL"
+>initial</TT
+> expressions</A
+></H2
+><P
+><I
+CLASS="EMPHASIS"
+>initial expressions</I
+> may only appear in the <TT
+CLASS="LITERAL"
+>post</TT
+> expressions of methods.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>add(a:INT):INT
+post initial(a)&#62;result
+is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The argument to the initial expression must be an expression with a return value and must not itself  contain <TT
+CLASS="LITERAL"
+>initial</TT
+> expressions. When a routine is called or an iterator resumes, it evaluates each <TT
+CLASS="LITERAL"
+>initial</TT
+> expression from left to right. When the postcondition is checked at the end, each <TT
+CLASS="LITERAL"
+>initial</TT
+> expression returns its pre-computed value.</P
+><H2
+><A
+NAME="AEN2194"
+>11.2.2. <I
+CLASS="EMPHASIS"
+>result</I
+> expressions</A
+></H2
+><P
+>Result expressions are essentially a way to refer to the return value of a method in a postcondition (the post condition is outside the scope of the routine and hence cannot access variables in the routine).
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT
+post result &#62; 5
+is ...
+-- Means that the value return must be &#62; 5</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Result expressions may only appear within the postconditions of methods that have return values and may not appear within <TT
+CLASS="LITERAL"
+>initial</TT
+> expressions. A <TT
+CLASS="LITERAL"
+>result</TT
+> expression returns the value returned by the routine or yielded by the iterator. The type of a <TT
+CLASS="LITERAL"
+>result</TT
+> expression is the return type of the method in which it appears (<TT
+CLASS="LITERAL"
+>INT</TT
+>, in the above example).</P
+><H2
+><A
+NAME="AEN2204"
+>11.2.3. Example</A
+></H2
+><P
+>The above routine maintains an (always positive) running sum in 'sum'. Only positive numbers are added to the sum, and the result must always be bigger than the argument.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class CALCULATOR is
+   readonly attr sum:INT;  -- Always kept positive
+
+   add_positive(x:INT):INT
+   pre x &#62; 0 post result &#62;= initial(x)
+   is
+      return sum + x;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="safety.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="safety2208.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Safety Features</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="safety.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Assertions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/mist64/cbmbasic/tar.gz/3b9e48d370241deded3bc3341ef7c8fc319bbb1f",
+ "version": "20260403",
+ "license": "BSD2CLAUSE",
+ "origin": "lang/cbmbasic",
+ "package": "//pkgs/lang/cbmbasic",
+ "tarball_sha256": "386a5b73a727b074fef9cd5369fc36efd53195f6c7dc2e991a6b2a0652f8f015",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "73a94adb265e1ac5988e110f3899710e3a3265a22959f2f20e1c70f7961a870f",
+ "dropped_build_files": []
+}

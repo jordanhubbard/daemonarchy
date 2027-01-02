@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/eulerto/pg_similarity/tar.gz/be1a8b0",
+ "version": "20160917",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/pg_similarity",
+ "package": "//pkgs/databases/pg_similarity",
+ "tarball_sha256": "6c990a211c6bc9f477fd401f5ecce102743b3e4811db73c233cdc79cc187ace9",
+ "imported_patches": [],
+ "result_digest": "a454ac687440bb27af301494d145b3b685f601db083ecc8f61fd62c2411a112d",
+ "dropped_build_files": []
+}

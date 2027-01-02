@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/rime/rime-emoji/tar.gz/3dd83a264b4686b56abddedecbde75360cbbbfab",
+ "version": "g20250331",
+ "license": "LGPL3",
+ "origin": "chinese/rime-emoji",
+ "package": "//pkgs/chinese/rime-emoji",
+ "tarball_sha256": "aec36dcb2c10da7dc27c58666148b8fe13913fecb01a60e7542d4340ff452815",
+ "imported_patches": [],
+ "result_digest": "d95cef1ff45a765904ed089c55f88a4ddf6cdaead7cf187edc5af9e68da7a207",
+ "dropped_build_files": []
+}

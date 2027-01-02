@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/nsnotifyd-2.4.tar.gz",
+ "version": "2.4",
+ "license": "MIT",
+ "origin": "dns/nsnotifyd",
+ "package": "//pkgs/dns/nsnotifyd",
+ "tarball_sha256": "1fae7c39fe6255fd0260b9ed1702f5e799c34423b611bb6f8284b28872cd47e6",
+ "imported_patches": [],
+ "result_digest": "e4b9a51dd2814b9373a688f3e5af0febb9a22db3cfc47bb66bfbd4e5ef06fda8",
+ "dropped_build_files": []
+}

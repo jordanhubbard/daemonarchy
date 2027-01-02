@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cpipe-3.0.2.tar.gz",
+ "version": "3.0.2",
+ "license": "GPLv2",
+ "origin": "benchmarks/cpipe",
+ "package": "//pkgs/benchmarks/cpipe",
+ "tarball_sha256": "34cabca6bafa96b7d6248ede2cbeca97ee920d02fafc7a7bce21fb7b8ab1aa4e",
+ "imported_patches": [],
+ "result_digest": "7894c319b097e96797785accaa35d21b5121c230923ada129f92f56b702dd4f0",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/kbanner2.tar.Z",
+ "version": "2.1",
+ "license": "NONE",
+ "origin": "japanese/kbanner",
+ "package": "//pkgs/japanese/kbanner",
+ "tarball_sha256": "b7b97ccdcdbc53517e2086fcb322a43ecddd9f22b93a83824851318de0eaf9f0",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-kbanner.1"
+ ],
+ "result_digest": "f914c21be2a29a5c0a9550d554fc045a0d22cd6efe0549647a7773159747502c",
+ "dropped_build_files": []
+}

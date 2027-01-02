@@ -1,0 +1,16 @@
+#!/bin/sh
+
+############################################################
+# Copyright (c) 2013 by Aleksey Cheusov
+#
+# See LICENSE file in the distribution.
+############################################################
+
+# workround for crappylaris
+if test -z "$CRAPPYLIS" -a -x /usr/xpg4/bin/sh; then
+	CRAPPYLIS=1
+	export CRAPPYLIS
+	exec /usr/xpg4/bin/sh "$0" "$@"
+fi
+
+${0%%/prog_nbmkdep}/prog_mkdep --

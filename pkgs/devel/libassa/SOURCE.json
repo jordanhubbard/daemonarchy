@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libassa-3.5.1.tar.gz",
+ "sha256": "c1245a98373f37c0e286b327e2d750fd20278c71f47f2018053b4d799d33172c",
+ "strip_prefix": "libassa-3.5.1",
+ "version": "3.5.1",
+ "license": "LGPL20+",
+ "origin": "devel/libassa",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "19a15a1bb2e740631c343058e8b1064376158bc483e69f7266e88d5bf433cf82"
+}

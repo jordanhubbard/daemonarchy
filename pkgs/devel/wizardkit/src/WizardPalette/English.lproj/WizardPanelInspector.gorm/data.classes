@@ -1,0 +1,39 @@
+{
+    "## Comment" = "Do NOT change this file, Gorm maintains it";
+    FirstResponder = {
+	Actions = (
+	    "addStage:",
+	    "changeCenter:",
+	    "changeClosable:",
+	    "changeInitialStage:",
+	    "changeModal:",
+	    "changeResizeBar:",
+	    "changeTitled:",
+	    "removeStage:"
+	);
+	Super = NSObject;
+    };
+    WizardPanelInspector = {
+	Actions = (
+	    "addStage:",
+	    "changeCenter:",
+	    "changeClosable:",
+	    "changeModal:",
+	    "changeResizeBar:",
+	    "changeTitled:",
+	    "removeStage:",
+	    "changeInitialStage:"
+	);
+	Outlets = (
+	    center,
+	    closable,
+	    modal,
+	    stages,
+	    resizeBar,
+	    titled,
+	    title,
+	    titleForm
+	);
+	Super = IBInspector;
+    };
+}

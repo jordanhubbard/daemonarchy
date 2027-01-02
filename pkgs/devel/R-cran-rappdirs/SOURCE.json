@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/rappdirs_0.3.4.tar.gz",
+ "sha256": "2320ebc9ef3b1a32a1e63f94a6ce2c1c34d66782221a6531e786804f681abc66",
+ "strip_prefix": "rappdirs",
+ "version": "0.3.4",
+ "license": "MIT",
+ "origin": "devel/R-cran-rappdirs",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d31ca24a0ac9047a427ac4a4d55e6d937e5a1f34e317e8c2c402cb4bf63d948a"
+}

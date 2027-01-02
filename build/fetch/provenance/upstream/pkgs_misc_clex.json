@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/clex-4.7.tar.gz",
+ "version": "4.7",
+ "license": "GPLv2",
+ "origin": "misc/clex",
+ "package": "//pkgs/misc/clex",
+ "tarball_sha256": "dd8ddac89132f691cb4d449e5d879e91355da29c0a2d9f2f55c55aacb2059e93",
+ "imported_patches": [],
+ "result_digest": "14e96d377bf8883eb8e2d959bb8e3eeb7779d1eb7e6f61c808468401a25535d7",
+ "dropped_build_files": []
+}

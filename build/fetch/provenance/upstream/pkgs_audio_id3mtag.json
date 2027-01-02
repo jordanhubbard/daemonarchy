@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/id3-0.81.tar.gz",
+ "version": "0.81",
+ "license": "BSD2CLAUSE",
+ "origin": "audio/id3mtag",
+ "package": "//pkgs/audio/id3mtag",
+ "tarball_sha256": "5eda41e277e67492bfe0116d24962c24c47ead56a925a00f05f724bcc7687b0c",
+ "imported_patches": [],
+ "result_digest": "a0b029f4ea2a415d175b7d89058802189a0c1ecc7c5c09b5baa6d3918c00f928",
+ "dropped_build_files": []
+}

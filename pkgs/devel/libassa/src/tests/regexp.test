@@ -1,0 +1,64 @@
+## -*- sh -*-
+##
+## regexp.test - Testing 
+##
+## $Id: regexp.test,v 1.2 2005/01/07 02:28:57 vlg Exp $
+
+# Common definitions
+
+if test -z "$srcdir" ; then
+    srcdir=`echo "$0" |  sed 's,[^/]*$,,'`
+    test "$srcdir" = "$0" && srdir=.
+    test -z "$srcdir" && srcdir=.
+    test "${VERBOSE+set}" != set && VERBOSE=1
+fi
+
+. $srcdir/defs
+
+# this is the output we should expect to see
+cat <<\EOF >ok
+= Running regexp_test Test =
+Testing comment match ... ok
+Testing section match ... ok
+Testing name/value pair match ... ok
+Testing name/value pair reject ... ok
+= Test passed =
+EOF
+
+# Unexpected output
+cat <<\EOF >errok
+EOF
+
+# You can specify command-line arguments here
+RUNTEST="${top_builddir}/tests/regexp_test"
+
+# Run test
+$RUNTEST 2> err | tee -i out >&2
+
+# Test against expected output
+
+if ${CMP} -s out ok; then
+    :
+else
+    echo "ok:" >&2
+    cat ok >&2
+    exit 1
+fi
+
+# Mungle error output to remove leading directories, 'lt-' or
+# trailing '.exe'
+
+sed -e "s,^[^:]*[lt-]*regexp[.ex]*:,regexp_test;," err >sederr && mv sederr err
+
+# Show stderr if doesn't match expected output if VERBOSE=1
+
+if "$CMP" -s err errok; then
+    :
+else
+    echo "err:" >&2
+    cat err >&2
+    echo "errok:" >&2
+    cat errok >&2
+    exit 1
+fi
+

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/coda_0.19-4.1.tar.gz",
+ "version": "0.19-4.1",
+ "license": "GPLv2+",
+ "origin": "math/R-cran-coda",
+ "package": "//pkgs/math/R-cran-coda",
+ "tarball_sha256": "f4b451d86fbb56ff9ade043ddd6b0944368c37d0dad12d02837750ecdc708ad6",
+ "imported_patches": [],
+ "result_digest": "ad12d45d821118920560d48760521ae557166837fa14e7ad0b24b7a65d836daf",
+ "dropped_build_files": []
+}

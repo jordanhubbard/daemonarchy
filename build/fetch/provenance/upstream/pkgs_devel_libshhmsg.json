@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/shhmsg-1.4.2.tar.gz",
+ "version": "1.4.2",
+ "license": "ART10",
+ "origin": "devel/libshhmsg",
+ "package": "//pkgs/devel/libshhmsg",
+ "tarball_sha256": "88c69e3f0b920b1ef93f6c10f354786f171d7cb3ab170a463bb9ab8bbf13a02b",
+ "imported_patches": [],
+ "result_digest": "1c309d1fdba8a9b6c2bcb054a2be8e37e170bc54c75041a8ddf9e4b9f5b0949c",
+ "dropped_build_files": []
+}

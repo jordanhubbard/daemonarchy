@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/remotes_2.5.0.tar.gz",
+ "sha256": "4d663f1426cd88d42f4070f23d969305c575e0499ed1397be6607b0770d2850c",
+ "strip_prefix": "remotes",
+ "version": "2.5.0",
+ "license": "MIT",
+ "origin": "devel/R-cran-remotes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d960acd57548467a0f882282830cea6bfef10ef77bb525aecba0c7a8ed71240d"
+}

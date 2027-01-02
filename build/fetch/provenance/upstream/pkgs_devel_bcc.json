@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bcc.tar.gz",
+ "version": "1995.03.12",
+ "license": "GPLv2",
+ "origin": "devel/bcc",
+ "package": "//pkgs/devel/bcc",
+ "tarball_sha256": "3e14cc6dc840d043957e9ec9b5ca400b565e33f1a81f193b9dd18ecae20a8894",
+ "imported_patches": [
+  "patches/patch-as",
+  "patches/patch-bcc",
+  "patches/patch-ld"
+ ],
+ "result_digest": "76a5d27d4589130bd712b9ddaf52991bc853dc0987a7d389b99523011c250495",
+ "dropped_build_files": []
+}

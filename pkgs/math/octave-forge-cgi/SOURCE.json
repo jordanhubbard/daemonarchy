@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/cgi-0.1.2.tar.gz",
+ "sha256": "4187eb2abec69c5735527fe3d6a25b2010fccede199fe556e242677ed991cf43",
+ "strip_prefix": "cgi",
+ "version": "0.1.2",
+ "license": "GPLv2",
+ "origin": "math/octave-forge-cgi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c405f60d4e10f079b6a80fc5c8029c1fd81fea3122545576c7ebe3081ec9e179"
+}

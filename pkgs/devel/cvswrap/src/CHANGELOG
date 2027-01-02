@@ -1,0 +1,7 @@
+$QNS: CHANGELOG,v 1.1 2002/01/11 21:41:55 bright Exp $
+
+01/10/2002 -
+	Alfred Perlstein <alfred@freebsd.org>
+	Search the current directory's CVS/Root file.  This should
+	fix using cvswrap locally if -d option is not given or
+	CVSROOT isn't set to the currently checked out repository.

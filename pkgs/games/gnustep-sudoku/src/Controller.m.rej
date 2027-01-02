@@ -1,0 +1,39 @@
+@@ -262,13 +260,9 @@
+   Document *doc;
+   Sudoku *sdk;
+   Sudoku *user;
+-  NSPanel *pi_panel;
+-  KnobView *pi;
+-  NSModalSession solveSession;
+-  float percent, dir;
+-  NSDate *end;
+ 
+-    [[NSApplication sharedApplication] stopModal];
++    [[NSApplication sharedApplication]
++        stopModal];
+     [enterPanel orderOut:self];
+ 
+     [palette orderFront:self];
+@@ -284,17 +278,17 @@
+     [sdk guessToClues];
+     // [sdk cluesToPuzzle];
+ 
+-    pi_panel = [Controller prog_ind];
+-    pi = [pi_panel contentView];
++    NSPanel *pi_panel = [Controller prog_ind];
++    KnobView *pi = [pi_panel contentView];
+     
+     [pi_panel makeKeyAndOrderFront:self];
+ 
++    NSModalSession solveSession;
+     solveSession = [[NSApplication sharedApplication] beginModalSessionForWindow:pi_panel];
+ 
+-    percent = 0;
+-    dir = 1;
++    float percent = 0, dir = 1;
+ 
+-    end = [NSDate dateWithTimeIntervalSinceNow:MAX_SOLVE_SECS];
++    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:MAX_SOLVE_SECS];
+ 
+     success = NO;
+     do {

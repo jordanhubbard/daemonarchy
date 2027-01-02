@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdvdread-7.1.1.tar.bz2",
+ "version": "7.1.1",
+ "license": "GPLv2",
+ "origin": "multimedia/libdvdread",
+ "package": "//pkgs/multimedia/libdvdread",
+ "tarball_sha256": "6dec544f502d7af70c5a8f8f19a49ffe2daca60dbd8fc0b4ffe3597fa791c24c",
+ "imported_patches": [
+  "patches/patch-src-dvd_reader.c"
+ ],
+ "result_digest": "f8a0ac98c1365cf4b768080126cc6662fab5f82e3772b0409fc8b6832cae8382",
+ "dropped_build_files": []
+}

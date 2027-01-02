@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/BiocGenerics_0.52.0.tar.gz",
+ "version": "0.52.0",
+ "license": "ART20",
+ "origin": "biology/R-cran-BiocGenerics",
+ "package": "//pkgs/biology/R-cran-BiocGenerics",
+ "tarball_sha256": "14f56a8d34dc2c005a8f07711cef22321eba92bfc5548853e8fcec03565e7fd9",
+ "imported_patches": [],
+ "result_digest": "05c9f2384e76264109ff191301ecca21670f5057b1791d88822626d9a211d017",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libircclient-1.10.tar.gz",
+ "version": "1.10",
+ "license": "LGPL3+",
+ "origin": "irc/libircclient",
+ "package": "//pkgs/irc/libircclient",
+ "tarball_sha256": "bbb26f3af348b252c5204917a7f91cfdf172f1b6afbf4df1e561b03e20503c2d",
+ "imported_patches": [],
+ "result_digest": "5e0836bc6fe90f6cdfa8083e4cb7ce96fcac326883789bd9f5ef54dac9d09b63",
+ "dropped_build_files": []
+}

@@ -1,0 +1,54 @@
+/* config.h.in.  Generated automatically from configure.in by autoheader 2.13.  */
+
+/* Define to empty if the keyword does not work.  */
+#undef const
+
+/* Define to `unsigned' if <sys/types.h> doesn't define.  */
+#undef size_t
+
+/* Define if you have the ANSI C header files.  */
+#undef STDC_HEADERS
+
+/* Define if you want bogosort to use the /dev/random file */
+#undef WANT__DEV_RANDOM
+
+/* Define if you want bogosort to use the /dev/urandom file */
+#undef WANT__DEV_URANDOM
+
+/* Define if your C librairy defines 'extern char *sys_errlist[]' */
+#undef HAVE_BSD_STYLE_SYS_ERRLIST
+
+/* Define if your C librairy defines 'extern const char *const sys_errlist[]' */
+#undef HAVE_GNU_STYLE_SYS_ERRLIST
+
+/* Define if you have the error function.  */
+#undef HAVE_ERROR
+
+/* Define if you have the getopt_long function.  */
+#undef HAVE_GETOPT_LONG
+
+/* Define if you have the strchr function.  */
+#undef HAVE_STRCHR
+
+/* Define if you have the strerror function.  */
+#undef HAVE_STRERROR
+
+/* Define if you have the strerror_r function.  */
+#undef HAVE_STRERROR_R
+
+/* Define if you have the <error.h> header file.  */
+#undef HAVE_ERROR_H
+
+/* Define if you have the <getopt.h> header file.  */
+#undef HAVE_GETOPT_H
+
+/* Define if you have the <unistd.h> header file.  */
+#undef HAVE_UNISTD_H
+
+/* Name of package */
+#undef PACKAGE
+
+/* Version number of package */
+#undef VERSION
+
+#define HAVE_STRING_H	1

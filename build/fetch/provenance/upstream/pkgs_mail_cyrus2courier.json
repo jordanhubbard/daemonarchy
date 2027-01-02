@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cyrus2courier-1.4.tgz",
+ "version": "1.4",
+ "license": "BSD2CLAUSE",
+ "origin": "mail/cyrus2courier",
+ "package": "//pkgs/mail/cyrus2courier",
+ "tarball_sha256": "9a89cefbe9e00279d3bc64f0ea5eaaa50a4949a7c9463d7a7178b9e727325136",
+ "imported_patches": [],
+ "result_digest": "9910fd1258309345a1ff64dadabe87b8d84a291a84e36008d86f5e14b69700e1",
+ "dropped_build_files": []
+}

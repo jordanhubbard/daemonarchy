@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libarc-2.0.2.tar.gz",
+ "version": "2.0.2",
+ "license": "GPLv2+",
+ "origin": "archivers/libarc",
+ "package": "//pkgs/archivers/libarc",
+ "tarball_sha256": "a6778267610803c9607f26c5f77278840acff459bf518421a7b9be998b6fadf7",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "1619811af469c5a1a77ce41d7f7c71d915d89b4f533ce88e553f39f6a7b177a5",
+ "dropped_build_files": []
+}

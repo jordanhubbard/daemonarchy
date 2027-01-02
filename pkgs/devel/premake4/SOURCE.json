@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/premake-4.4-beta5-src.zip",
+ "sha256": "0fa1ed02c5229d931e87995123cdb11d44fcc8bd99bba8e8bb1bbc0aaa798161",
+ "strip_prefix": "premake-4.4-beta5",
+ "version": "4.4.b5",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/premake4",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9eb359e4926fbaf02107fb429c0466e515bfc8146ec2c39b9b6ba5473f9f0224"
+}

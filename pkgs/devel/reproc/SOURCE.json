@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/daandemeyer/reproc/tar.gz/14.2.8",
+ "sha256": "27c3b452bfc419a2deda23969aa10c77909c4ff9e71c549eb65d09ae6aa7aa32",
+ "strip_prefix": "reproc-14.2.8",
+ "version": "14.2.8",
+ "license": "MIT",
+ "origin": "devel/reproc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-reproc_src_process.posix.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "6bc66a19cd30b2b611f6d6503cd44105e0fc67279f56f78de49557cf0ed67d2a"
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/quarkslab/binbloom/tar.gz/v2.1",
+ "sha256": "db99935f6d80d25f8e1b41b708293de04ee32361cd583596bec75f9d6e3f8621",
+ "strip_prefix": "binbloom-2.1",
+ "version": "v2.1",
+ "license": "APACHE20",
+ "origin": "misc/binbloom",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d337c4e1816214e0ca43c870d5b02e8e701aab8c8704aedf58ebf01e3d8f028d"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/zeux/meshoptimizer/tar.gz/v1.3",
+ "version": "v1.3",
+ "license": "MIT",
+ "origin": "misc/meshoptimizer",
+ "package": "//pkgs/misc/meshoptimizer",
+ "tarball_sha256": "ca4f47d451201593904b9e3067fa54b65db94bc34ab5173864950862b748a145",
+ "imported_patches": [],
+ "result_digest": "9b3cb0fe474fb66ead714ee841e8f965c424b3bf4e258dbbfe7219a698fedd7d",
+ "dropped_build_files": []
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/goldsborough/ipc-bench/tar.gz/589146a",
+ "sha256": "734b25b219c35b4818693501b399f66b1739c31b395ced7f7050ffbc78576762",
+ "strip_prefix": "ipc-bench-589146a",
+ "version": "1.0",
+ "license": "MIT",
+ "origin": "benchmarks/ipc-bench",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-source_CMakeLists.txt",
+  "patches/patch-source_common_process.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5a58cf1f6a2007882e796c64c6fe47eebb821cce3daf1845d221fa3a93c3dd29",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pikchr-2972d1d24849d4c3.tar.gz",
+ "version": "0.0.s20250512",
+ "license": "BSD0CLAUSE",
+ "origin": "graphics/pikchr",
+ "package": "//pkgs/graphics/pikchr",
+ "tarball_sha256": "d4bca3de228ea3f7a4e89a99de2c3602fd015c2b1887a36090567ce9ee5449b5",
+ "imported_patches": [],
+ "result_digest": "1ffc2b24062031f9edd12b6038534d5d5906a85e7b5254e45e16ba2e12bc9df8",
+ "dropped_build_files": []
+}

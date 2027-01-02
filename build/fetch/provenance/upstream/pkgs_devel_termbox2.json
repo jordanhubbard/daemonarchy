@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/termbox/termbox2/tar.gz/v2.5.0",
+ "version": "v2.5.0",
+ "license": "MIT",
+ "origin": "devel/termbox2",
+ "package": "//pkgs/devel/termbox2",
+ "tarball_sha256": "1d7a9811060e3673be417019007acbf4e2575734b6f95baaf6e8aed27f06c65a",
+ "imported_patches": [],
+ "result_digest": "f4cc84d0372daba7123e8310d620f67c368ffe417124803b70c6d9c27749a45f",
+ "dropped_build_files": []
+}

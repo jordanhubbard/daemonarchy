@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rmind/libqsbr/tar.gz/e73407c",
+ "sha256": "f39f874e0aef0f977633fe0a31a2d6104100f669a1c2984499c78346983cb07b",
+ "strip_prefix": "libqsbr-e73407c",
+ "version": "g2020082801",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/libqsbr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-qsbr.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "040b6532bf401e2f63dafab4ea14c403b714d9d86cd2f2913beb4df41afc8045"
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libsquish-1.15.tgz",
+ "version": "1.15",
+ "license": "MIT",
+ "origin": "graphics/squish",
+ "package": "//pkgs/graphics/squish",
+ "tarball_sha256": "628796eeba608866183a61d080d46967c9dda6723bc0a3ec52324c85d2147269",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "4ac4d99cc8f153f326274368e37c7684be7aaf8f5e6dd0e14adf0ec5a9f7ecba",
+ "dropped_build_files": []
+}

@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/tenox7/ttyplot/tar.gz/1.7.6",
+ "sha256": "37347a11899c5bfdb5f15fd69766fc5bdfdcb434aa82ae3e9dd10095c3266675",
+ "strip_prefix": "ttyplot-1.7.6",
+ "version": "1.7.6",
+ "license": "APACHE20",
+ "origin": "graphics/ttyplot",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d8a9221ebec6d17f3caec47ac82744889f2cc8c117b77105b1d6afc02717531d",
+ "dropped_files": [
+  ".gitignore",
+  "recordings/.gitignore"
+ ]
+}

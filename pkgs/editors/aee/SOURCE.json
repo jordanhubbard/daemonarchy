@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ports1-aee-bf68f4accb96ac39020ac2d9092022aebfa5df27_GL0.tar.gz",
+ "sha256": "399644fbe796868671c5b7e1b95a08f05fe2fc5b7dfdd54fabd156c7fad140ac",
+ "strip_prefix": "aee-bf68f4accb96ac39020ac2d9092022aebfa5df27",
+ "version": "2.2.22",
+ "license": "ART10",
+ "origin": "editors/aee",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-create.mk.aee"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c1d0be46d9418682cd53b7c43435e55e58167181376c0295cecf17abea3a7592"
+}

@@ -1,0 +1,18 @@
+# configure.in written by ttb
+
+AC_INIT(src/tetradraw.h)
+
+AM_CONFIG_HEADER(config.h)
+
+AC_CANONICAL_SYSTEM
+
+AM_INIT_AUTOMAKE(tetradraw, 2.0.2)
+
+AC_C_CONST
+
+AM_PROG_LIBTOOL
+AC_PROG_INSTALL
+AC_PROG_LN_S
+AC_PROG_MAKE_SET
+
+AC_OUTPUT(Makefile src/Makefile)

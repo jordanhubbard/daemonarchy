@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tudu-0.10.3.tar.gz",
+ "sha256": "5e58b48aa182a4bc881e0f548451920781351af42825cdb52fa0b15308bf8004",
+ "strip_prefix": "tudu-0.10.3",
+ "version": "0.10.3",
+ "license": "GPLv3",
+ "origin": "misc/tudu",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "092f366e58eda2c67facef69e2da2794086f386046b7e0e7f21d4afbdad43aca"
+}

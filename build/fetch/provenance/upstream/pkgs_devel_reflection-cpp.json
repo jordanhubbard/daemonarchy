@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/contour-terminal/reflection-cpp/tar.gz/v0.5.0",
+ "version": "v0.5.0",
+ "license": "APACHE20",
+ "origin": "devel/reflection-cpp",
+ "package": "//pkgs/devel/reflection-cpp",
+ "tarball_sha256": "37fdef7b434e53e554db9b348ecc3c5cf83d281c193bcf3fdc79072cee692d05",
+ "imported_patches": [],
+ "result_digest": "7cbe0fb183f45166d2526f42a545a8d704e90dd727981b27b69aa110ff76f50b",
+ "dropped_build_files": []
+}

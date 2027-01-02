@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/oprecomp/flexfloat/tar.gz/ac67200de13ed9584500832a2d38a29c79331c1c",
+ "sha256": "06fa50176f2c698a42f7091962084188e6df693a1fbf2c95c99a5c8bd104d0f4",
+ "strip_prefix": "flexfloat-ac67200de13ed9584500832a2d38a29c79331c1c",
+ "version": "g20220606",
+ "license": "APACHE20",
+ "origin": "math/flexfloat",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-include_flexfloat.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "359fc2394cebffb8267755860ffdc46d3f08698b4bbe887677550522c9decea5",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,13 @@
+--- ../../include/validate.php.orig	2006-09-04 10:01:41.000000000 -0700
++++ ../../include/validate.php	2006-09-04 10:01:49.000000000 -0700
+@@ -81,6 +81,10 @@
+ include_once(SM_PATH . 'functions/page_header.php');
+ include_once(SM_PATH . 'functions/prefs.php');
+ include_once(SM_PATH . 'config/config.php');
++
++include_once(SM_PATH . 'plugins/multilogin/functions.php');
++multilogin_sqoverride_config_do();
++
+ include_once(SM_PATH . 'include/load_prefs.php');
+ 
+ /* Set up the language (i18n.php was included by auth.php). */

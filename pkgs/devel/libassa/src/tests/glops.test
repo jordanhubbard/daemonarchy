@@ -1,0 +1,71 @@
+## -*- sh -*-
+## glops.test - Testing CmdLineOpts class
+##
+## $Id: glops.test,v 1.2 2005/01/07 02:28:57 vlg Exp $
+
+# Common definitions
+
+if test -z "$srcdir" ; then
+    srcdir=`echo "$0" |  sed s,[^/]*$,,`
+    test "$srcdir" = "$0" && srdir=.
+    test -z "$srcdir" && srcdir=.
+    test "${VERBOSE+set}" != set && VERBOSE=1
+fi
+
+. $srcdir/defs
+
+# this is the output we should expect to see
+cat <<\EOF >ok
+= Running glops_test Test =
+
+Test 1 : OK
+
+Test 2 : OK (Error reported: Invalid option '--summer'.)
+
+Test 3 : OK
+
+Test 4 : OK (Would be error reported: Invalid option '--comm-timeout'.)
+
+Test 5 : OK
+
+Test 6 : OK (Would be error reported: Invalid order of arguments: '-kzee'.)
+
+'clops' : Passed the test!
+EOF
+
+# Unexpected output
+cat <<\EOF >errok
+EOF
+
+# Run test
+RUNTEST="${top_builddir}/tests/glops_test"
+
+$RUNTEST 2> err | tee -i out >&2
+
+# Test against expected output
+
+if ${CMP} -s out ok; then
+    :
+else
+    echo "ok:" >&2
+    cat ok >&2
+    exit 1
+fi
+
+# Mungle error output to remove leading directories, 'lt-' or
+# trailing '.exe'
+
+sed -e "s,^[^:]*[lt-]*glops_test[.ex]*:,glops_test;," err >sederr && mv sederr err
+
+# Show stderr if doesn't match expected output if VERBOSE=1
+
+if "$CMP" -s err errok; then
+    :
+else
+    echo "err:" >&2
+    cat err >&2
+    echo "errok:" >&2
+    cat errok >&2
+    exit 1
+fi
+

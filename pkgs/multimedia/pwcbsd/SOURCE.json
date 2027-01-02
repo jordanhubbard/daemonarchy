@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pwcbsd-1.4.1.tar.gz",
+ "sha256": "9b4fed3d55cd1c7f1784b83ecb8207e1853b1a7bf771ff1e084de7dc3a624504",
+ "strip_prefix": "pwcbsd",
+ "version": "1.4.1",
+ "license": "GPLv2",
+ "origin": "multimedia/pwcbsd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.kld",
+  "patches/patch-pwc-ctrl.c",
+  "patches/patch-pwc-dec23.c",
+  "patches/patch-pwc-v4l.c",
+  "patches/patch-pwc.c",
+  "patches/patch-pwc.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "03a5b7189678cd86635edbfff7fd47c3dac0796a36cd00e3dea7286beeac56df"
+}

@@ -1,0 +1,78 @@
+.TH "seq2" "1" "0.2" "cappa <cappa@referee.at>" ""
+.SH "NAME"
+.LP 
+seq2 \- A clone of unix known program called "seq"
+.SH "SYNTAX"
+.LP 
+
+Usage:  seq2 [OPTIONS]...
+.br .br 
+\-s start count number (default: 1)
+.br 
+\-e end count number (default: 10)
+.br 
+\-i increment steps (default: 1)
+.br 
+\-t own text for output (default: none)
+.br 
+\-o output file (default: STDOUT)
+.br 
+\-n turn off new line after every line (default: no)
+.br 
+\-f Fast Mode \- After each line, this will idle for x seconds (default: 0)
+.br 
+\-v prints version info
+.br 
+\-h prints help file
+.br 
+.SH "DESCRIPTION"
+.LP 
+Generates numbers with follow features:
+.br 
+negative numbers, output file, own text, start & end number, delay after each number etc..
+.br 
+This program may/should be very usable :)
+.SH "EXAMPLES"
+.LP 
+$ seq2 \-f 2 \-l \-s \-20 \-e 200 \-i 13 \-t "counting " \-o /tmp/blah
+.br 
+.br 
+output (in file "/tmp/blah"):
+.br 
+counting  \-20
+.br 
+counting  \-7
+.br 
+counting  06
+.br 
+counting  19
+.br 
+counting  32
+.br 
+counting  45
+.br 
+counting  58
+.br 
+counting  71
+.br 
+counting  84
+.br 
+counting  97
+.br 
+counting  110
+.br 
+counting  123
+.br 
+counting  136
+.br 
+counting  149
+.br 
+counting  162
+.br 
+counting  175
+.br 
+counting  188
+.br 
+.SH "AUTHORS"
+.LP 
+cappa <cappa@referee.at>

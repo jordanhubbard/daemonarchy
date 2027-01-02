@@ -1,0 +1,166 @@
+'\"! eqn | mmdoc
+'\"macro stdmacro
+.ds Vn Version 1.2
+.ds Dt 6 March 1997
+.ds Re Release 1.2.0
+.ds Dp Mar 17 18:18
+.ds Dm  Mar  7 03:1
+.ds Xs 9699 10 build2dmipmaps.gl
+.TH GLUBUILD2DMIPMAPS
+.SH NAME
+.B "gluBuild2DMipmaps
+\- builds a 2-D mipmap
+
+.SH C SPECIFICATION
+GLint \f3gluBuild2DMipmaps\fP(
+GLenum \fItarget\fP,
+.nf
+.ta \w'\f3GLint \fPgluBuild2DMipmaps( 'u
+	GLint \fIinternalFormat\fP,
+	GLsizei \fIwidth\fP,
+	GLsizei \fIheight\fP,
+	GLenum \fIformat\fP,
+	GLenum \fItype\fP,
+	const void \fI*data\fP )
+.fi
+
+.EQ
+delim $$
+.EN
+.SH PARAMETERS
+.TP \w'\fIinternalFormat\fP\ \ 'u 
+\f2target\fP
+Specifies the target texture. Must be \f3GL_TEXTURE_2D\fP.
+.TP
+\f2internalFormat\fP
+Requests the internal storage format of the texture image.
+Must be 1, 2, 3, or 4 or one of the following symbolic constants:
+\f3GL_ALPHA\fP,
+\f3GL_ALPHA4\fP,
+\f3GL_ALPHA8\fP,
+\f3GL_ALPHA12\fP,
+\f3GL_ALPHA16\fP,
+\f3GL_LUMINANCE\fP,
+\f3GL_LUMINANCE4\fP,
+\f3GL_LUMINANCE8\fP,
+\f3GL_LUMINANCE12\fP,
+\f3GL_LUMINANCE16\fP,
+\f3GL_LUMINANCE_ALPHA\fP,
+\f3GL_LUMINANCE4_ALPHA4\fP,
+\f3GL_LUMINANCE6_ALPHA2\fP,
+\f3GL_LUMINANCE8_ALPHA8\fP,
+\f3GL_LUMINANCE12_ALPHA4\fP,
+\f3GL_LUMINANCE12_ALPHA12\fP,
+\f3GL_LUMINANCE16_ALPHA16\fP,
+\f3GL_INTENSITY\fP,
+\f3GL_INTENSITY4\fP,
+\f3GL_INTENSITY8\fP,
+\f3GL_INTENSITY12\fP,
+\f3GL_INTENSITY16\fP,
+\f3GL_RGB\fP,
+\f3GL_R3_G3_B2\fP,
+\f3GL_RGB4\fP,
+\f3GL_RGB5\fP,
+\f3GL_RGB8\fP,
+\f3GL_RGB10\fP,
+\f3GL_RGB12\fP,
+\f3GL_RGB16\fP,
+\f3GL_RGBA\fP,
+\f3GL_RGBA2\fP,
+\f3GL_RGBA4\fP,
+\f3GL_RGB5_A1\fP,
+\f3GL_RGBA8\fP,
+\f3GL_RGB10_A2\fP,
+\f3GL_RGBA12\fP or
+\f3GL_RGBA16\fP.
+.TP
+\f2width\fP, \f2height\fP
+Specifies the width and height, respectively, in pixels of the texture image. 
+.TP
+\f2format\fP
+Specifies the format of the pixel data.
+Must be one of:
+\f3GL_COLOR_INDEX\fP,
+\f3GL_RED\fP,
+\f3GL_GREEN\fP,
+\f3GL_BLUE\fP,
+\f3GL_ALPHA\fP,
+\f3GL_RGB\fP,
+\f3GL_RGBA\fP,
+\f3GL_LUMINANCE\fP, and
+\f3GL_LUMINANCE_ALPHA\fP.
+.TP
+\f2type\fP
+Specifies the data type for \f2data\fP.
+Must be one of: \f3GL_UNSIGNED_BYTE\fP,
+\f3GL_BYTE\fP,
+\f3GL_BITMAP\fP,
+\f3GL_UNSIGNED_SHORT\fP,
+\f3GL_SHORT\fP,
+\f3GL_UNSIGNED_INT\fP,
+\f3GL_INT\fP, or
+\f3GL_FLOAT\fP.
+.TP
+\f2data\fP
+Specifies a pointer to the image data in memory.
+.SH DESCRIPTION
+\f3gluBuild2DMipmaps\fP builds a series of prefiltered 2-D texture maps of decreasing
+resolutions called a mipmap. This is used for the antialiasing of
+texture mapped primitives.
+.P
+A return value of 0 indicates success, otherwise a GLU error code is
+returned (see \f3gluErrorString\fP).
+.P
+Initially, the \f2width\fP and \f2height\fP of \f2data\fP are checked to see if they
+are a power of two. If not, a copy of \f2data\fP (not \f2data\fP), is scaled 
+up or down to the
+nearest power of two. This copy will be used for
+subsequent mipmapping operations described below. (If \f2width\fP or \f2height\fP
+is exactly between powers of 2, then the copy of \f2data\fP will scale upwards.)
+For example, if \f2width\fP is 57 and \f2height\fP is 23 then a copy of \f2data\fP
+will scale up to 64 and down to 16, respectively, before mipmapping
+takes place.
+.P
+Then, proxy textures (see \f3glTexImage2D\fP) are used to determine if
+the implementation can fit the requested texture. If not, both dimensions
+are continually halved until it fits. (If the OpenGL version is <= 1.0,
+both maximum texture dimensions are clamped to the value returned
+by \f3glGetIntegerv\fP with the argument \f3GL_MAX_TEXTURE_SIZE\fP.)
+.P
+Next, a series of mipmap levels is built by decimating a copy of \f2data\fP in half along
+both dimensions until size 1x1 is reached. At each level, each texel in the
+halved mipmap level is an average of the corresponding four texels in the larger
+mipmap level. (In the case of rectangular images, the decimation will ultimately 
+reach an N x 1 or 1 x N configuration. Here, two texels are averaged instead.)
+.P
+\f3glTexImage2D\fP is called to load each of these mipmap levels.
+Level 0 is a copy of \f2data\fP. 
+The highest level is log2(max(width,height)).
+For example, if width is 64 and height is 16 and 
+the implementation can store a texture of this size, the following mipmap levels are
+built: 64x16, 32x8, 16x4, 8x2, 4x1, 2x1 and 1x1. These correspond to 
+levels 0 through 6, respectively.
+.P
+See the \f3glTexImage1D\fP reference page for a description of the
+acceptable values for \f2format\fP. See the \f3glDrawPixels\fP 
+reference page for a description of the acceptable values 
+for \f2type\fP.
+.SH NOTES
+Note that there is no direct way of querying the maximum level. This can
+be derived indirectly via \f3glGetTexLevelParameter\fP. First, query
+for the
+width & height actually used at level 0. 
+(The width & height may not be equal to \f2width\fP & \f2height\fP respectively
+since proxy textures might have scaled them to fit the implementation.) 
+Then the maximum
+level can be derived from the formula log2(max(width,height)).
+.SH ERRORS
+\f3GLU_INVALID_VALUE\fP is returned if \f2width\fP or \f2height\fP are < 1.
+.P
+\f3GLU_INVALID_ENUM\fP is returned if \f2internalFormat\fP, \f2format\fP or \f2type\fP are not 
+legal.
+.SH SEE ALSO
+\f3glDrawPixels\fP, \f3glTexImage1D\fP, \f3glTexImage2D\fP, 
+\f3gluBuild1DMipmaps\fP, 
+.br
+\f3gluErrorString\fP, \f3gluScaleImage\fP

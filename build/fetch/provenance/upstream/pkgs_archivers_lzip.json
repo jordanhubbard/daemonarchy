@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lzip-1.26.tar.gz",
+ "version": "1.26",
+ "license": "GPLv2",
+ "origin": "archivers/lzip",
+ "package": "//pkgs/archivers/lzip",
+ "tarball_sha256": "641cf30961525cbe3b340cc883436c8854e9f5032f459f444de4782b621e6572",
+ "imported_patches": [],
+ "result_digest": "ff12cc8254a0754f120774d5b32a28d9192a38aeff26f83c891519459245727e",
+ "dropped_build_files": []
+}

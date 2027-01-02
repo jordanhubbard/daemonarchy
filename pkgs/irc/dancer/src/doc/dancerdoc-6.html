@@ -1,0 +1,151 @@
+<HTML>
+<HEAD>
+<TITLE>Dancer - An IRC bot: Settings</TITLE>
+</HEAD>
+<BODY>
+<A HREF="dancerdoc-5.html">Previous</A>
+<A HREF="dancerdoc-7.html">Next</A>
+<A HREF="dancerdoc.html#toc6">Table of Contents</A>
+<HR>
+<H2><A NAME="s6">6. Settings</A></H2>
+
+
+
+<H2><A NAME="ss6.1">6.1 BAN</A></H2>
+
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>AUTOUNBAN [ ON | OFF ]</B><DD><P>Automatically unbans the least important ban when the channel
+reaches 18 bans in the list.</P>
+<DT><B>BANUSERKICKS [ ON | OFF ]</B><DD><P>If this is enabled the kicks of ordinary users are taken into
+consideration when the bot bans for multiple kicks within a
+certain time. If disabled only the kicks of the bot counts.</P>
+<DT><B>BANTIME [ &lt;time> ]</B><DD><P>Set the default ban time for public bans in the channel.
+0 disables it.</P>
+<P>This requires level 200.</P>
+<DT><B>BOTBANTIME [ &lt;time> ]</B><DD><P>Default time of a bot ban without time specified. 0 means
+the ban will stay forever.</P>
+<P>This requires level 200.</P>
+<DT><B>KICKBAN [ ON | OFF ]</B><DD><P>Kick banned users if they join (due to splitted or lagged servers)</P>
+<DT><B>REPORTBAN [ ON | OFF ]</B><DD><P>Report about bans in public.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss6.2">6.2 FLOOD</A></H2>
+
+<P>Flood control settings.</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>BEEP [ ON | OFF ]</B><DD><P>Kick people who beeps on the channel.</P>
+<DT><B>BOMB [ ON | OFF ]</B><DD><P>Kick CTCP bombers.</P>
+<DT><B>COLOUR [ ON | OFF ]</B><DD><P>Prevent colourcode (ab)users.</P>
+<DT><B>CTCP [ ON | OFF ]</B><DD><P>Prevent CTCP floods.</P>
+<DT><B>FAKENAME [ ON | OFF ]</B><DD><P>Kick joiners with faked host/domain names.</P>
+<DT><B>FLOOD [ ON | OFF ]</B><DD><P>Prevent public floods.</P>
+<DT><B>MULTI [ ON | OFF ]</B><DD><P>Prevent user to join from the same account multiple times.</P>
+<DT><B>NICK [ ON | OFF ]</B><DD><P>Kick nickname flooders.</P>
+<DT><B>REPEAT [ ON | OFF ]</B><DD><P>Prevent repeaters.</P>
+<DT><B>UPPER [ ON | OFF ]</B><DD><P>Check for upper-case violations (more than 75% upper-case letters.)</P>
+<DT><B>XDCC [ ON | OFF ]</B><DD><P>Kick xdcc announcers.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss6.3">6.3 MISC</A></H2>
+
+<P>Miscellaneous settings.</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>AUTOJOIN [ ON | OFF ]</B><DD><P>Re-join immediately if kicked from the channel.</P>
+<DT><B>AUTOOP [ ON | OFF ]</B><DD><P>Automatic promotion to chanop of specified users.</P>
+<DT><B>CKEY [ &lt;string> ]</B><DD><P>Channel key to be locked (see KEY)</P>
+<DT><B>CMODE [ &lt;string> ]</B><DD><P>Channel modes to be locked (see MODE)</P>
+<DT><B>CLIMIT [ &lt;string> ]</B><DD><P>Channel limit to be locked (see LIMIT)</P>
+<DT><B>DEOP [ ON | OFF ]</B><DD><P>Check for massive deoppers.</P>
+<DT><B>HELPSYNTAX [ ON | OFF ]</B><DD><P>Make the syntax information get displayed when HELP
+is used.</P>
+<DT><B>INVITE [ ON | OFF ]</B><DD><P>Join a channel if being invited (with /invite)</P>
+<DT><B>KEY [ ON | OFF ]</B><DD><P>Lock a channel key (see CKEY)</P>
+<DT><B>LIMIT [ ON | OFF ]</B><DD><P>Lock a channel limit (see CLIMIT)</P>
+<DT><B>MODE [ ON | OFF ]</B><DD><P>Lock some channel modes (see CMODE)</P>
+<DT><B>NETSPLIT [ ON | OFF ]</B><DD><P>Deop and unban server ops/bans.</P>
+<DT><B>STRICTOP [ ON | OFF ]</B><DD><P>Unrecognized users will not be permitted to become
+chanops unless they are opped by a high level user.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss6.4">6.4 THRESHOLDS</A></H2>
+
+<P>Thresholds for different flood triggering.</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>FLOODBEEPS [ ON | OFF ]</B><DD><P>Maximum number of public beeps.</P>
+<DT><B>FLOODJOINS [ ON | OFF ]</B><DD><P>Maximum number of joins accepted from the same hostpattern.</P>
+<DT><B>FLOODRATE [ &lt;number> ]</B><DD><P>Prevent more than FLOODRATE messages in FLOODTIME seconds.</P>
+<DT><B>FLOODREPEATRATE [ &lt;number> ]</B><DD><P>Prevent more than FLOODREPEATRATE repetitions within FLOODREPEATTIME
+seconds.</P>
+<DT><B>FLOODREPEATTIME [ &lt;number> ]</B><DD><P>See FLOODREPEATERATE.</P>
+<DT><B>FLOODTIME [ &lt;number> ]</B><DD><P>See FLOODRATE.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss6.5">6.5 VERBOSE</A></H2>
+
+<P>Verbose/talkative settings.</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>COMMENT [ ON | OFF ]</B><DD><P>Greet users with their comment when they join.</P>
+<DT><B>SAY [ ON | OFF ]</B><DD><P>Enable/disable the SAY and ME commands.</P>
+<DT><B>TALK [ ON | OFF ]</B><DD><P>Talkative mode.</P>
+<DT><B>WARN [ ON | OFF ]</B><DD><P>Report about people on the warnlist.</P>
+<DT><B>WELCOME [ ON | OFF ]</B><DD><P>Welcome new users.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss6.6">6.6 OWNER</A></H2>
+
+<P>Settings exclusively for the owner.</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>EXECPROTECT [ ON | OFF ]</B><DD><P>Prevents shell commands to be executed locally.</P>
+<DT><B>IDENTPROTECT [ ON | OFF ]</B><DD><P>Prevents users from using the IDENT command.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<HR>
+<A HREF="dancerdoc-5.html">Previous</A>
+<A HREF="dancerdoc-7.html">Next</A>
+<A HREF="dancerdoc.html#toc6">Table of Contents</A>
+</BODY>
+</HTML>

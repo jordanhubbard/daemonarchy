@@ -1,0 +1,35 @@
+# List of source files containing translatable strings.
+# Copyright (C) 1995 Free Software Foundation, Inc.
+
+ap-gl/ap-gl.c
+ap-gl/auth_mac.c
+ap-gl/bridge.c
+ap-gl/stations.c
+lib/aps.c
+lib/ap_search.c
+lib/ap-utils.h
+lib/ber.c
+lib/cmd.c
+lib/common.c
+lib/file.c
+lib/input.c
+lib/menu.c
+lib/oui.c
+lib/radio.c
+lib/reset.c
+lib/scr.c
+lib/set_community.c
+lib/snmp.c
+lib/stat.c
+lib/sysinfo.c
+lib/test.c
+lib/wep.c
+lib/wlan.c
+src/ap-config.c
+src/ap-mrtg.c
+src/ap-trapd.c
+src/auth_mac.c
+src/bridge.c
+src/nwn_advanced.c
+src/nwn_latest.c
+src/stations.c

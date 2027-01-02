@@ -1,0 +1,99 @@
+SHELL = @SHELL@
+
+srcdir = @srcdir@
+top_srcdir = @top_srcdir@
+VPATH = @srcdir@
+prefix = @prefix@
+exec_prefix = @exec_prefix@
+
+bindir = @bindir@
+sbindir = @sbindir@
+libexecdir = @libexecdir@
+datadir = @datadir@
+sysconfdir = @sysconfdir@
+sharedstatedir = @sharedstatedir@
+localstatedir = @localstatedir@
+libdir = @libdir@
+infodir = @infodir@
+mandir = @mandir@
+includedir = @includedir@
+oldincludedir = /usr/include
+pkgdatadir = $(datadir)/@PACKAGE@
+pkglibdir = $(libdir)/@PACKAGE@
+pkgincludedir = $(includedir)/@PACKAGE@
+top_builddir = .
+
+ACLOCAL = @ACLOCAL@
+AUTOCONF = @AUTOCONF@
+AUTOMAKE = @AUTOMAKE@
+AUTOHEADER = @AUTOHEADER@
+
+INSTALL = @INSTALL@
+INSTALL_PROGRAM = @INSTALL_PROGRAM@
+INSTALL_DATA = @INSTALL_DATA@
+INSTALL_SCRIPT = @INSTALL_SCRIPT@
+INSTALL_HEADER = $(INSTALL_DATA)
+OBJCOPY = @OBJCOPY@
+OBJ_COPY_STRIP = objcopy --strip-all
+transform = @program_transform_name@
+NORMAL_INSTALL = :
+PRE_INSTALL = :
+POST_INSTALL = :
+NORMAL_UNINSTALL = :
+PRE_UNINSTALL = :
+POST_UNINSTALL = :
+host_alias = @host_alias@
+host_triplet = @host@
+AMTAR = @AMTAR@
+AWK = @AWK@
+CC = @CC@
+CPP = @CPP@
+DEPDIR = @DEPDIR@
+EXEEXT = @EXEEXT@
+INSTALL_STRIP_PROGRAM = @INSTALL_STRIP_PROGRAM@
+LN_S = @LN_S@
+MAINT = @MAINT@
+OBJEXT = @OBJEXT@
+PACKAGE = @PACKAGE@
+VERSION = @VERSION@
+am__include = @am__include@
+am__quote = @am__quote@
+install_sh = @install_sh@
+
+BIN = seq2
+BIN_DIR = bin
+SRC_DIR = src
+SRC = main.c
+MAN_DIR=man
+MAN=seq2.1
+
+FULL_BIN = $(BIN_DIR)/$(BIN)
+FULL_SRC= $(SRC_DIR)/$(SRC)
+FULL_MAN=$(MAN_DIR)/$(MAN)
+
+all:
+	$(CC) -o $(FULL_BIN) $(FULL_SRC)
+	@echo "Time to install"
+	@echo "Do as root 'make install'"
+	
+install:
+	$(INSTALL) -m 755 $(FULL_BIN) $(DESTDIR)$(bindir)
+	$(INSTALL) -m 644 $(FULL_MAN) $(DESTDIR)$(mandir)/man1/
+
+install-strip: install
+	@if test $(OBJCOPY) = "yes" ; then $(OBJ_COPY_STRIP) $(bindir)/$(BIN); fi 
+uninstall:
+	rm -f $(bindir)/$(BIN)
+	rm -f $(mandir)/man1/$(MAN)
+clean:
+	rm -f $(BIN_DIR)/* $(SRC_DIR)/*.o $(SRC_DIR)/*.la *.la *.o
+	
+distclean:
+	rm -rf Makefile config.cache config.status config.log autom4te.cache
+
+veryclean: distclean 
+	rm -f configure
+	rm -f configure.1
+ultraclean:
+	rm -rf *
+

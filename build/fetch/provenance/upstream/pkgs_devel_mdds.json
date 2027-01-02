@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mdds-3.2.1.tar.bz2",
+ "version": "3.2.1",
+ "license": "MIT",
+ "origin": "devel/mdds",
+ "package": "//pkgs/devel/mdds",
+ "tarball_sha256": "7eb71ae35bcfbea27c6f1ab094ce4fbd4093eb396d5eebe926c0d77280bc7791",
+ "imported_patches": [
+  "patches/patch-Makefile.am"
+ ],
+ "result_digest": "033591295b511f7dd0e69eeacd5e2ab27f43e5c8aec13f8317207138973e580a",
+ "dropped_build_files": []
+}

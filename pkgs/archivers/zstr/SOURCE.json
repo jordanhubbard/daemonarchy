@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mateidavid/zstr/tar.gz/v1.1.0",
+ "sha256": "b77ef8b961233a100a34da588962a95a2f3b00c9b2dc0ea67100b36ec72128af",
+ "strip_prefix": "zstr-1.1.0",
+ "version": "v1.1.0",
+ "license": "MIT",
+ "origin": "archivers/zstr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9cc3f6eb5ff0f8d0dbccb275b028a1c8592a4a12a026a9aa4f37d0449c492c47",
+ "dropped_files": [
+  ".gitignore",
+  "examples/.gitignore"
+ ]
+}

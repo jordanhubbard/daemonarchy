@@ -1,0 +1,254 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Class Parameters</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Static Type Inference"
+HREF="type-inference.html"><LINK
+REL="NEXT"
+TITLE="A Running Example: Employees"
+HREF="employee.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="type-inference.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="employee.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN771"
+>2.8. Class Parameters</A
+></H1
+><P
+>We will briefly describe simple parametrized classes here so that they may be used in examples through the rest of the text.  For a full description of parametrized classes, please see the chapter on Parametrized Classes.</P
+><P
+>A Sather class may have various type parameters, which are basically place holders for types which are specified  when the class is actually used.   This allows us to write code that is <I
+CLASS="EMPHASIS"
+>generic</I
+> and can be used with a different types.  By convention, these type parameters are given names like <TT
+CLASS="LITERAL"
+>T</TT
+> or <TT
+CLASS="LITERAL"
+>TP.</TT
+> We show below a class <TT
+CLASS="LITERAL"
+>TUP</TT
+>, which holds pairs of objects.  Since we would like to be able to hold objects of any types, we just specify type parameters, <TT
+CLASS="LITERAL"
+>T1</TT
+> and <TT
+CLASS="LITERAL"
+>T2</TT
+>.  These  parameters are  place-holders, which must be set to actual honest-to-goodness concrete classes when the <TT
+CLASS="LITERAL"
+>TUP</TT
+> is actually used
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class TUP{T1,T2} is
+   -- Simple version of the library tuple class
+   attr t1:T1;
+   attr t2:T2;
+   create(t1:T1, t2:T2): SAME is
+      --  Standard create routine. Arguments use the type parameters
+      res ::= new;   -- Using static type inference - new returns SAME
+      res.t1 := t1;  -- The types of res.t1 and the argument t1
+                     -- are both T1 so the assignment is legal
+      res.t2 := t2;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can now create a tuple object that holds, for instance, a pair consisting of a string and an integer:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>t ::= #TUP{INT,STR}(5,"this");
+-- Create a new tuple.
+-- Uses ::= to determine the type of 't'
+#OUT + t.t1 + "\n";</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN785"
+>2.8.1. Arrays</A
+></H2
+><P
+>A standard  parametrized class is the array class, <TT
+CLASS="LITERAL"
+>ARRAY{T}</TT
+>. (See <A
+HREF="arrays.html"
+>unnamedlink</A
+> for more details).  When an array is actually used to hold objects, the type parameter must be instantiated to indicate the kind of objects being held.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |2,5,7|;
+-- Special syntax for initializing an array with values 2,5,7
+#OUT+a[1];
+-- Return the second element of the array</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>For example, arrays are used to pass in the arguments to a program into the main procedure.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>main(args:ARRAY{STR}) is
+   #OUT + args[0];
+   -- On unix, args[0] is the name of the program
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can hold a collection of points using an array, as follows
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{POINT} := #(3);
+a[0] := #POINT(0.0,0.0);
+a[1] := #POINT(0.0,1.0);
+a[2] := #POINT(2.0,2.0);</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="type-inference.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="employee.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Static Type Inference</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>A Running Example: Employees</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

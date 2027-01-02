@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/vcdgear16d_i386_freebsd42.tar.gz",
+ "version": "1.6d",
+ "license": "",
+ "origin": "multimedia/vcdgear",
+ "package": "//pkgs/multimedia/vcdgear",
+ "tarball_sha256": "c90cc63ff402ab6bcfc545d9b534bd3ce86954d8a5b2069554174073b73bf432",
+ "imported_patches": [],
+ "result_digest": "1ace94423589c02fc7de77c2f6883b215af33527fe2b05654c9471e9b074d583",
+ "dropped_build_files": []
+}

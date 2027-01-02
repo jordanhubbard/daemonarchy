@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/WizardMac/librdata/tar.gz/33bd276",
+ "version": "0.1.0.g20231003",
+ "license": "MIT",
+ "origin": "math/librdata",
+ "package": "//pkgs/math/librdata",
+ "tarball_sha256": "2993e59f95088419bae3fd959856a94516afb8f178f28fd9d7de147f8843a57b",
+ "imported_patches": [],
+ "result_digest": "9d8caa11ce5984f233c7a630fc02fac43cfb44a983bd5de954db6128f1bf71b7",
+ "dropped_build_files": []
+}

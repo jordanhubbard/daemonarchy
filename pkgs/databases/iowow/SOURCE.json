@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Softmotions/iowow/tar.gz/v1.4.18",
+ "sha256": "ef4ee56dd77ce326fff25b6f41e7d78303322cca3f11cf5683ce9abfda34faf9",
+ "strip_prefix": "iowow-1.4.18",
+ "version": "v1.4.18",
+ "license": "MIT",
+ "origin": "databases/iowow",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_CMakeLists.txt",
+  "patches/patch-src_utils_sort__r.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "038e59084d543b4ab89e70a3adaeefadd2081c5e6a9f97847f1f6d0b05f4f73b",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules",
+  "src/kv/benchmark/.gitignore",
+  "src/kv/tests/.gitattributes"
+ ]
+}

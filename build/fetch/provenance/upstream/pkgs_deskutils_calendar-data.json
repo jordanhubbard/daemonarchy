@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/freebsd/calendar-data/tar.gz/v2022.11",
+ "version": "v2022.11",
+ "license": "BSD2CLAUSE",
+ "origin": "deskutils/calendar-data",
+ "package": "//pkgs/deskutils/calendar-data",
+ "tarball_sha256": "24c9be8c8c6df247dbf9b287f090cdf530879a13551aaac47cde9dd0030d3f1c",
+ "imported_patches": [],
+ "result_digest": "99b112b6397b6faff6a5d527737e2435656bde5107669512a15e8ee04ed7f929",
+ "dropped_build_files": []
+}

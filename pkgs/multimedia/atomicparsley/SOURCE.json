@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/wez/atomicparsley/tar.gz/20240608.083822.1ed9031",
+ "sha256": "5bc9ac931a637ced65543094fa02f50dde74daae6c8800a63805719d65e5145e",
+ "strip_prefix": "atomicparsley-20240608.083822.1ed9031",
+ "version": "20240608.083822.1ed9031",
+ "license": "GPLv2+",
+ "origin": "multimedia/atomicparsley",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "027d4f6e54ce38d4977b8cc8be04b65b8577e709ae4f60635fa9df36fe682c20",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bcc.tar.gz",
+ "sha256": "3e14cc6dc840d043957e9ec9b5ca400b565e33f1a81f193b9dd18ecae20a8894",
+ "strip_prefix": "bcc",
+ "version": "1995.03.12",
+ "license": "GPLv2",
+ "origin": "devel/bcc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-as",
+  "patches/patch-bcc",
+  "patches/patch-ld"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "76a5d27d4589130bd712b9ddaf52991bc853dc0987a7d389b99523011c250495",
+ "dropped_symlinks": [
+  [
+   "as/typeconv.o",
+   "../ld/typeconv.o"
+  ]
+ ]
+}

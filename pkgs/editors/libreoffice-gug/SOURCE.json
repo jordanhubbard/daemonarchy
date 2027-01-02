@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libreoffice/i18n/LibreOffice_26.8.1_Linux_x86-64_deb_langpack_gug.tar.gz",
+ "sha256": "b175e22dcbe7829125bd3b363ab25b39189b5191ce822eadfd3b7061b3bad7fc",
+ "strip_prefix": "LibreOffice_26.8.1.1_Linux_x86-64_deb_langpack_gug",
+ "version": "",
+ "license": "",
+ "origin": "editors/libreoffice-gug",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ed3def62338721b601d95b2a59c3084d4a0dc8ef07dbd78f07ea2edbc2b88934"
+}

@@ -1,0 +1,59 @@
+Source: libassa
+Priority: optional
+Maintainer: Vladislav Grinchenko <vlg@users.sourceforge.net>
+Build-Depends: debhelper (>= 4.0.0), doxygen
+Standards-Version: 3.6.1
+
+Package: libassa
+Section: libs
+Architecture: any
+Depends: ${shlibs:Depends}
+Description: object-oriented C++ networking library
+ libASSA is an object-oriented C++ networking library based on Adaptive
+ Communication Patterns. It features a simplistic implementation of the set
+ of communication patterns such as Service Configurator, Reactor, Acceptor,
+ Connector, and others described in various papers published by
+ Dr. D. C. Schmidt.
+ .
+ This package contains the shared libraries.
+
+Package: libassa-dev
+Section: libdevel
+Architecture: any
+Depends: libassa (= ${Source-Version})
+Description: object-oriented C++ networking library
+ libASSA is an object-oriented C++ networking library based on Adaptive
+ Communication Patterns. It features a simplistic implementation of the set
+ of communication patterns such as Service Configurator, Reactor, Acceptor,
+ Connector, and others described in various papers published by
+ Dr. D. C. Schmidt.
+ .
+ This package contains the header files and static libraries which are
+ needed for developing applications.
+
+Package: libassa-bin
+Section: utils
+Architecture: any
+Depends: libassa (= ${Source-Version})
+Description: object-oriented C++ networking library
+ libASSA is an object-oriented C++ networking library based on Adaptive
+ Communication Patterns. It features a simplistic implementation of the set
+ of communication patterns such as Service Configurator, Reactor, Acceptor,
+ Connector, and others described in various papers published by
+ Dr. D. C. Schmidt.
+ .
+ This package contains a program that generates skeleton files for RAD
+ development with ASSA library.
+
+Package: libassa-doc
+Section: doc
+Architecture: all
+Description: object-oriented C++ networking library
+ libASSA is an object-oriented C++ networking library based on Adaptive
+ Communication Patterns. It features a simplistic implementation of the set
+ of communication patterns such as Service Configurator, Reactor, Acceptor,
+ Connector, and others described in various papers published by
+ Dr. D. C. Schmidt.
+ .
+ This package contains the documentation of the library.
+

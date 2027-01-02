@@ -1,0 +1,97 @@
+# Dutch translation of SquirrelMail change_ldappass plugin
+# Copyright (c) 2004-2005 The SquirrelMail Project Team
+# This file is distributed under the same license as the plugin's package.
+# Ferdie Ferdsen <ferdie@despam.de>, 2004.
+# Tony den Haan <tony@dhits.nl>, 2007.
+# $Id: change_ldappass.po,v 1.1 2007/07/15 04:50:29 tokul Exp $
+msgid ""
+msgstr ""
+"Project-Id-Version: change_ldappass 2.1\n"
+"POT-Creation-Date: 2004-12-28 16:52+0200\n"
+"PO-Revision-Date: 2005-01-11 04:15+0100\n"
+"Last-Translator: Tony den Haan <tony@dhits.nl>\n"
+"Language-Team: Dutch <squirrelmail-i18n@lists.sourceforge.net>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=ISO-8859-1\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Verify New Password:"
+msgstr "Controle nieuw wachtwoord:"
+
+msgid "You must type in your old password."
+msgstr "Eerst je oude wachtwoord invoeren."
+
+msgid "You must type in a new password."
+msgstr "Je moet een nieuw wachtwood invoeren."
+
+msgid "You must also type in your new password in the verify box."
+msgstr "Je moet je wachtwoord ook in de tweede box invoeren."
+
+
+msgid "Your new password doesn't match the verify password."
+msgstr "De nieuwe wachtwoorden komen niet overeen."
+
+msgid "Connecting to LDAP Server"
+msgstr "Verbinden met LDAP Server"
+
+msgid "Can't connect to Directory Server, please try later!"
+msgstr "Kan geen verbinding maken met de LDAP Server, probeer later opnieuw!"
+
+msgid "LDAP bind failed."
+msgstr "LDAP bind() mislukt."
+
+msgid "LDAP bind successful."
+msgstr "LDAP bind() gelukt."
+
+msgid "Duplicate login entries detected, cannot change password!"
+msgstr "Duplicaten van login namen gevonden, kan het wachtwoord niet veranderen!"
+
+msgid ""
+"Your login account was not found in the LDAP database, cannot change "
+"password!"
+msgstr ""
+"Login naam niet gevonden in de LDAP database, kan het wachtwoord "
+"niet veranderen."
+
+msgid "Your old password is not correct."
+msgstr "Het oude wachtwoord is fout."
+
+msgid "We could not retrieve your old password from the LDAP server."
+msgstr "Kon het oude wachtwoord niet ophalen van de LDAP server."
+
+msgid "Password type is"
+msgstr "Wachtwoord type is"
+
+msgid "Stored Password:"
+msgstr "Opgeslagen wachtwoord:"
+
+msgid "Old Password:"
+msgstr "Oude wachtwoord:"
+
+msgid "New Password:"
+msgstr "Nieuw wachtwoord:"
+
+msgid "SMB Password change was not successful, so LDAP not changed!"
+msgstr "SMB wachtwoord veranderen is niet gelukt, dus LDAP niet veranderd!"
+
+msgid "Password changed for user"
+msgstr "Het wachtwoord wordt aangepast voor gebruiker"
+
+msgid "Password changed successfully"
+msgstr "Wachtwoord aangepast"
+
+msgid "LDAP Password change was not successful!"
+msgstr "Wijzigen van LDAP wachtwoord mislukt!"
+
+msgid "LDAP ERROR => "
+msgstr "LDAP fout =>"
+
+msgid "Change Password"
+msgstr "Wachtwoord veranderen"
+
+msgid ""
+"This connects to your local Password Server to change your login password "
+"for all services."
+msgstr "Verbindt met de lokale Wachtwoord server om login wachtwoord voor "
+"alle diensten te veranderen."
+

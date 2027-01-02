@@ -1,0 +1,16 @@
+init      : "" Runfile("dancer.fpl");
+public: "test" countpublic();
+msg   :
+dcc   :
+ctcp  :
+topic :
+kick  :
+mode  :
+join  :
+quit  :
+leave :
+# Some stuff that can trigger actions are genereated by the bot itself
+# for maximum flexibility:
+warnabout :
+alertmode :
+flooded   :

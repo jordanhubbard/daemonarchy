@@ -1,0 +1,214 @@
+.Dd Februari 17, 2006
+.Dt PWC 4
+.Os
+.Sh NAME
+.Nm pwc
+.Nd USB webcam driver
+.Sh SYNOPSIS
+.Cd /dev/video0
+.Sh DESCRIPTION
+The
+.Nm pwc
+driver provides support for various USB webcams.
+The driver is based on the Linux
+.Nm pwc
+webcam driver and uses the same API.
+.Pp
+The following device hints may be added to
+.Va /boot/device.hints
+to further configure the driver:
+.Pp
+.Bl -tag -width indent
+.It Va hint.pwc.0.power_save
+When power_save is enabled (set to 1), the module will try to shut down
+the cam on close() and re-activate on open(). This will save power and
+turn off the LED. Not all cameras support this though (the 645 and 646
+don't have power saving at all), and some models don't work either (they
+will shut down, but never wake up). Consider this experimental. By
+default this option is disabled.
+.It Va hint.pwc.0.stats
+When enabled (set to 1) frame statistics are written to the console each
+time the device is closed.
+.It Va hint.pwc.0.led_on
+This setting defines the on time for the LED (in milliseconds). One of
+the interesting things that you can do with this is together with the
+.Va hint.pwc.0.led_off
+hint is to let the LED blink while the camera is in
+use. This:
+.Pp
+.Va  hint.pwc.0.led_on="500"
+.br
+.Va  hint.pwc.0.led_off="500"
+.Pp
+will blink the LED once every second. But with:
+.Pp
+.Va hint.pwc.0.led_on="0"
+.br
+.Va hint.pwc.0.led_off="0"
+.Pp
+the LED never goes on, making it suitable for silent surveillance.
+.Pp
+By default the camera's LED is on solid while in use, and turned off
+when the camera is not used anymore.
+.Pp
+This parameter works only with the ToUCam range of cameras (720, 730, 740,
+750) and OEMs. For other cameras this command is silently ignored, and 
+the LED cannot be controlled.
+.It Va hint.pwc.0.led_off
+This setting defines the off time for the LED (in milliseconds)
+.It Va hint.pwc.0.compression
+Sets the initial compression preference for all cameras.
+With this option you can control the compression factor that the camera
+uses to squeeze the image through the USB bus. You can set the 
+parameter between 0 and 3:
+.Bl -tag -width indent
+.It 0
+prefer uncompressed images; if the requested mode is not available
+in an uncompressed format, the driver will silently switch to low
+compression.
+.It 1
+low compression.
+.It 2
+medium compression.
+.It 3
+high compression.
+.El      
+.Pp
+High compression takes less bandwidth of course, but it could also
+introduce some unwanted artefacts. The default is 2, medium compression.
+.Pp
+The compression parameter does not apply to the 645 and 646 cameras
+and OEM models derived from those (only a few). Most cams honour this
+parameter.
+.It Va hint.pwc.0.fps
+Sets the default framerate when you open() the device; this is to
+accommodate some tools that don't set the framerate.
+Is an integer in the range of 5-30.
+.It Va hint.pwc.0.size
+Sets the default size  when you open() the device; this is to
+accommodate some tools that don't set the size.
+Can be one of 'sqcif', 'qsif', 'qcif', 'sif', 'cif' or 'vga',
+for an image size of resp. 128x96, 160x120, 176x144,
+320x240, 352x288 and 640x480 (of course, only for those cameras that 
+support these resolutions).
+.It Va hint.pwc.0.pad
+Normally when an application requests an image size that is not supported
+by the webcam, the driver will try to set the webcam to a smaller supported
+image size and pad the resulting image with borders. If you set this parameter
+to 0 this behaviour is disabled and the driver will fail image size requests
+that are not supported by the webcam.
+.It Va hint.pwc.0.fbufs
+This parameter specifies the number of internal buffers to use for storing
+frames from the cam. This will help if the process that reads images from
+the cam is a bit slow or momentarily busy. However, on slow machines it
+only introduces lag, so choose carefully. The default is 3, which is
+reasonable. You can set it between 2 and 5
+.El
+.Sh HARDWARE
+The
+.Nm
+driver supports the following USB webcams:
+.Pp
+.Bl -bullet -compact
+.It
+Philips PCA645VC
+.It
+Philips PCA646VC
+.It
+Philips PCVC675K (Vesta)
+.It
+Philips PCVC680K (Vesta Pro)
+.It
+Philips PCVC690K (Vesta Pro Scan)
+.It
+Philips PCVC730K (ToUCam Fun)
+.It
+Philips PCVC740K (ToUCam Pro)
+.It
+Philips PCVC830K (ToUCam Fun II)
+.It
+Philips PCVC840K (ToUCam Pro II)
+.It
+Philips PCVC750K (ToUCam Pro Scan)
+.It
+Philips PCVC720K/40 (ToUCam XS)
+.It
+Philips SPC900NC (ToUCam Pro III)
+.It
+Logitech QuickCam Pro 3000
+.It
+Logitech QuickCam Notebook Pro (Old version)
+.It
+Logitech QuickCam Pro 4000
+.It
+Logitech QuickCam Zoom
+.It
+Logitech QuickCam Zoom (new model)
+.It
+Logitech QuickCam Orbit/Sphere (Old version)
+.It
+Logitech QuickCam (reserved id 0x046D:0x08B6)
+.It
+Logitech QuickCam (reserved id 0x046D:0x08B7)
+.It
+Logitech QuickCam (reserved id 0x046D:0x08B8)
+.It
+Creative Labs Webcam 5 (Old version)
+.It
+Creative Labs Webcam Pro Ex
+.It
+Samsung MPC-C10
+.It
+Samsung MPC-C30
+.It
+Samsung SNC-35E
+.It
+Visionite VCS-UM100
+.It
+Visionite VCS-UC300
+.It
+Askey VC010 type 1
+.It
+Askey VC010 type 2
+.It
+AME Co. Afina Eye
+.It
+Sotec Afina Eye
+.El
+.Sh FILES
+.Bl -tag -width indent
+.It Sy /dev/video0
+device node to access the driver
+.El
+.Sh EXAMPLES
+To watch the videostream of your webcam with mplayer:
+.Pp
+.Cd mplayer -demuxer rawvideo -rawvideo fps=15:w=320:h=240:i420 /dev/video0
+.Pp
+To record the videostream of your webcam with mencoder:
+.Pp
+.Cd mencoder -demuxer rawvideo -rawvideo fps=15:w=320:h=240:i420 /dev/video0 -ovc lavc -lavcopts vcodec=mpeg4 -o webcam.avi
+.Pp
+.Cd Note:
+Both examples assume you have already set your webcam size to 'sif'
+and fps to 15. This can be done with pwcview(1):
+.Cd pwcview -h -s sif -f 15
+.Sh SEE ALSO
+The driver's website:
+.br
+.D1 Pa http://raaf.atspace.org/
+.Pp
+pwcview(1)
+.Sh COPYRIGHT
+This is free software licensed under the GPLv2; There is NO warranty;
+not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+.Pp
+Copyright (C) 2006	Raaf
+.Pp
+Based on the Linux
+.Nm pwc
+driver:
+.Pp
+Copyright (C) 1999-2003 Nemosoft Unv.
+.br
+Copyright (C) 2004-2006 Luc Saillard

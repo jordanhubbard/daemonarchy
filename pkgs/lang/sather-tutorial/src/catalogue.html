@@ -1,0 +1,696 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Statement and Expression Catalogue</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Inlining C Code"
+HREF="c-inline.html"><LINK
+REL="NEXT"
+TITLE="Expressions"
+HREF="catalogue3249.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="c-inline.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="catalogue3249.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="CATALOGUE"
+>Chapter 15. Statement and Expression Catalogue</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>15.1. <A
+HREF="catalogue.html#AEN3084"
+>Statements</A
+></DT
+><DT
+>15.2. <A
+HREF="catalogue3249.html"
+>Expressions</A
+></DT
+></DL
+></DIV
+><P
+>This chapter presents a catalogue of statements and expressions in Sather and descriptions of them that originated in the specification.  In some cases, these definitions are duplicated elsewhwere in the text.  However, they have been included here, sometimes with more elaborate examples, as a convenient reference.</P
+><H1
+><A
+NAME="AEN3084"
+>15.1. Statements</A
+></H1
+><H2
+><A
+NAME="AEN3086"
+>15.1.1. Assignment statements</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a := 5;
+b(7).c := 5;
+A::d := 5;
+[3] := 4;
+e[7,8] := 5;
+g:INT := 5;
+h ::= 5;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>Assignment statements</I
+> are used to assign objects to variables or attributes. The expression on the right hand side must have a return type which is a subtype of the declared type of the destination specified by the left hand side. When a reference object is assigned to a location, only a reference to the object is assigned. This means that later changes to the state of the object will be observable from the assigned location. Since immutable and closure objects cannot be modified once constructed, this issue is not relevant to them.</P
+><P
+>An assignment can also  declare new local variables  using the <TT
+CLASS="LITERAL"
+>::=</TT
+> syntax.</P
+><P
+>The operation of assignment statements on attributes is described in the section on Attribute Accessor Routines.  They are often syntactic sugar for function calls with one argument, which is the right hand side.</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Type inference in assignment statements: <A
+HREF="type-inference.html"
+>unnamedlink</A
+></P
+></LI
+><LI
+><P
+>Attribute assignment sugar: <A
+HREF="classes715.html#ATTRIB-ASSIGN"
+>unnamedlink</A
+></P
+></LI
+><LI
+><P
+>Array element assignment: <A
+HREF="arrays.html#ARRAY-ACCESS"
+>unnamedlink</A
+></P
+></LI
+><LI
+><P
+>Immutable class attribute assignment on <A
+HREF="immutable.html#IMMUTABLE-ATTRIB-ACCESS"
+>unnamedlink</A
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN3109"
+>15.1.2. <TT
+CLASS="LITERAL"
+>case</TT
+> statements</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>case i
+when 5,6 then ...
+when j then ...
+else ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Multi-way branches are implemented by <I
+CLASS="EMPHASIS"
+>case statements</I
+>. There may be an arbitrary number of <I
+CLASS="EMPHASIS"
+>when clauses</I
+> and an optional <I
+CLASS="EMPHASIS"
+>else clause</I
+>. The initial expression construct is evaluated first and may have a return value of any type. This type must define one or more routines named '<TT
+CLASS="LITERAL"
+>is_eq</TT
+>' with a single argument and a boolean return value.The expressions tested in the branches of the if statement are the  expressions of successive when lists. The first one of these calls to returns true causes the corresponding statement list to be executed and control passed to the statement following the case statement. If none of the when expressions matches and an else clause is present, then the statement list following the else clause is executed</P
+><P
+>There is one difference between the <TT
+CLASS="LITERAL"
+>case</TT
+> statement and the equivalent <TT
+CLASS="LITERAL"
+>if</TT
+> statement.  If none of the branches of an <TT
+CLASS="LITERAL"
+>if</TT
+> statement match and no <TT
+CLASS="LITERAL"
+>else</TT
+> clause is present, then execution just continues onto the next statement after the <TT
+CLASS="LITERAL"
+>if</TT
+> statement.  However, if none of the branches of the <TT
+CLASS="LITERAL"
+>case</TT
+> statement matches and there is no <TT
+CLASS="LITERAL"
+>else</TT
+> clause, then a fatal run-time error will result.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>It is a fatal error if no branch matches and there is no <TT
+CLASS="LITERAL"
+>else</TT
+> clause.</P
+></LI
+></UL
+></P
+><P
+>See <A
+HREF="conditional.html#CASE"
+>unnamedlink</A
+> for a statement description.</P
+><H2
+><A
+NAME="AEN3135"
+>15.1.3. <TT
+CLASS="LITERAL"
+>if</TT
+> statements</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if a&#62;5 then
+   foo;
+elsif a&#62;2 then
+   bar;
+else
+   error;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>if statements</I
+> are used to conditionally execute statement lists according to the value of a boolean expression. Each expression that is tested must return a boolean value. The first expression is evaluated and if it is true, the following statement list is executed. If it is false, then the expressions of successive <TT
+CLASS="LITERAL"
+>elsif</TT
+> clauses are evaluated in order. The statement list following the first of these to return <TT
+CLASS="LITERAL"
+>true</TT
+> is executed. If none of the expressions return true and there is an <TT
+CLASS="LITERAL"
+>else</TT
+> clause, then its statement list is executed.   Note that the else clause is not compulsory.</P
+><P
+>See <A
+HREF="conditional.html#IF"
+>unnamedlink</A
+> for a statement description.</P
+><H2
+><A
+NAME="AEN3147"
+>15.1.4. <TT
+CLASS="LITERAL"
+>protect</TT
+> statements</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>protect
+   &#60; some statements &#62;
+when $STR  then
+   #ERR + exception.str;
+when FOO then
+   #ERR + exception.foobar;
+else
+   &#60; some statements &#62;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Exceptions may be explicitly raised by a program  or generated by the system. Each exception is represented by an <I
+CLASS="EMPHASIS"
+>exception object</I
+> whose type is used to select a handler from a <I
+CLASS="EMPHASIS"
+>protect statement</I
+>. Execution of a <TT
+CLASS="LITERAL"
+>protect</TT
+> statement begins with the statement list following the '<TT
+CLASS="LITERAL"
+>protect</TT
+>' keyword. These statements are executed to completion unless an exception is raised which is not caught by some nested <TT
+CLASS="LITERAL"
+>protect</TT
+>.</P
+><P
+>When there is an uncaught exception in a protect statement, the system finds the first type specifier listed in the '<TT
+CLASS="LITERAL"
+>when</TT
+>' lists which is a supertype of the exception object type. The statement list following this specifier is executed and then control passes to the statement following the <TT
+CLASS="LITERAL"
+>protect</TT
+> statement. An <TT
+CLASS="LITERAL"
+>exception</TT
+> expression  may be used to access the exception object in these handler statements. If none of the specified types are supertypes, then the statements in an '<TT
+CLASS="LITERAL"
+>else</TT
+>' clause are executed if it is present. If it is not present, the same exception object is raised to the next most recently entered <TT
+CLASS="LITERAL"
+>protect</TT
+> statement which is still in progress. It is a fatal error to raise an exception which is not handled by some <TT
+CLASS="LITERAL"
+>protect</TT
+> statement. <TT
+CLASS="LITERAL"
+>protect</TT
+> statements may only contain iterator calls if they also contain the surrounding <TT
+CLASS="LITERAL"
+>loop</TT
+> statement.  <TT
+CLASS="LITERAL"
+>protect</TT
+> statements without  an <TT
+CLASS="LITERAL"
+>else</TT
+> clause must have at least one <TT
+CLASS="LITERAL"
+>when</TT
+>.</P
+><P
+>See <A
+HREF="exceptions.html"
+>unnamedlink</A
+> for more information.</P
+><H2
+><A
+NAME="AEN3172"
+>15.1.5. <TT
+CLASS="LITERAL"
+>loop</TT
+> statements</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f: INT:=4; -- Compute b factorial
+res: INT := 1;
+i :INT := 1;
+loop until!(i &#62; f);
+   res := res * i;
+   i := i + 1;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Iteration is done with loop statements, used in conjunction with iterator calls. An execution state is maintained for each textual iterator call. When a loop is entered, the execution state of all enclosed iterator calls is initialized. When an iterator is first called in a loop, the expressions for <TT
+CLASS="LITERAL"
+>self</TT
+> and for each <TT
+CLASS="LITERAL"
+>once</TT
+> argument are evaluated left to right. Then the expressions for arguments which are not <TT
+CLASS="LITERAL"
+>once</TT
+> (<TT
+CLASS="LITERAL"
+>in</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> before the call, <TT
+CLASS="LITERAL"
+>out</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> after the call;  are evaluated left to right. On subsequent calls, only the expressions for arguments which are not <TT
+CLASS="LITERAL"
+>once</TT
+> are re-evaluated.  <TT
+CLASS="LITERAL"
+>self</TT
+> and any <TT
+CLASS="LITERAL"
+>once</TT
+> arguments retain their earlier values. The expressions for <TT
+CLASS="LITERAL"
+>self</TT
+> and for <TT
+CLASS="LITERAL"
+>once</TT
+> arguments may not themselves contain iterator calls (such iters would only execute their first iteration.)  .</P
+><P
+>When an iterator is called, it executes the statements in its body in order. If it executes a <TT
+CLASS="LITERAL"
+>yield</TT
+> statement, control is returned to the caller. Subsequent calls on the iterator resume execution with the statement following the <TT
+CLASS="LITERAL"
+>yield</TT
+> statement. If an iterator executes <TT
+CLASS="LITERAL"
+>quit</TT
+> or reaches the end of its body, control passes immediately to the end of the innermost enclosing loop statement in the caller and no value is returned.</P
+><P
+>See also: <A
+HREF="iterators.html"
+>unnamedlink</A
+></P
+><H2
+><A
+NAME="AEN3196"
+>15.1.6. <TT
+CLASS="LITERAL"
+>return</TT
+> statements</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a: INT): INT is
+   return a*10;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>return statements</I
+> are used to return from routine calls. No other statements may follow a <TT
+CLASS="LITERAL"
+>return</TT
+> statement in a statement list because they could never be executed. If a routine doesn't have a return value then it may return either by executing a <TT
+CLASS="LITERAL"
+>return</TT
+> statement without an expression portion or by executing the last statement in the routine body.</P
+><P
+>If a routine has a return value, then its <TT
+CLASS="LITERAL"
+>return</TT
+> statements must specify expressions whose types are subtypes of the routine's declared return type (see the chapter on Abstract Classes and Subtyping). Execution of the <TT
+CLASS="LITERAL"
+>return</TT
+> statement causes the expression to be evaluated and its value to be returned. It is a fatal error if the final statement executed in a routine with a return type is not a <TT
+CLASS="LITERAL"
+>return</TT
+> or <TT
+CLASS="LITERAL"
+>raise</TT
+> statement. </P
+><H2
+><A
+NAME="AEN3210"
+>15.1.7. <TT
+CLASS="LITERAL"
+>typecase</TT
+> statements</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>typecase a
+when INT then ...
+when FLT then ...
+when $A then ...
+else ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>For a description of the typecase statement see <A
+HREF="typecase.html"
+>unnamedlink</A
+></P
+><P
+>An operation that depends on the runtime type of an object held by a  variable of abstract type  may be performed inside a typecase statement. The variable in the typecase ('a' in the above example) must name a local variable or an argument of a method. If the <TT
+CLASS="LITERAL"
+>typecase</TT
+> appears in an iterator, then the mode of the argument must be <TT
+CLASS="LITERAL"
+>once</TT
+>; otherwise, the type of object that such an argument holds could change.</P
+><P
+>On execution, each successive type specifier is tested for being a supertype of the type of the object held by the variable. The statement list following the first matching type specifier is executed and control passes to the statement following the <TT
+CLASS="LITERAL"
+>typecase</TT
+>. Within each statement list, the type of the <TT
+CLASS="LITERAL"
+>typecase</TT
+> variable is taken to be the type specified by the matching type specifier unless the variable's declared type is a subtype of it, in which case it retains its declared type. It is not legal to assign to the <TT
+CLASS="LITERAL"
+>typecase</TT
+> variable within the statement lists. If the object's type is not a subtype of any of the type specifiers and an <TT
+CLASS="LITERAL"
+>else</TT
+> clause is present, then the statement list following it is executed.</P
+><P
+>It is a fatal error for no branch to match in the absence of an <TT
+CLASS="LITERAL"
+>else</TT
+> clause. The declared type of the variable is not changed within the <TT
+CLASS="LITERAL"
+>else</TT
+> statement list. If the value of the variable is <TT
+CLASS="LITERAL"
+>void</TT
+> when the <TT
+CLASS="LITERAL"
+>typecase</TT
+> is executed, then its type is taken to be the declared type of the variable.</P
+><H2
+><A
+NAME="AEN3230"
+>15.1.8. <TT
+CLASS="LITERAL"
+>yield</TT
+> statements</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>odd_upto!(n: INT): INT is
+   i: INT := 0;
+   loop until!(i = n);
+      if i.is_odd then
+         yield i;
+      end;
+      i := i + 1;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>yield</TT
+> statements are used to return control to a loop and may appear only in iterator definitions. The yield statement must be followed by a value if the iterator has a return value and must be absent if it does not. The value yielded must be a subtype of the return type of the iterator. Execution of a <TT
+CLASS="LITERAL"
+>yield</TT
+> statement causes the expression to be evaluated and its value to be returned to the caller of the iterator in which it appears.  Yield is not permitted within a protect statement.  Yield causes assignment to <TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments in the caller</P
+><P
+>In the example above the iterator yields  odd numbers upto the specified value, "n".</P
+><P
+>See <A
+HREF="iterators.html"
+>unnamedlink</A
+> for more details.</P
+><H2
+><A
+NAME="AEN3243"
+>15.1.9. <TT
+CLASS="LITERAL"
+>quit</TT
+> statements</A
+></H2
+><P
+>quit statements are used to terminate loops and may only appear in iterator definitions. No value is returned from an iterator when it quits, and no assignment takes place to out or inout arguments in the caller. No statements may follow a quit statement in a statement list.</P
+><P
+>See <A
+HREF="iterators.html"
+>unnamedlink</A
+> for more details.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="c-inline.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="catalogue3249.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Inlining C Code</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Expressions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

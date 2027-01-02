@@ -1,0 +1,178 @@
+.Dd September 11, 2016
+.Dt ECCE 1 CON
+.Os
+.Sh NAME
+.Nm ecce
+.Nd "Edinburgh Compatible Context Editor"
+.Sh SYNOPSIS
+.Nm
+.Fl from Ar inputfile
+.Oo Fl to Ar outputfile Oc
+.Oo Fl log Ar logfile Oc
+.Oo Fl size Ar bytes Oc
+.Sh DESCRIPTION
+.Nm
+is a line-based text editor. It first appeared many years ago at the
+University of Edinburgh, and has been re-implemented many times.
+Thuis manual page does not attempt to be an
+.Nm
+tutorial; it merely details how to invoke
+.Nm ,
+and summarises the basic commands.
+For more details, see the full documentation.
+.Pp
+When invoking
+.Nm ,
+there is no need to precede arguments with flags if they are given
+in the order shown above. If an argument is omitted, the next
+agument must be specified using the appropriate flag.
+.Pp
+To create a new file, an empty input file must be specified. A suitable
+file is
+.Pa /dev/null .
+.Sh BASIC COMMANDS
+The operation of
+.Nm
+is directed by a series of commands which
+are typed by the user. Each command line consists of a single
+command, or a sequence of several commands terminated by a newline.
+No command separator is required between individual commands, and
+unquoted spaces are not significant. The individual commands in a
+command sequence are executed from left to right. The basic editing
+commands consist of a letter, or a letter followed by a text string.
+The letter is mnemonic for an imperative verb. The text string is
+any sequence of characters (excluding newline) enclosed within quotation
+marks. Any command may be followed by a repetition number to indicate
+that the command is to be executed repeatedly the number of times
+specified. Compound commands may be formed by enclosing a sequence of
+commands within parentheses.
+.Ss Editing commands
+In the following list, the
+.Sy Notes
+column indicates the notes pertaining to the particular command. These
+can indicate how a command can `fail', or other relevant information
+about the command.
+.Bl -column -offset indent "d{m}'....'{n}xxx" "break line (insert newline)xxx" "3,10"
+.It Sy Command Ta Sy Effect Ta Sy Notes
+.It m{ Ns Em n Ns } Ta move to next line Ta 1
+.It m-{ Ns Em n Ns } Ta move to previous line Ta 2
+.It f{ Ns Em m Ns }'....'{ Ns Em n Ns } Ta find text Ta 3,10
+.It s'....' Ta substitute text Ta 4
+.It g{ Ns Em n Ns } Ta get line Ta 5
+.It k{ Ns Em n Ns } Ta kill (delete) whole line Ta 1
+.It i'....'{ Ns Em n Ns } Ta insert text Ta 6
+.It b Ta break line (insert newline) Ta
+.It d{ Ns Em m Ns }'....'{ Ns Em n Ns } Ta delete text Ta 3,7
+.It j Ta join (delete next newline) Ta 6
+.It p{ Ns Em n Ns } Ta print line Ta 1
+.It r{ Ns Em n Ns } Ta move right Ta 8
+.It l{ Ns Em n Ns } Ta move left Ta 9
+.It e{ Ns Em n Ns } Ta erase right Ta 8
+.It e-{ Ns Em n Ns } Ta erase left Ta 9
+.It t{ Ns Em m Ns }'....'{ Ns Em n Ns } Ta traverse text Ta 3,7
+.It u{ Ns Em m Ns }'....'{ Ns Em n Ns } Ta uncover (delete until) text Ta 3,7
+.It v'....' Ta verify (test for) text Ta
+.El
+.Ss Notes about commands
+.Bl -column -offset indent "Notexxxxx" "Information"
+.It Sy Note Ta Sy Information
+.It 1 Ta file pointer at end of file
+.It 2 Ta current line is first line of file
+.It 3 Ta text not found
+.It 4 Ta no text to replace
+.It 5 Ta entered line begins with a :
+.It 6 Ta current line too long
+.It 7 Ta default scope is current line
+.It 8 Ta file pointer at end of current line
+.It 9 Ta file pointer at beginning of current line
+.It 10 Ta default scope is rest of file
+.El
+.Ss Special commands
+.Bl -column -offset indent "Sy Command" "Sy Effect"
+.It Sy Command Ta Sy Effect
+.It %a abort (abandon editing)
+.It %c Ta close (finish editing)
+.It %v Ta print the current version number of
+.Nm
+.El
+.Sh COMPOUND COMMANDS
+Sequences of commands may be enclosed in parentheses to form
+compound commands.
+.Pp
+Commands may be repeated, unconditionally or conditionally.
+.Bl -column "Sy xxx" "Sy Example" "Sy Meaning"
+.It Sy Operation Ta Sy Example Ta Sy Meaning/Effect
+.It 0 or * Ta Ta "indefinite repetition
+.It Ta Ta (repeat until failure)"
+.It Ta r0 Ta move file pointer to end of line
+.It Ta (mr)0 Ta find first blank line
+.It Ta e-0 Ta erase backwards to start of line
+.sp
+.It ? Ta Ta optional execution
+.It Ta Ta (failure condition is ignored)
+.It Ta ((r61p)?m)0 Ta print lines with more than 60 characters
+.sp
+.It , Ta Ta alternative execution
+.It Ta Ta (if first fails, execute next etc.)
+.It Ta (r81lb,m)0 Ta split lines with more than 80 characters
+.It Ta (f/print/(v/printstring/,e5i/write/))*
+.It Ta Ta replace print by write except in printstring
+.sp
+.It \e Ta Ta inverted failure
+.It Ta (mv'+'\e)0 Ta find next line starting with `+'
+.El
+.Pp
+A command line consisting solely of a number repeats the
+previous command line the number of times specified.
+.Pp
+Patterns may be delimited by any character except letters, digits and
+those which have defined significance: for example, one can use:
+.br
+\*q\ /\ $ \*(Gt + . : = _
+.Sh FILES
+.Bl -tag -width /usr/local/etc/bwmon.conf -compact
+.It Pa /tmp/eccesaveNNNNNN
+Emergency save file. This is used when
+.Nm
+cannot write to the original file being edited. NNNNNN is the
+zero-filled process ID.
+.It Pa /tmp/eccenoteXNNNNNN
+Context file. These are used for holding secondary contexts, and are not
+deleted when
+.Nm
+exits. X is the context number, and NNNNNN is the zero-filled
+process ID.
+.El
+.Sh DIAGNOSTICS
+.Ex -std
+.Sh SEE ALSO
+.Rs
+.%A "G. Toal"
+.%T "A quick guide to G.Toal's ECCE-in-C for existing ECCE users"
+.Re
+.Rs
+.%A "Hamish Dewar"
+.%T "ECCE - revised specification"
+.%D "1982"
+.Re
+.Rs
+.%A "L.D. Smith"
+.%T "ECCE - The Edinburgh Compatible Context Editor"
+.%D "1978"
+.Re
+.Rs
+.%A "G. Toal"
+.%T "ECCE - a review"
+.Re
+.Pp
+Note that only the first reference is definitive for this implementation,
+so some commands may be missing (or added) elsewhere.
+However, the other documents may provide a good way of learning how to use
+.Nm
+effectively.
+.Sh AUTHORS
+This implementation is by
+.An "Graham Toal" ,
+of the Edinburgh Computer History Project. It is based on earlier
+implementations by H. Dewar, University of Edinburgh, and
+H. Whitfield, University  of  Newcastle upon Tyne.

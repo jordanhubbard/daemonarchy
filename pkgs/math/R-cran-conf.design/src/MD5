@@ -1,0 +1,11 @@
+eb83a97c7c73827a8c3607eab205abf5 *DESCRIPTION
+bde4a7df358c71bb365325682ed78938 *NAMESPACE
+fb76ce28dcb3424f464ed6a819a2f04f *R/conf.design.R
+4ad95396925f8ee3ceb6be477347822c *man/conf.design-package.Rd
+06239a9f6e7663031566cc910966ac95 *man/conf.design.Rd
+d39733acd6e16ecd8a66018abed2e977 *man/conf.set.Rd
+1e09041c81ce2647c19ed846713fc8fd *man/direct.sum.Rd
+13bfe1c51f6ec8509c4db1daf4b2bed8 *man/factorize.Rd
+2c541aa85dd8b98687ae43ed75c8e124 *man/join.Rd
+09fc7ac7b169ea4098e4cc2b16933406 *man/primes.Rd
+5a5724a216a706e903216355052989d8 *man/rjoin.Rd

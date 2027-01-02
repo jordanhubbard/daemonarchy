@@ -1,0 +1,60 @@
+## -*- sh -*-
+##
+## Replace 'MYTEST' with test name
+##
+## MYTEST.test - Testing 
+##
+## $Id: TEST_TEMPLATE,v 1.1.1.1 2002/11/02 21:55:04 vlg Exp $
+
+# Common definitions
+
+if test -z "$srcdir" ; then
+    srcdir=`echo "$0" |  sed 's,[^/]*$,,'`
+    test "$srcdir" = "$0" && srdir=.
+    test -z "$srcdir" && srcdir=.
+    test "${VERBOSE+set}" != set && VERBOSE=1
+fi
+
+. $srcdir/defs
+
+# this is the output we should expect to see
+cat <<\EOF >ok
+EOF
+
+# Unexpected output
+cat <<\EOF >errok
+EOF
+
+# You can specify command-line arguments here
+RUNTEST="${top_builddir}/tests/MYTEST"
+
+# Run test
+$RUNTEST 2> err | tee --ignore-interrupts out >&2
+
+# Test against expected output
+
+if ${CMP} -s out ok; then
+    :
+else
+    echo "ok:" >&2
+    cat ok >&2
+    exit 1
+fi
+
+# Mungle error output to remove leading directories, 'lt-' or
+# trailing '.exe'
+
+sed -e "s,^[^:]*[lt-]*MYTEST[.ex]*:,MYTEST;," err >sederr && mv sederr err
+
+# Show stderr if doesn't match expected output if VERBOSE=1
+
+if "$CMP" -s err errok; then
+    :
+else
+    echo "err:" >&2
+    cat err >&2
+    echo "errok:" >&2
+    cat errok >&2
+    exit 1
+fi
+

@@ -1,0 +1,19 @@
+/*
+ * palette.table
+ *
+ * Palette table file for the WizardPalette palette
+ *
+ * Copyright (c) 2006, by Saso Kiselkov
+ *
+ * For license details please see the file COPYING included with this
+ * source distribution package.
+ */
+{
+  NOTE = "Automatically generated, do not edit!";
+  NibFile = "WizardPalette";
+  Class = "WizardPalette";
+  Icon = "WizardPalette.tiff";
+  ExportClasses = (
+    WKWizardPanel
+  );
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/reed-solomon-4.0.tar.gz",
+ "version": "4.0",
+ "license": "",
+ "origin": "math/reed-solomon",
+ "package": "//pkgs/math/reed-solomon",
+ "tarball_sha256": "b68cd13004e1bcba0019eeba33f1f07d1c06485d3690fa09ce41cc3e48956ceb",
+ "imported_patches": [
+  "patches/patch-makefile.in"
+ ],
+ "result_digest": "d18bf1be04b2acfb7104056ef3dd6d50a3ff809ae464c5bb764f52fe4e89b81c",
+ "dropped_build_files": []
+}

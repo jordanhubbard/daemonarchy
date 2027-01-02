@@ -1,0 +1,59 @@
+#
+# $QNS: Makefile.in,v 1.3 2001/12/26 20:45:23 bright Exp $
+#
+CC=		@CC@
+CPP_DEPEND=	$(CC) -MM
+CFLAGS=		@CFLAGS@ @CPPFLAGS@ @DEFS@
+CFLAGS+=	-DSYSCONFDIR=\"$(sysconfdir)\"
+LDFLAGS=	@LDFLAGS@ @LIBS@
+OBJS=		cvswrap.o @LIBOBJS@
+PROG=		cvswrap
+INSTALL=	@INSTALL@
+INSTALL_PROGRAM=	@INSTALL_PROGRAM@
+INSTALL_DATA=	@INSTALL_DATA@
+prefix=		@prefix@
+exec_prefix=	@exec_prefix@
+bindir=		@bindir@
+datadir=	@datadir@
+mandir=		@mandir@
+sysconfdir=	@sysconfdir@
+
+ECHO?=		echo
+SED?=		sed
+
+MAN1=	cvswrap.1
+MAN5=	cvswrap.conf.5
+EXAMPLES=	accesscheck.c cvswrap.conf
+
+all: $(PROG)
+
+cvswrap: $(OBJS)
+	$(CC) -o $@ $(OBJS) $(LDFLAGS)
+
+clean:
+	rm -f $(PROG) $(OBJS)
+
+realclean: clean
+	rm -f configure config.status config.cache config.log \
+		config.h Makefile
+
+installdirs:
+	./mkinstalldirs \
+		$(bindir) \
+		$(mandir)/man1 \
+		$(mandir)/man5 \
+		$(datadir)/examples/$(PROG)
+
+install: $(PROG) installdirs
+	$(INSTALL_PROGRAM) $(PROG) $(bindir)/$(PROG)
+	for i in $(MAN1) ; do \
+		$(INSTALL_DATA) $$i $(mandir)/man1/$$i; \
+	done
+	for i in $(MAN5) ; do \
+		$(INSTALL_DATA) $$i $(mandir)/man5/$$i; \
+	done
+	for i in $(EXAMPLES) ; do \
+		$(INSTALL_DATA) examples/$$i $(datadir)/examples/$(PROG)/$$i; \
+	done
+
+

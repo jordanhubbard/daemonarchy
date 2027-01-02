@@ -1,0 +1,240 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>The <TT
+CLASS="LITERAL"
+>SYS</TT
+> Class</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Built-in classes"
+HREF="builtin.html"><LINK
+REL="PREVIOUS"
+TITLE="Tuples"
+HREF="builtin2276.html"><LINK
+REL="NEXT"
+TITLE="Object Finalization: $FINALIZE"
+HREF="builtin2339.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="builtin2276.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 12. Built-in classes</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="builtin2339.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="SYS"
+>12.3. The <TT
+CLASS="LITERAL"
+>SYS</TT
+> Class</A
+></H1
+><P
+><TT
+CLASS="LITERAL"
+>SYS</TT
+> defines a number of routines for accessing system information:</P
+><H2
+>Operation in the <TT
+CLASS="LITERAL"
+>SYS</TT
+> class</H2
+><P
+><P
+></P
+><DL
+><DT
+><I
+CLASS="EMPHASIS"
+>Routine</I
+></DT
+><DD
+><P
+><I
+CLASS="EMPHASIS"
+>Description</I
+></P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>is_eq(ob1, ob2:$OB):BOOL</TT
+></DT
+><DD
+><P
+>Tests two objects for equality.  If the arguments are of different type, it returns '<TT
+CLASS="LITERAL"
+>false</TT
+>'.  If both objects are immutable, this is a recursive test on the arguments' attributes.  If they are reference types, it returns '<TT
+CLASS="LITERAL"
+>true</TT
+>' if the arguments are the same object.  It is a fatal error to call with external, closure, or void reference arguments.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>is_lt(ob1, ob2:$OB):BOOL</TT
+></DT
+><DD
+><P
+>Defines an arbitrary total order on objects.  This never returns true if '<TT
+CLASS="LITERAL"
+>is_eq</TT
+>' would return true with the same arguments.  It is a fatal error to call with external, closure, or void reference arguments.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>hash(ob:$OB):INT</TT
+></DT
+><DD
+><P
+>Defines an arbitrary hash function.  For reference arguments, this is a hash of the pointer; for immutable types, a recursive hash of all attributes.  Hash values for two objects are guaranteed to be identical when 'is_eq' would return true, but the converse is not true.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>type(ob:$OB):INT</TT
+></DT
+><DD
+><P
+>Returns the concrete type of an object encoded as an '<TT
+CLASS="LITERAL"
+>INT</TT
+>'.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>str_for_type(i:INT):STR</TT
+></DT
+><DD
+><P
+>Returns a string representation associated with the integer.  Useful for debugging in combination with '<TT
+CLASS="LITERAL"
+>type</TT
+>' above.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>destroy(ob:$OB)</TT
+></DT
+><DD
+><P
+>Explicitly deallocates an object. Sather is garbage collected and casual use of '<TT
+CLASS="LITERAL"
+>destroy</TT
+>' is discouraged.  Sather implementations provide a way of detecting accesses to destroyed objects (a fatal error).</P
+></DD
+></DL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="builtin2276.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="builtin2339.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Tuples</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="builtin.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

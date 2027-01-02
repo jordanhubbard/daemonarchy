@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2025 Kohei Yoshida
+#
+# SPDX-License-Identifier: MIT
+
+name: RTD
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.8
+  - doxygen>=1.9.1
+  - breathe

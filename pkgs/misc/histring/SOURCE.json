@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/suntong/histring/tar.gz/1.1.1-1",
+ "sha256": "ab210696745b3d8a02efca36351bc4159c1687c2fb9c45b73df80bbac7fd51a4",
+ "strip_prefix": "histring-1.1.1-1",
+ "version": "1.1.1-1",
+ "license": "GPLv2",
+ "origin": "misc/histring",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-histring.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9ce0afbcfea514c9992875ed095e9f6f6b90d3510eb1fcb7ea8598e7112dbf6a",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

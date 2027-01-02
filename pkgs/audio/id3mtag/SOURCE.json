@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/id3-0.81.tar.gz",
+ "sha256": "5eda41e277e67492bfe0116d24962c24c47ead56a925a00f05f724bcc7687b0c",
+ "strip_prefix": "id3-0.81",
+ "version": "0.81",
+ "license": "BSD2CLAUSE",
+ "origin": "audio/id3mtag",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a0b029f4ea2a415d175b7d89058802189a0c1ecc7c5c09b5baa6d3918c00f928"
+}

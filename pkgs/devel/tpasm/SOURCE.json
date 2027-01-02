@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tpasm.tgz",
+ "sha256": "4343ac5c1950566caaeaaff93ab2d24c7e92bf059d043f469cedc306574537c2",
+ "strip_prefix": "tpasm1.11",
+ "version": "1.11",
+ "license": "GPLv2",
+ "origin": "devel/tpasm",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ed22972c2d19cd6546b43e293e11802f0d205a2f55f0d6bfc1eee807c8498198"
+}

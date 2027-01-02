@@ -1,0 +1,22 @@
+/***
+English.lproj/Localizable.strings
+updated by make_strings 2003-11-11 19:21:54 +0700
+add comments above this one
+***/
+
+
+/*** Strings from ../ExpDocument.m ***/
+/* File: ../ExpDocument.m:171 */
+"Amount" = "Amount";
+/* File: ../ExpDocument.m:145 */
+"Category" = "Category";
+/* File: ../ExpDocument.m:182 */
+"Daily Average" = "Daily Average";
+/* File: ../ExpDocument.m:139 */
+"Date" = "Date";
+/* File: ../ExpDocument.m:152 */
+"Item" = "Item";
+/* File: ../ExpDocument.m:183 */
+"Set Default Date" = "Set Default Date";
+/* File: ../ExpDocument.m:181 */
+"Total" = "Total";

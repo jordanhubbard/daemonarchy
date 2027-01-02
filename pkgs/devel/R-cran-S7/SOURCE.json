@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/S7_0.2.2.tar.gz",
+ "sha256": "6f33245dde05b74265b1c4d379e034bc3a8923d41e7b52e6e75a75ce97d42af7",
+ "strip_prefix": "S7",
+ "version": "0.2.2",
+ "license": "MIT",
+ "origin": "devel/R-cran-S7",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "fbc88e79319d19237784d28d7e2ab08603f522415d35d4de229c980c0a17a638"
+}

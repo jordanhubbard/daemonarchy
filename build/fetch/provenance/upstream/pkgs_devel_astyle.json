@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/astyle-3.6.18.tar.bz2",
+ "version": "3.6.18",
+ "license": "MIT",
+ "origin": "devel/astyle",
+ "package": "//pkgs/devel/astyle",
+ "tarball_sha256": "d4fc433cfeacc952de295961bc8ae9eab722e08580baa6c1e8e7b39a7a2fbb48",
+ "imported_patches": [],
+ "result_digest": "082c6070c57ce39bc386ecc5e075d89ecd3239e0052585b1009f2d9d45414b6c",
+ "dropped_build_files": []
+}

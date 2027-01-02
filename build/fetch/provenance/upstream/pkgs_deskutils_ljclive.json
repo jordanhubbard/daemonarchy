@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/clive-0.4.10.tar.gz",
+ "version": "0.4.10",
+ "license": "",
+ "origin": "deskutils/ljclive",
+ "package": "//pkgs/deskutils/ljclive",
+ "tarball_sha256": "d641d13630bac36d9aff3551beb20abe3f0e6d36bd96c1e8a27d7149f5f85c56",
+ "imported_patches": [],
+ "result_digest": "62a0d37269ec31aeb4dfee4599c713b36840a484eb2505b95d70b61a478fdb93",
+ "dropped_build_files": []
+}

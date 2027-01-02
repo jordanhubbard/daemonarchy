@@ -1,0 +1,51 @@
+'\"! eqn | mmdoc
+'\"macro stdmacro
+.ds Vn Version 1.2
+.ds Dt 6 March 1997
+.ds Re Release 1.1.0
+.ds Dp Mar 17 18:03
+.ds Dm  Mar  6 20:0
+.ds Xs 39310 3 blendcolorext.gl
+.TH GLBLENDCOLOREXT
+.SH NAME
+.B "glBlendColorEXT
+\- set the blend color
+
+.SH C SPECIFICATION
+void \f3glBlendColorEXT\fP(
+GLclampf \fIred\fP,
+.nf
+.ta \w'\f3void \fPglBlendColorEXT( 'u
+	GLclampf \fIgreen\fP,
+	GLclampf \fIblue\fP,
+	GLclampf \fIalpha\fP )
+.fi
+
+.EQ
+delim $$
+.EN
+.SH PARAMETERS
+.TP \w'\f2red\fP\ \f2green\fP\ \f2blue\fP\ \f2alpha\fP\ \ 'u 
+\f2red\fP, \f2green\fP, \f2blue\fP, \f2alpha\fP specify the components of \f3GL_BLEND_COLOR_EXT\fP
+
+.SH DESCRIPTION
+The \f3GL_BLEND_COLOR_EXT\fP may be used to calculate the source and destination
+blending factors. See \f3glBlendFunc\fP for a complete description of the blending
+operations.
+Initially the \f3GL_BLEND_COLOR_EXT\fP is set to (0,0,0,0).
+.SH NOTES
+\f3glBlendColorEXT\fP is part of the \f3EXT_blend_color\fP extension, not part of
+the core GL command set.  If \f3GL_EXT_blend_color\fP is included
+in the string returned by \f3glGetString\fP, when called with
+argument \f3GL_EXTENSIONS\fP, extension \f3EXT_blend_color\fP is
+supported by the connection.
+.SH ERRORS
+\f3GL_INVALID_OPERATION\fP is generated if \f3glBlendColorEXT\fP is executed
+between the execution of \f3glBegin\fP and the corresponding
+execution of \f3glEnd\fP.
+.P
+.SH ASSOCIATED GETS
+\f3glGet\fP with an argument of \f3GL_BLEND_COLOR_EXT\fP.
+.SH SEE ALSO
+\f3glBlendFunc\fP,
+\f3glGetString\fP.

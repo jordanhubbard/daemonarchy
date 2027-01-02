@@ -1,0 +1,531 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Support for Arrays</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="PREVIOUS"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="NEXT"
+TITLE="Type Bounds"
+HREF="parameterized1751.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="parameterized.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 6. Parametrized Classes and Arrays</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="parameterized1751.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="ARRAYS"
+>6.2. Support for Arrays</A
+></H1
+><P
+>Arrays (and, in fact, most container classes) are realized using parametrized classes in Sather.  There is  language support for the main array class <TT
+CLASS="LITERAL"
+>ARRAY{T}</TT
+> in the form of a literal expressions of the form
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |1,2,3|;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In addition to the standard accessing function, arrays provide many operations, ranging from trivial routines that return the size of the array to routines that will sort arbitrary arrays.  See the array class in the container library for more details.  There are several aspects to supporting arrays:</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Support for accessing array elements</P
+></LI
+><LI
+><P
+>Support for objects which represent arrays</P
+></LI
+><LI
+><P
+>Support for initializing these arrays using literals</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="ARRAY-ACCESS"
+>6.2.1. Array Access</A
+></H2
+><P
+>The form '<TT
+CLASS="LITERAL"
+>a[4]:=..'</TT
+> is syntactic sugar for a call of a routine named <TT
+CLASS="LITERAL"
+>aset</TT
+>' with the array index expressions and the right hand side of the assignment as arguments.  In the class TRIO below we have three elements which can be accessed using array notation
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class TRIO is
+   private attr a,b,c:FLT;
+
+   create:SAME is
+      return new
+   end;
+
+   aget(i:INT):FLT is
+      case i
+      when 0 then return a
+      when 1 then return b
+      when 2 then return c
+      else raise "Bad array index!\n";
+      end;
+   end;
+
+   aset(i:INT, val:FLT) is
+      case i
+      when 0 then a := val;
+      when 1 then b := val;
+      when 2 then c := val;
+      end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The array notation can then be used with objects of type TRIO
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>trio:TRIO := #TRIO;  -- Calls TRIO::create
+trio[2] := 1;
+#OUT + trio[2];        -- Prints out 1</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>See <A
+HREF="operators.html"
+>unnamedlink</A
+> for more details on the section on operator redefinition.</P
+><H2
+><A
+NAME="AEN1681"
+>6.2.2. Array Classes: Including <I
+CLASS="EMPHASIS"
+>AREF</I
+> and calling <I
+CLASS="EMPHASIS"
+>new()</I
+>;</A
+></H2
+><P
+>Sather permits the user to define array classes which support an array portion whose size is determined when the array is created.  An object can have an array portion by including <TT
+CLASS="LITERAL"
+>AREF{T}</TT
+>.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POLYGON is
+   private include AREF{POINT}
+      aget-&#62;private old_aget, aset-&#62;private old_aset;
+         -- Rename aget and aset
+
+   create(n_points:INT):SAME  is
+      -- Create a new polygon with a 'n_points' points
+      res:SAME := new(n_points);  -- Note that the new takes
+      -- as argument of the size of the array
+   end;
+
+   aget(i:INT):POINT is
+      if i &#62; asize then raise "Not enough polygon points!" end;
+      return old_aget(i);
+   end;
+
+   aset(i:INT, val:POINT) is
+      if i &#62; asize then raise "Not enough polygon points!" end;
+      old_aset(i,val);
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Since <TT
+CLASS="LITERAL"
+>AREF{T}</TT
+> already defines <TT
+CLASS="LITERAL"
+>'aget'</TT
+> and <TT
+CLASS="LITERAL"
+>'aset'</TT
+> to do the right thing, we can provide wrappers around these routines to, for instance, provide an additional warning message. The above example makes use of the <TT
+CLASS="LITERAL"
+>POINT</TT
+> class from <A
+HREF="classes275.html#POINT"
+>unnamedlink</A
+>. We could have also used the <TT
+CLASS="LITERAL"
+>PAIR</TT
+> class defined on <A
+HREF="parameterized.html#PAIR"
+>unnamedlink</A
+>. The following example uses the polygon class to define a triangle.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>poly:POLYGON := #POLYGON(3);
+poly[0] := #POINT(3,4);
+poly[1] := #POINT(5,6);
+poly[2] := #POINT(0,0);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>AREF</TT
+> defines several useful routines:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>asize:INT                        -- Returns the size of the array
+aelt!:T;                         -- Yields successive array elements
+aelt!(once beg:INT):T;           -- Yields elements from index 'beg'
+aelt!(once beg,once num:INT):T;  -- Yields 'num' elts from index 'beg'
+aelt!(once beg,once num,once step:INT):T;
+   -- Yields 'num' elements, starting at index 'beg' with a 'step'
+... Analgous versions of aset! ..
+acopy(src:SAME);                  -- Copy what fits from 'src' to self
+acopy(beg:INT,src:SAME);          -- Start copying into index 'beg'
+acopy(beg:INT,num:INT,src:SAME);
+   -- Copy 'num' elements into self starting at index 'beg' of self
+aind!:INT;                         -- Yields successive array indices</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When possible, use the above iterators since they are built-in and can be more efficient than other iterators.</P
+><H2
+><A
+NAME="AEN1701"
+>6.2.3. Standard Arrays: ARRAY{T}</A
+></H2
+><P
+>The class <TT
+CLASS="LITERAL"
+>ARRAY{T}</TT
+> in the standard library is not a primitive data type.  It is based on a built-in class <TT
+CLASS="LITERAL"
+>AREF{T}</TT
+> which provides objects with an array portion.  <TT
+CLASS="LITERAL"
+>ARRAY</TT
+> obtains this functionality using an <TT
+CLASS="LITERAL"
+>include</TT
+>, but chooses to modify the visibility of some of the methods.  It also defines additional methods such a <TT
+CLASS="LITERAL"
+>contains</TT
+>, <TT
+CLASS="LITERAL"
+>sort</TT
+> etc.  The methods <TT
+CLASS="LITERAL"
+>aget</TT
+>, <TT
+CLASS="LITERAL"
+>aset</TT
+> and <TT
+CLASS="LITERAL"
+>asize</TT
+> are defined as <TT
+CLASS="LITERAL"
+>private</TT
+> in <TT
+CLASS="LITERAL"
+>AREF</TT
+>, but <TT
+CLASS="LITERAL"
+>ARRAY</TT
+> redefines them to be public.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class ARRAY{T} is
+   private include AREF{T}
+      -- Make these public.
+      aget-&#62;aget,
+      aset-&#62;aset,
+      asize-&#62;asize;
+   ...
+
+   contains(e:T):BOOL is ... end
+   ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The array portion appears if there is an <TT
+CLASS="LITERAL"
+>include</TT
+> path  from the type to <TT
+CLASS="LITERAL"
+>AREF</TT
+> for reference types or to <TT
+CLASS="LITERAL"
+>AVAL</TT
+> for immutable types. </P
+><H2
+>Array Literals</H2
+><P
+>Sather provides support for directly creating arrays from literal expressions
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |2,4,6,8|;
+b:ARRAY{STR} := |"apple","orange"|;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>.</P
+><P
+>The type is taken to be the declared type of the context in which it appears and it must be  <TT
+CLASS="LITERAL"
+>ARRAY{T}</TT
+> for some type <TT
+CLASS="LITERAL"
+>T</TT
+>. An array creation expression may not appear </P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>as the right hand side of a '<TT
+CLASS="LITERAL"
+>::=</TT
+>' assignment</P
+></LI
+><LI
+><P
+>as a method argument in which the overloading resolution is ambiguous</P
+></LI
+><LI
+><P
+>as the left argument of the dot '<TT
+CLASS="LITERAL"
+>.</TT
+>' operator.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:INT := |1,2,3|.size -- ILLEGAL</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><P
+>The types of each expression in the  array literal must be subtypes of <TT
+CLASS="LITERAL"
+>T</TT
+>. The size of the created array is equal to the number of specified expressions. The expressions in the literal are evaluated left to right and the results are assigned to successive array elements.</P
+><H2
+><A
+NAME="AEN1741"
+>6.2.4. Multi-dimensional Arrays</A
+></H2
+><P
+>Special support is neither present nor needed for multi-dimensional arrays.  The <TT
+CLASS="LITERAL"
+>'aget'</TT
+> and <TT
+CLASS="LITERAL"
+>'aset'</TT
+> routines can take multiple arguments, thus permitting multiple indices.   The library does provide  <TT
+CLASS="LITERAL"
+>ARRAY2</TT
+> and <TT
+CLASS="LITERAL"
+>ARRAY3</TT
+> classes, which provide the necesary index computation.  All standard array classes are addressed in row-major order.  However, the MAT class is addressed in column major order for compatibility with external FORTRAN routines<A
+NAME="AEN1748"
+HREF="#FTN.AEN1748"
+>[1]</A
+>.  Multi-dimensonal array literals may be expressed by nesting of standard array literals
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{ARRAY{INT}} := ||1,2,3|,|3,4,5|,|5,6,7||;</PRE
+></TD
+></TR
+></TABLE
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN1748"
+HREF="arrays.html#AEN1748"
+>[1]</A
+> Efficiency in converting to FORTRAN was more important for mathematical entitites which will be used with existing mathematical libraries such as BLAS and LAPACK, most of which are in FORTRAN.</P
+></BLOCKQUOTE
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="parameterized1751.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Parametrized Classes and Arrays</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Type Bounds</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

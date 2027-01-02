@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/upackddir_0.0.6-1.tar.gz",
+ "sha256": "81b12e3be40d9e55c948ad3315ca7d28edbb74ff3f06730cc83f0d779bc7d6bf",
+ "strip_prefix": "src",
+ "version": "0.0.6",
+ "license": "GPLv2",
+ "origin": "archivers/packddir",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-upackddir.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "bf12251c5f6de1fb20ea725f63e23cae17898f2106f406a5b28d5dcda08e19da"
+}

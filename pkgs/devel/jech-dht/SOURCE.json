@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/jech/dht/tar.gz/dht-0.27",
+ "sha256": "caba469a784a5c359c084099fdc025cfe09b1faec2ba9ba257b7384351c43c0a",
+ "strip_prefix": "dht-dht-0.27",
+ "version": "dht-0.27",
+ "license": "MIT",
+ "origin": "devel/jech-dht",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-dht-example",
+  "patches/patch-warns"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e16341a6ccfcda02a738eaf35e06d755d2ddeff5294b317c51663e17ac5458b8"
+}

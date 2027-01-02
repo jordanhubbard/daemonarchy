@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/conf.design_2.0.0.tar.gz",
+ "version": "2.0.0",
+ "license": "GPLv2",
+ "origin": "math/R-cran-conf.design",
+ "package": "//pkgs/math/R-cran-conf.design",
+ "tarball_sha256": "a178552dc68d98f9ffee5ca78379da3d58158ea0818037bb293d603925ed6d1b",
+ "imported_patches": [],
+ "result_digest": "a95342f3c6077c18e900538a9054ff6041e4205e9eb13ec5edf7e00511fbabda",
+ "dropped_build_files": []
+}

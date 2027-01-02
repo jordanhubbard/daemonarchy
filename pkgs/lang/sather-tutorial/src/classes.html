@@ -1,0 +1,359 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Classes and Objects</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="History"
+HREF="intro202.html"><LINK
+REL="NEXT"
+TITLE="Defining Classes and Creating Objects"
+HREF="classes275.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="intro202.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="classes275.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="CLASSES"
+>Chapter 2. Classes and Objects</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>2.1. <A
+HREF="classes.html#AEN233"
+>Preliminaries</A
+></DT
+><DT
+>2.2. <A
+HREF="classes275.html"
+>Defining Classes and Creating Objects</A
+></DT
+><DT
+>2.3. <A
+HREF="classes382.html"
+>Class Data: shared and const</A
+></DT
+><DT
+>2.4. <A
+HREF="classes453.html"
+>Routine definitions</A
+></DT
+><DT
+>2.5. <A
+HREF="conditional.html"
+>Conditional Execution</A
+></DT
+><DT
+>2.6. <A
+HREF="classes715.html"
+>Attribute Accessor Routines</A
+></DT
+><DT
+>2.7. <A
+HREF="type-inference.html"
+>Static Type Inference</A
+></DT
+><DT
+>2.8. <A
+HREF="classes771.html"
+>Class Parameters</A
+></DT
+><DT
+>2.9. <A
+HREF="employee.html"
+>A Running Example: Employees</A
+></DT
+></DL
+></DIV
+><P
+>All entities in Sather are objects, and objects are defined by classes. Even the basic entities in Sather, such as integers and floating point values are objects in Sather. Sather has several different kinds of classes - reference classes, abstract classes, immutable classes, partial classes and external classes. The important kinds of classes are reference classes and abstract classes - the rest are used in restricted circumstances. There are also some special objects (closures) which are not directly defined by classes, but we will defer their discussion till later.</P
+><P
+>Each Sather object has an associated type which indicates the class that was used to create the object.  A variable in Sather also has a type, which indicates the kinds of objects it can be assigned to.</P
+><P
+>This chapter will focus on the most common kind of classes, reference classes, and the standard constructs used to create classes. Though iterators are an essential component of Sather code, their discussion has been deferred to the next chapter, since they are a relatively novel language feature.</P
+><H1
+><A
+NAME="AEN233"
+>2.1. Preliminaries</A
+></H1
+><P
+>To make it easier to present examples in the following sections, we will start by introducting a few basic classes - integers, floating point numbers and strings. We will also describe how to print out data and to use the compiler</P
+><H2
+><A
+NAME="AEN236"
+>2.1.1. Some basic classes - INT, FLT and STR</A
+></H2
+><P
+>Though basic numbers and strings enjoy some special language support (such as a means to initialize them to values like 5 or "foo"), they are defined as regular classes, and are a part of the standard library.The FLT class represents floating point numbers, while the INT class represents integers and the STR class represents strings.  Variables may be declared to be of any of these classes and assigned when they are declared
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:FLT := 3.0;
+b:INT := 5;
+c:STR := "foo";</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>It is also possible to perform the usual operations on these classes, such as addition of numbers and concatenation of strings (represented by the "+" operator):
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:STR := "foo";
+b:STR := "bar";         -- + concatentates strings
+c:STR := a + b;         -- c is "foobar"
+e:INT := 5;
+f:INT := 7;
+g:INT := e+f;           -- g is 12
+compare:BOOL := e &#62; f;  -- compare is false
+#OUT + compare;         -- Prints out 'false'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Comments in Sather start with a <TT
+CLASS="LITERAL"
+>--</TT
+> and extend to the end of the line. Note that all variables have a default initial <TT
+CLASS="LITERAL"
+>void</TT
+> value. For the present, <TT
+CLASS="LITERAL"
+>void</TT
+> may be thought of as either the NULL pointer  for reference objects, <TT
+CLASS="LITERAL"
+>0</TT
+> for integers, <TT
+CLASS="LITERAL"
+>0.0</TT
+> for floats and <TT
+CLASS="LITERAL"
+>false</TT
+> for booleans.</P
+><H2
+><A
+NAME="AEN249"
+>2.1.2. Printing output</A
+></H2
+><P
+>You can print data of various types in Sather using the command <TT
+CLASS="LITERAL"
+>#OUT+</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:INT := 10;
+#OUT + "hello world " + a;  -- Prints out "hello world 10"</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Treat <TT
+CLASS="LITERAL"
+>'#OUT+'</TT
+> as an idiom for now; it is equivalent to the standard output routines in other languages.</P
+><H2
+><A
+NAME="AEN256"
+>2.1.3. Sather source files</A
+></H2
+><P
+>Sather source files consist of lists of classes. In addition to  the source files that a user specifies on the command line to the compiler, the standard library files are always implicitly examined. Definitions of the  basic classes such as integers and strings as well as containers of all kinds are to be found in the standard library.</P
+><P
+>Execution of a Sather program begins with a routine named <TT
+CLASS="LITERAL"
+>'main'</TT
+> in a specified class, (a class called <TT
+CLASS="LITERAL"
+>'MAIN'</TT
+> is used by default). If main is declared to have a return value of type <TT
+CLASS="LITERAL"
+>INT</TT
+>, this will specify the exit code of the program when it finishes execution.</P
+><H2
+><A
+NAME="AEN263"
+>2.1.4. Hello World</A
+></H2
+><P
+>The hello world program is show below:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class HELLO_WORLD is
+   main is
+      #OUT+"Hello World\n";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>As we mentioned earlier, printing to standard output is obtained by calling <TT
+CLASS="LITERAL"
+>#OUT+</TT
+>.</P
+><P
+>If the above code is stored in the file hw.sa, it can be compiled (using the ICSI Sather compiler) by:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sacomp -main HELLO_WORLD -o hw hw.sa</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The '-main' option simply indicates to the compiler that the main routine will be found in class <TT
+CLASS="LITERAL"
+>HELLO_WORLD.</TT
+> The resulting executable, <TT
+CLASS="LITERAL"
+>'hw'</TT
+> can be run as follows
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>prompt&#62; hw
+Hello World
+prompt&#62;</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="intro202.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="classes275.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>History</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Defining Classes and Creating Objects</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

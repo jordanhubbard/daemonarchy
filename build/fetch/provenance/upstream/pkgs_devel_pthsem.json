@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pthsem_2.0.8.tar.gz",
+ "version": "2.0.8",
+ "license": "",
+ "origin": "devel/pthsem",
+ "package": "//pkgs/devel/pthsem",
+ "tarball_sha256": "4024cafdd5d4bce2b1778a6be5491222c3f6e7ef1e43971264c451c0012c5c01",
+ "imported_patches": [
+  "patches/patch-pth.m4"
+ ],
+ "result_digest": "20f3cf3365f28635a4d6ec4171f108235b04bd7b107fc715274bb11cc26fc08b",
+ "dropped_build_files": []
+}

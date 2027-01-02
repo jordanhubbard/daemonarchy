@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mixal-1.11.tar.gz",
+ "version": "1.11",
+ "license": "",
+ "origin": "lang/mixal",
+ "package": "//pkgs/lang/mixal",
+ "tarball_sha256": "eb0e6a4011eeac2d5eba991ea4e7929c3710495fc6a34115a507fc40acbf7376",
+ "imported_patches": [],
+ "result_digest": "1217f9676ccb497c924200389050dc5d987abb9530a7a9d212c1cf8888e966d0",
+ "dropped_build_files": []
+}

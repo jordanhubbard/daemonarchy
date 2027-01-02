@@ -1,0 +1,308 @@
+2016-07-16  Simon Copar <info.ised@gmail.com>
+
+	Fixed a critical compatibility issue (it no longer compiled with the latest g++)
+
+2015-08-04  Simon Copar <info.ised@gmail.com>
+
+	Fixed a critical bug in unroll.cpp, which
+	gave bogus results when appending something to an empty list.
+
+2015-04-15  Simon Copar <info.ised@gmail.com>
+
+	Added a few operators: unary, e^, λ, ι
+	Refurbished operator precedence
+	Fixed: multiple periods parsing, +* behaviour in the front.
+	Fixed: [negative] constructor no longer segfaults
+
+2014-05-01  Simon Copar <info.ised@gmail.com>
+
+	Added ZIP operator (Y)
+	Added --k input mode (awk-like)
+
+2014-04-29  Simon Copar <info.ised@gmail.com>
+
+	Added +*, @::, S_ (sort indices), ?_ (indexof)
+	OP_MPX, OP_PMX, OP_DEGX
+	operator-list-utf8 preparation of unicode operators
+	[compatibility breach] precedence of unary minus lowered 11->5
+	Fixed bug in sturm polysolver pz{-3 -5 -1 1}
+
+2012-10-31  Simon Copar <info.ised@gmail.com>
+
+	Updated man page, release preparation.
+
+2012-08-22  Simon Copar <info.ised@gmail.com>
+
+	Removed some legacy "C"-isms
+
+2012-08-21  Simon Copar <info.ised@gmail.com>
+
+	Added named variable support
+
+2012-08-20  Simon Copar <info.ised@gmail.com>
+
+	Start version 2.5.0
+	Store history in vector, not map (speedup)
+
+2012-08-20  Simon Copar <info.ised@gmail.com>
+
+	Sturm solver for multiple roots fine-tuned
+	"zp" operator added
+
+2012-08-07  Simon Copar <info.ised@gmail.com>
+
+	Bairstow solver replaced with Sturm solver
+
+2012-07-04  Simon Copar <info.ised@gmail.com>
+
+	Fixed an unforgivable bug in px code
+
+2012-08-15  Simon Copar <info.ised@gmail.com>
+
+	Added operator "F" for integer factorization
+	Improved the primality test performance
+
+2012-08-11  Simon Copar <info.ised@gmail.com>
+
+	Added operators "gcd" and "lcm"
+	Moved assembler routines from base.cpp to base.h
+	Added assembly for modular multiplication
+	Added "X" operator for primality testing
+
+2012-02-11  Simon Copar <info.ised@gmail.com>
+
+	Operators now matched using bisection
+
+2012-02-07  Simon Copar <info.ised@gmail.com>
+
+	Fixed segfault in (x y<0)
+	Speedup of operator matching: sorted by length, break when found
+	operator list is now local (only for parsing)
+
+2011-08-13  Simon Copar <info.ised@gmail.com>
+
+	Migrated tokenization from 'vm.cpp' to 'shunting.cpp'
+
+2011-08-12  Simon Copar <info.ised@gmail.com>
+
+	Reduced size of 'treenode' struct
+	Changed opcodes from uchar to uint
+
+2011-08-06  Simon Copar <info.ised@gmail.com>
+
+	Considerable size and speed optimization of syntax compiler
+
+2011-08-04  Simon Copar <info.ised@gmail.com>
+
+	Added iteration operator ":::"
+
+2011-07-31  Simon Copar <info.ised@gmail.com>
+
+	Implemented function declaration and calling operators
+
+2011-07-30  Simon Copar <info.ised@gmail.com>
+
+	Changed input handling of entirely commented lines
+	Added framework for saving and calling functions
+
+2011-07-24  Simon Copar <info.ised@gmail.com>
+
+	Implemented new operator "Q" which interacts with internal state of ised
+	Made "Q" an optional feature in configure.ac
+	New switch --o for specifying output file instead of standard output
+
+2011-07-19  Simon Copar <info.ised@gmail.com>
+
+	Fixed critical bug: tensor operators randomly returned incomplete list
+
+2011-05-21  Simon Copar <info.ised@gmail.com>
+
+	Fixed bug in behaviour of --l in combination with --t
+
+2011-05-18  Simon Copar <info.ised@gmail.com>
+
+	Reduced configure.ac
+
+2011-05-15  Simon Copar <info.ised@gmail.com>
+
+	Internal compound assignment operators added
+	Added histogram operator "#__"
+
+2011-05-02  Simon Copar <info.ised@gmail.com>
+
+	STL vector<ieee> in methods.cpp replaced by dynamically allocated arrays
+	Result history now stored in memory hash map (negative keys)
+	History is no longer stored for file iteration (--l)
+	pd behaviour changed (outputs 0 instead of empty list if input is shorter than 2 elements)
+	Simplified function eval_control::formatdup
+
+2011-05-01  Simon Copar <info.ised@gmail.com>
+
+	STL vector<array> no longer used, replaced by dynamically allocated arrays
+
+2011-04-27  Simon Copar <info.ised@gmail.com>
+
+	Function pointer arrays are used in vm.cpp
+
+2011-04-25  Simon Copar <info.ised@gmail.com>
+
+	Removed fractionalization
+	map, filter, tensor and iterate with function pointers
+	In-place value operators
+
+2011-04-24  Simon Copar <info.ised@gmail.com>
+
+	Renamed "ised2.cpp" to "ised.cpp", introduced "unroll.cpp" and "unroll.h"
+	Sort is now stable
+	Substituted vector for unrolled linked list: less reallocation and copying
+	Restructuring of entire code in vm.cpp
+
+2011-04-23  Simon Copar <info.ised@gmail.com>
+
+	Fixed premature conversion to float at integer exponentiation
+
+2011-04-02  Simon Copar <info.ised@gmail.com>
+
+	Fixed: evaluation of --l now increments line counter even if the code is semicoloned
+	Other changes in behaviour of --l
+	Speedup: --l with --f now reads and compiles once, evaluates many times
+	New input mode --x that operates on numbers in input and leaves the string parts intact
+
+2011-03-29  Simon Copar <info.ised@gmail.com>
+
+	"q" or "quit" in interactive mode quits the program
+
+2011-03-26  Simon Copar <info.ised@gmail.com>
+
+	Tokenizer cleanup: stateless tokenizer and instant parse of numeric literals
+	No useless memory allocations while parsing
+	Up to 75% speedup in parsing
+	On x86-64 with most of the compilers, integer overflows are handled for +,-,*,^
+	Integer overflows during parsing are detected
+
+2011-03-20  Simon Copar <info.ised@gmail.com>
+
+	Cleaner startup: static array instead of incrementally filled vector of operators
+
+2011-03-19  Simon Copar <info.ised@gmail.com>
+
+	Speed optimizations and code cleanup
+
+2011-03-18  Simon Copar <info.ised@gmail.com>
+
+	Readline saves history between sessions
+	If compiled with long int or long double, printf patterns are self-adjusted
+	Default INT_TYPE is now LONG (64-bit integers)
+
+2010-03-27  Simon Copar <info.ised@gmail.com>
+
+	Fixed unstable polynomial evaluation
+	Drastically improved success rate of root solver for odd order polynomials
+
+2010-03-17  Simon Copar <info.ised@gmail.com>
+
+	Changed obsolete atoi/atof functions to strtol/strtod
+	Added Bessel functions bj, by
+
+2010-03-14  Simon Copar <info.ised@gmail.com>
+
+	Error reporting is inline, source file "errors" discarded
+	/dev/urandom is used for random seed, unless TIMERAND macro is set
+	Input lines can have arbitrary length: dynamic buffer resizing
+
+2010-03-11  Simon Copar <info.ised@gmail.com>
+
+	Added polynomial operators px, pd, pz
+	Added statistical operators avg, var, c
+	Added vector operators "@^", "@=", "@!"
+	Reorganized man page
+
+2010-03-07  Simon Copar <info.ised@gmail.com>
+
+	Modulo operator behaves correctly for negative values of second argument
+	Added new functions: min, max, nrm
+
+2010-01-09  Simon Copar <info.ised@gmail.com>
+
+	Removed unnecessary copying by changing pass-by-value to pass-by-reference in vm.cpp
+
+2010-01-03  Simon Copar <info.ised@gmail.com>
+
+	Significant speedup by "parse once, evaluate many times" for --l operator
+
+2010-01-02  Simon Copar <info.ised@gmail.com>
+
+	Added Euler-Mascheroni constant "emc"
+
+2009-11-12  Simon Copar <info.ised@gmail.com>
+
+	Constructor "()" uses negative counts to iterate over whole repetition sequence
+	Less dynamic allocation when parsing files
+	Polynomial operators "++", "--", "**", "//", "%%" added
+
+2009-11-07  Simon Copar <info.ised@gmail.com>
+
+	"+" behaves as unary "-" in similar circumstances
+	For --l, entire output is suppressed if applied line is semicolon-terminated
+
+2009-11-04  Simon Copar <info.ised@gmail.com>
+
+	Added alternative long operators for sqrt, cbrt,...
+
+2009-10-16  Simon Copar <info.ised@gmail.com>
+
+	Added options --p and --n.
+	Added option transpose (--t).
+	Corrected bug in behavior of index ("_") operator on empty arrays.
+	Corrected line-numbering for --l.
+
+2009-10-01  Simon Copar <info.ised@gmail.com>
+
+	Commented and empty line are omitted in file and standard input.
+	Comments and empty lines are preserved in --l evaluation.
+
+2009-09-30  Simon Copar <info.ised@gmail.com>
+
+	Usage of long long int can be selected by preprocessor flag.
+	Extended factorial operator for negative floats and larger integers.
+	Corrected sqt behavior for negative values.
+	readline is now optional.
+	Fixed wrong behaviour of "+" and "-" after built-in constants.
+
+2009-09-26  Simon Copar <info.ised@gmail.com>
+
+	Added pm and mp operators.
+
+2009-09-25  Simon Copar <info.ised@gmail.com>
+
+	Fixed wrong behaviour of "+" and "-" after "!" operator.
+
+2009-09-18  Simon Copar <info.ised@gmail.com>
+
+	Fixed minor bugs in configure.ac and vm.h.
+	Added checks and substitution code for exp10.
+
+2009-08-25  Simon Copar <info.ised@gmail.com>
+
+        Fixed bug regarding behaviour of semicolon-separated lines in conjunction with --l.
+
+2009-08-18  Simon Copar <info.ised@gmail.com>
+
+	Corrected behaviour of --l and --a on empty or commented lines.
+
+2009-08-15  Simon Copar <info.ised@gmail.com>
+
+	Added "deg" constant
+
+2009-07-05  Simon Copar <info.ised@gmail.com>
+
+	New operator: #_
+
+2009-06-28  Simon Copar <info.ised@gmail.com>
+
+	Shabang (#!) at the beginning of the line comments it.
+
+2009-06-12  Simon Copar <info.ised@gmail.com>
+
+	Smart handling of interrupt signal when in interactive mode.
+	Prompt changes when awaiting options. Interrupt resets to ordinary input.

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/rzip-2.1.tar.gz",
+ "sha256": "4bb96f4d58ccf16749ed3f836957ce97dbcff3e3ee5fd50266229a48f89815b7",
+ "strip_prefix": "rzip-2.1",
+ "version": "2.1",
+ "license": "GPLv2",
+ "origin": "archivers/rzip",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e5e312beed7709e41cefab0b2f4206b287a9a2412253e5c7e457a49ccc18442b"
+}

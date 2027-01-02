@@ -1,0 +1,12 @@
+
+                ChangeLog file for seq2
+
+Changes in 0.2 (11.11.2002)
+- added output support (-o)
+- fixed bug by no new file and fast mode delay (didn't output a shit)
+- changed some lines in code (e.g {} by if, some compilers need this), 
+  char *text=NULL etc..
+- create man page
+
+Changes in 0.1 (08.11.2002)
+- major release. everything is new!

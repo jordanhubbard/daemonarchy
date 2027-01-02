@@ -1,0 +1,169 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Parametrized Abstract Classes</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="PREVIOUS"
+TITLE="Type Bounds"
+HREF="parameterized1751.html"><LINK
+REL="NEXT"
+TITLE="Overloading"
+HREF="parameterized-overloading.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="parameterized1751.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 6. Parametrized Classes and Arrays</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="parameterized-overloading.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1792"
+>6.4. Parametrized Abstract Classes</A
+></H1
+><P
+>Abstract class definitions may be <I
+CLASS="EMPHASIS"
+>parameterized</I
+> by one or more type parameters within enclosing braces; in the example, the type parameter is '<TT
+CLASS="LITERAL"
+>T</TT
+>'.  There is no implicit type relationship between different parametrizations of an abstract class.  Parameter names are local to the abstract class definition and they shadow non-parameterized types with the same name. Parameter names must be all uppercase, and they may be used within the abstract type definition as type specifiers. Whenever a parameterized type is referred to, its parameters are specified by type specifiers. The abstract class definition behaves like a non-parameterized version whose body is a textual copy of the original definition in which each parameter occurrence is replaced by its specified type.  Parameterization may be thought of as a structured macro facility</P
+><P
+>Sather abstract classes may be similarly parametrized by any number of type parameters. Each type parameter may have an optional type bound; this forces any actual parameter to be a subtype of the corresponding type bound. Given the following definitions,
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $A{T &#60; $BAR} is
+   foo(b:T):T;
+end; -- abstract class $A{T}
+
+abstract $BAR is
+end;
+
+class BAR &#60; $BAR is
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>we may then instantiate an abstract variable  a:$A{BAR}.  BAR instantiates the parameter T and hence must be under the type bound for  T, namely$BAR. If a type-bound is not specified then a type bound of $OB is assumed.</P
+><H2
+>How are different parametrizations related?</H2
+><P
+>It is sometimes natural to want a <TT
+CLASS="LITERAL"
+>$LIST{MY_FOO} &#60; $LIST{$MY_FOO}</TT
+>. Sather, however, specifies no subtyping relationship between various parametrizations.  Permitting such implicit subtyping relationships between different parametrizations of a class can lead to type safety violations.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="parameterized1751.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="parameterized-overloading.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Type Bounds</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Overloading</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

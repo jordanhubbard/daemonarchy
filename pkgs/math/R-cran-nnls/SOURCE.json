@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/nnls_1.6.tar.gz",
+ "sha256": "272f6174cfbab744486f7ec44a516cb5845663b28d38fe0b4d2a924673117fda",
+ "strip_prefix": "nnls",
+ "version": "1.6",
+ "license": "GPLv2",
+ "origin": "math/R-cran-nnls",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "008a8ccfec46109ca063bf73cd0525e211ce34357a93139c87ad878ff568e771"
+}

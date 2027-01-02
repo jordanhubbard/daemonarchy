@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bmf-0.9.4.tar.gz",
+ "sha256": "7eed21802f95df2321ac4c958f99e14d2809852a5708700b633e1abb032c9ce1",
+ "strip_prefix": "bmf-0.9.4",
+ "version": "0.9.4",
+ "license": "GPLv2",
+ "origin": "mail/bmf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "28bf0bcdff6a5b4d5bb6850df9eb8f5fec34eb12a31e5de1b89f2870b20609c1"
+}

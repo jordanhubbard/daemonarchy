@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ecce-2.9d.tar.gz",
+ "sha256": "598835fca74b25b4d3051689c2063d55348d3dce179952ec13070a00e4e9451b",
+ "strip_prefix": "ecce-2.9d",
+ "version": "2.9d",
+ "license": "CC0-1.0",
+ "origin": "editors/ecce",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-ecce.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "7d996f0d0d68bda2131282bb60f208473103b03ef5b2005f74d26a461288bc6a"
+}

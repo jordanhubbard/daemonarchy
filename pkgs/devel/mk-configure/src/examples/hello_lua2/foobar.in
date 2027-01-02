@@ -1,0 +1,6 @@
+#!@LUA@
+
+local foo = require "foo"
+local bar = require "bar"
+
+io.write (foo.get () .. bar.get () .. "\n")

@@ -1,0 +1,5 @@
+from turbo.nsk.su 	to ns.nsk.su 	port domain
+			to all 		port ftp port ftp-data
+from TURBONET		to all
+from 192.188.187.127 mask 255.255.255.224 port all
+from all to 144.206.0.0 proto tcp

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/yasr-0.6.9.tar.gz",
+ "sha256": "41f17cfab8e88824a8dc1476602a0944b9030a8f8da2538a7a6549e3534e3bdf",
+ "strip_prefix": "yasr-0.6.9",
+ "version": "0.6.9",
+ "license": "LGPL20",
+ "origin": "accessibility/yasr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-yasr.conf",
+  "patches/patch-yasr__main.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d484c9e6cb37efff927e548459f25e289049421051e38247adf0731f91824b3f"
+}

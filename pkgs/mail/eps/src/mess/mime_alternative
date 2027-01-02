@@ -1,0 +1,24 @@
+From: <vol@inter7.com>
+To: <vol@inter7.com>
+Subject: multipart/alternative
+MIME-Version: 1.0
+Content-type: multipart/alternative; boundary="boundary"
+
+MIME alternative sample body
+(user never sees this portion of the message)
+
+These messages are used to send multiple versions of the same
+message in different formats.  User-agent will decide which
+to display.
+
+--boundary
+Content-type: text/html
+
+<HTML><HEAD><TITLE>HTML version</TITLE></HEAD><BODY>
+<CENTER>HTML version</CENTER>
+</BODY></HTML>
+--boundary
+Content-type: text/plain
+
+Text version
+--boundary--

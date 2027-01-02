@@ -1,0 +1,31 @@
+.\" Whoson test program manual page
+.\" 
+.\" $Id: whoson.8,v 1.2 2006/11/25 23:10:17 crosser Exp $
+.\" 
+.\" $Log: whoson.8,v $
+.\" Revision 1.2  2006/11/25 23:10:17  crosser
+.\" cleanup from Greg Woods
+.\"
+.\" Revision 1.1  1999/10/03 21:18:04  crosser
+.\" First (probably) working version with new run time config parser.
+.\" Also added listenq parameter (backlog size for listen()) and
+.\" renamed wtest to whoson (and with man page).  Release 2.00beta1.
+.\"
+.TH WHOSON 8 "26 Nov 2006" WHOSON WHOSON
+.SH NAME
+whoson \- whoson test client
+.SH SYNOPSYS
+.B whoson
+{login|logout|query} arguments...
+.SH DESCRIPTION
+The 
+.B whoson
+command accesses the
+.BR whoson "(8)
+daemon by calling specfied
+.BR whoson "(3)
+API function.
+.SH COPYRIGHT
+Public domain
+.SH SEE ALSO
+.BR whoson "(3), " whosond "(8)

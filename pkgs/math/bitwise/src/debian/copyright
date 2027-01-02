@@ -1,0 +1,42 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: bitwise
+Upstream-Contact: Ramon Fried <rfried.dev@gmail.com>
+Source: https://github.com/mellowcandle/bitwise
+
+Files: inc/shunting-yard.h src/stack.c src/shunting-yard.c
+Copyright: 2011 - 2012, 2014 Brian Marshall
+		   2019 Ramon Fried <rfried.dev@gmail.com>
+License: BSD-2-clause
+
+Files: m4/ax_require_defined.m4
+Copyright: 2014 Mike Frysinger vapier@gentoo.org
+License: GFDL
+
+Files: m4/ax_lib_readline.m4
+Copyright: 2008 Ville Laurikari <vl@iki.fi>
+License: GFDL
+
+Files: debian/*
+Copyright: 2019 Ramon Fried <rfried.dev@gmail.com>
+License: GPL-3.0+
+
+Files: *
+Copyright: 2019 <rfried.dev@gmail.com>
+License: GPL-3.0+
+
+License: GPL-3.0+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This package is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ You should have received a copy of the GNU General Public License
+ along with this program. If not, see <https://www.gnu.org/licenses/>.
+ .
+ On Debian systems, the complete text of the GNU General
+ Public License version 3 can be found in "/usr/share/common-licenses/GPL-3".

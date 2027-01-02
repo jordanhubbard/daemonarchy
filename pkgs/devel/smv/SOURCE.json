@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/smv.r2.5.4.3.tar.gz",
+ "sha256": "d590cbf02bed6cb25135267be245cd537ba1f030a4934cbb13ba437c3fae4af8",
+ "strip_prefix": "smv",
+ "version": "2.5.4.3",
+ "license": "",
+ "origin": "devel/smv",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-bdd.c",
+  "patches/patch-hash.c",
+  "patches/patch-makefile",
+  "patches/patch-node.c",
+  "patches/patch-storage.c",
+  "patches/patch-storage.h",
+  "patches/patch-string.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ea25f7319e39d0cd7d7e90e2b302d3b3e9bd744fb82bb10bc1367294a701018d"
+}

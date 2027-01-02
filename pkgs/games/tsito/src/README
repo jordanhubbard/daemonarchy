@@ -1,0 +1,11 @@
+This is the new version of the Chinese Chess Engine xiangqi-engine.  The new
+name, 'tsito', stands for "The Secret Inside The Orange".  This new version was
+written from scratch (mostly) using the C++ standard library.  Please let me
+know (nroberts@reachone.com) if you have any trouble compiling this program on
+any OS/Arch.
+
+Please read the manual page for information on how to use the tsito program.
+
+I hope you enjoy my program, feel free to let me know how it could be improved.
+Noah Roberts
+<nroberts@reachone.com>

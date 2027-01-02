@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/vifm/vifm-colors/tar.gz/v0.13",
+ "sha256": "4280419169aa6bbeedbfdfc554ff4f967d5ba21cf82036f118afc879836c9b40",
+ "strip_prefix": "vifm-colors-0.13",
+ "version": "v0.13",
+ "license": "GPLv2",
+ "origin": "misc/vifm-colors",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c7d756a938db599b1eacebafe63b3f88b3393f1883f1bf467adaca290520c3b8"
+}

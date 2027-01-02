@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/atlast-1.2.tar.gz",
+ "sha256": "d287dd4cf3c8478c3534357e70b76c8adc816fba7b914dee6ff95e63b9b163d4",
+ "strip_prefix": "atlast-1.2",
+ "version": "1.2",
+ "license": "PD",
+ "origin": "lang/atlast",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "53f31b7e95a26a57fd4b4a2d3a4ca58196a8525f1fe013e87f75719dfb87bed7"
+}

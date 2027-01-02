@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/grame-cncm/midisharelight/tar.gz/2f4fc2a",
+ "version": "g20200204",
+ "license": "MPL20",
+ "origin": "audio/midisharelight",
+ "package": "//pkgs/audio/midisharelight",
+ "tarball_sha256": "02ba791ed5cd2d34a8e8c3b06f41c5dce76aa26349b401a78ec19e504b5624dc",
+ "imported_patches": [
+  "patches/patch-cmake_CMakeLists.txt"
+ ],
+ "result_digest": "c70698ee96f840fa7d61e73fce3c9a1d6f4a066f9746d2c5414edcc4f34c4455",
+ "dropped_build_files": []
+}

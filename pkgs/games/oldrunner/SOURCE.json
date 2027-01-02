@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/oldrunner-20120131.tar.gz",
+ "sha256": "de8a64c46d360a3294b7a8076a7388cb45daf51e3c853f0f9e499a52e35ab3e6",
+ "strip_prefix": "oldrunner",
+ "version": "20120131",
+ "license": "BSD2CLAUSE",
+ "origin": "games/oldrunner",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-cfg.h",
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e5d5a21062bcb3d0173624e10765cfc99af2cc93a975fbb807d7190743af23d9"
+}

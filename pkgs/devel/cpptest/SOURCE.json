@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/cpptest/cpptest/tar.gz/2.0.0",
+ "sha256": "09d35d6ecc0e801925579b18efa0adfaa18e8fed19b2f4f743ec7a53f510e409",
+ "strip_prefix": "cpptest-2.0.0",
+ "version": "2.0.0",
+ "license": "LGPL3",
+ "origin": "devel/cpptest",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3446b72f579c2c59b4add33d89cebfabc3ad4adc7659845d04016a9c97af450e",
+ "dropped_files": [
+  ".gitignore",
+  "config/.gitignore",
+  "doc/.gitignore",
+  "src/.gitignore",
+  "test/.gitignore"
+ ]
+}

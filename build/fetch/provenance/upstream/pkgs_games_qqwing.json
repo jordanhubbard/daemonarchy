@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/stephenostermiller/qqwing/tar.gz/v1.3.4",
+ "version": "v1.3.4",
+ "license": "",
+ "origin": "games/qqwing",
+ "package": "//pkgs/games/qqwing",
+ "tarball_sha256": "dc5d61b4470862b190d437f8143d4090639c164d34461c4caa5c081c5c91e6cc",
+ "imported_patches": [],
+ "result_digest": "2737a9d343d85f8cec241e435a9b9ce97a14ecfefa0ba8a20a8af40df3056df7",
+ "dropped_build_files": []
+}

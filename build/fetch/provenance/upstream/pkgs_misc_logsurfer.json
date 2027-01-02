@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/logsurfer-1.8.tar.gz",
+ "version": "1.8",
+ "license": "GPLv2 ISCL",
+ "origin": "misc/logsurfer",
+ "package": "//pkgs/misc/logsurfer",
+ "tarball_sha256": "74a36e8530a884031b4ae2344a46b9aaa07a1ee36d143802f6b64f817c5bd1af",
+ "imported_patches": [],
+ "result_digest": "3caf18f5c80615970148b7cd4f062cb48b24fd8c22951c1fd7f08ed2c65f89b8",
+ "dropped_build_files": []
+}

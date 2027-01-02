@@ -1,0 +1,8 @@
+usr/include/vanessa_logger.h
+usr/lib/libvanessa_logger.so
+usr/lib/libvanessa_logger.a
+usr/lib/libvanessa_logger.la
+usr/lib/pkgconfig/vanessa-logger.pc
+usr/share/doc/libvanessa-logger-dev/changelog.gz
+usr/share/doc/libvanessa-logger-dev/README
+

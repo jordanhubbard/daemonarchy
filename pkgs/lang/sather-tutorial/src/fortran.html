@@ -1,0 +1,342 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Interfacing with Fortran</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Library Conventions"
+HREF="builtin2503.html"><LINK
+REL="NEXT"
+TITLE="Name Binding"
+HREF="fortran-names.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="builtin2503.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="fortran-names.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="FORTRAN"
+>Chapter 13. Interfacing with Fortran</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>13.1. <A
+HREF="fortran.html#FORTRAN-OVERVIEW"
+>Overview</A
+></DT
+><DT
+>13.2. <A
+HREF="fortran-names.html"
+>Name Binding</A
+></DT
+><DT
+>13.3. <A
+HREF="fortran-datatypes.html"
+>Datatype Mapping</A
+></DT
+><DT
+>13.4. <A
+HREF="fortran-parameters.html"
+>Parameter Passing</A
+></DT
+><DT
+>13.5. <A
+HREF="fortran-portability.html"
+>Portability Issues</A
+></DT
+></DL
+></DIV
+><P
+>Providing a type-safe Sather interface to Fortran 77 is desirable for several reasons. There is a large body of well debugged and well tested high performance Fortran source code for various kinds of numerical computations. Many vendors provide versions of low level numerical Fortran libraries tuned for particular hardware platforms. Fortran 77 BLAS have become a de facto standard for the elementary vector and matrix operations. The external Fortran interface provides a standard mechanism for Fortran procedures and data to be accessed from Sather and vice versa. It enables a Sather programmer to exploit the wealth of available numerical software in a type safe and portable manner. </P
+><P
+>Several important issues need to be resolved to provide interoperability between Sather and Fortran. The issues are:</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>name binding</P
+></LI
+><LI
+><P
+>datatype mapping</P
+></LI
+><LI
+><P
+>parameter passing</P
+></LI
+></UL
+></P
+><P
+><A
+HREF="fortran.html#FORTRAN-OVERVIEW"
+>unnamedlink</A
+> introduces the Sather/Fortran interface and provides a few illustrative examples. <A
+HREF="fortran-names.html"
+>unnamedlink</A
+> talks about binding Sather entities to corresponding Fortran entities. Section <A
+HREF="fortran-datatypes.html"
+>unnamedlink</A
+> provides a mapping of "basic" Sather types to Fortran types. Section <A
+HREF="fortran-parameters.html"
+>unnamedlink</A
+> explains how arguments in a Sather call are passed to a Fortran procedure or function that implements the feature. Finally, section <A
+HREF="fortran-portability.html"
+>unnamedlink</A
+> talks about various portability issues.</P
+><H1
+><A
+NAME="FORTRAN-OVERVIEW"
+>13.1. Overview</A
+></H1
+><P
+>Sather 1.1 provides an interface to a superset of Fortran 77 (ANSI X3.9-1978). The interoperability with Fortran code is achieved with the help of external Fortran classes. External Fortran classes are used to implement a strongly typed bidirectional Sather/Fortran interface. The extended library provides a set of built-in classes corresponding to all Fortran 77 types. Signatures of all inter-language calls must contain only these built-in classes as argument or return types.</P
+><H2
+><A
+NAME="AEN2619"
+>13.1.1. External Fortran Call Example</A
+></H2
+><P
+>The keywords <TT
+CLASS="LITERAL"
+>'external'</TT
+> and <TT
+CLASS="LITERAL"
+>'FORTRAN'</TT
+> preceding <TT
+CLASS="LITERAL"
+>'class'</TT
+> indicate that some class features may be implemented externally in Fortran and some other features are compiled in a way that makes it possible to call them from Fortran. An example of a simple call to a Fortran function is given below
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>&#13;external FORTRAN class FOO is
+   foo(a:F_INTEGER,b:F_INTEGER):F_INTEGER;
+   -- a feature with a missing body is implemented externally
+   -- in Fortran.
+   -- Fortran definition:
+   -- INTEGER FUNCTION foo(A,B)
+   -- INTEGER A
+   -- INTEGER B
+   -- ...
+end;
+
+-- a call to an externally defined Fortran function
+i:F_INTEGER := FOO::foo(#F_INTEGER(1), #F_INTEGER(2));
+-- #F_INTEGER(1) creates a variable of Fortran type F_INTEGER and
+--  initializes it to 1,
+-- #F_INTEGER(2) does a similar job,but initializes a new variable to 2</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>F_INTEGER</TT
+> is a built-in type representing Fortran integers. A full list of builtin-in Fortran types will be given in <A
+HREF="fortran-datatypes.html"
+>unnamedlink</A
+>. Standard libraries provide a set of constructors and conversion routines for conversion from Sather to Fortran types and vice versa. The definition of feature <TT
+CLASS="LITERAL"
+>'foo'</TT
+> in external class FOO looks similar to abstract signatures in abstract classes. The implementation of external classes methods without bodies is assumed to be given in a corresponding language (Fortran in the case of 'foo'.) Such abstract signatures specify the interface from Sather code to Fortran code. </P
+><H2
+><A
+NAME="AEN2630"
+>13.1.2. Overall Organization</A
+></H2
+><P
+>External Fortran classes are used to provide both Sather/Fortran and Fortran/Sather interfaces.  External Fortran classes can contain methods of two kinds: bodyless routines indicating externally implemented features and methods with code bodies some of which could be called from Fortran code. External Fortran classes cannot be instantiated and exist only to provide a bidirectional interface from Sather to Fortran.</P
+><P
+>Only routines may have no body in the external Fortran classes (not iterators). Bodyess routines specify the interface for Sather code (both in external and "regular" Sather classes) to call Fortran code. They have Sather signatures corresponding to the Fortran functions and subroutines implementing these features.  Calls to such routines are compiled using the Fortran style name binding and parameter passing convention. The full correspondence between Fortran 77 types and Sather built-in Fortran classes is given in <A
+HREF="fortran-datatypes.html"
+>unnamedlink</A
+>.</P
+><P
+>Methods with bodies in external Fortran classes serve a dual purpose. Methods whose arguments and return types are a combination of Sather and external Fortran types are merely helper routines and iterators whose semantics is the same as that of regular routines and iterators. They could be called from any Sather or external classes and such calls support the Sather name binding and parameter passing convention. Code for such methods can contain all sorts of calls without restrictions.</P
+><P
+>If all argument types and a return type, if any, in a routine with a body are built-in Fortran types (e.g. F_INTEGER, F_REAL, etc.) , such routines are meant to be callable from Fortran. They are compiled using the Fortran name binding and parameter passing convention. In fact, they could be freely substituted for Fortran 77 subroutines and functions that perform the same functions. Such routines could be also called from Sather code, but these calls will also support the Fortran parameter passing convention which is often less efficient relative to regular Sather calls. There are no restrictions on the implementation of these function: they can freely use internally any methods implemented either in Sather or Fortran. Routines which are meant to be called from Fortran cannot be overloaded.</P
+><P
+>In the diagram, arrows indicate the direction of calls. For example, an arrow connecting Fortran classes with bodyless routines in External classes indicate calls in the regular Sather code to abstract routines in the external Fortran classes. The type of the arrow demonstrates that such calls are compiled using the Fortran style call name binding and parameter passing convention. On the other hand, calls from routines with bodies in the external Fortran classes into regular Sather classes are represented by a solid arrow which denotes the Sather call name binding and parameter passing convention.</P
+><P
+><IMG
+SRC="last.png"
+ALIGN="CENTER"
+ALT=""></P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>-- This is a Fortran definition for FOO
+INTEGER FUNCTION FOO(I,A,C)
+INTEGER I
+REAL A
+CHARACTER C
+....
+END
+
+external FORTRAN class FOO is
+   -- this routine is implemented externally in Fortran and could
+   -- be called in Sather like this: tmp::=FOO::foo(i,a,c)
+   foo(i:F_INTEGER,a:F_REAL,c:F_CHARACTER):F_INTEGER;
+
+   -- this routine could be called from both Sather and Fortran
+   -- all calls to bar (either from Sather or Fortran) use the
+   -- Fortran 77 parameter passing convention
+   bar(i:F_INTEGER,a:F_REAL) is
+      ...
+   end;
+
+   -- this routine can only be called in Sather since
+   -- argument size has a Sather type
+   helper(arr:F_ARRAY{F_INTEGER}, size:INT) is
+      ...
+      t::=foo(i,a,c);  --call uses Fortran parameter passing convention
+      bar(t,a);        --Fortran convention, but implemented in Sather
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In this example, a Fortran function implementing 'foo' is called in Sather code as if it were a regular Sather routine: FOO::foo(i,a,c). However, the call is generated using the Fortran name binding and parameter passing convention. Calls to 'bar' are compiled in a similar fashion; however, it could be called from both Sather or external Fortran code. Finally, 'helper' has both Sather and external Fortran types as arguments and therefore could be called from Sather code only.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>External Fortran class routines without bodies (abstract signatures) provide Sather/Fortran interface.</P
+></LI
+><LI
+><P
+>Routines with bodies could be called from Fortran if and only if their signatures contain only built-in Fortran types. Such routines can be also called from Sather. However, regardless of the way they are called, they always support the Fortran style name binding and parameter passing convention.</P
+></LI
+><LI
+><P
+>Methods with bodies whose signatures have non-Fortran types are regular Sather methods. They could be used as helper methods for the interface classes. They always support Sather style name binding and parameter passing.</P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="builtin2503.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="fortran-names.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Library Conventions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Name Binding</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

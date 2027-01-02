@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/vmi/cocot/tar.gz/cocot-1.2-20171118",
+ "version": "cocot-1.2-20171118",
+ "license": "BSD3CLAUSE",
+ "origin": "converters/cocot",
+ "package": "//pkgs/converters/cocot",
+ "tarball_sha256": "b718630ce3ddf79624d7dcb625fc5a17944cbff0b76574d321fb80c61bb91e4c",
+ "imported_patches": [],
+ "result_digest": "91aabbfc715e17fb9abd89b2afe0032dd725fac44557b0c5bff2dd2b396d4166",
+ "dropped_build_files": []
+}

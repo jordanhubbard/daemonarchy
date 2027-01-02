@@ -1,0 +1,12 @@
+2003-05-03
+  "Final product" for Senior Project assignment.
+
+2003-03-09
+  The new version, tsito-0.3.2,  has officially surpassed the old.  This
+version knows about mating conditions, draws by material (cant cross river)
+and is much faster.  You can now set the depth as high as 7 and get reasonably
+fast responces.  This was done through move ordering and killer move heuristics.
+The next version will have a transposition table so should be much faster.
+
+2003-03-07
+  First release of new architecture.  Changed name to 'tsito'.

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/justinmeza/lci/tar.gz/v1.3",
+ "sha256": "56a77f8a19e6284868e609dad0e4f1d7c9fe59a61398e338726b58016c1eecef",
+ "strip_prefix": "lci-1.3",
+ "version": "v1.3",
+ "license": "GPLv3",
+ "origin": "lang/lci",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9dbb5ebd4a4c5dd48e59604c1a489be24f38cd16ebed2cb36ce394a256e41e29",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

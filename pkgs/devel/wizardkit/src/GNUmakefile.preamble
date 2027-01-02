@@ -1,0 +1,11 @@
+# GNUmakefile.preamble
+#
+# Preamble makefile for the WizardKit framework
+#
+# Copyright (c) 2006, by Saso Kiselkov
+#
+# For license details please see the file COPYING included with this
+# source distribution package.
+
+ADDITIONAL_OBJCFLAGS += -W -Wall -Wno-import -Wno-unused
+ADDITIONAL_CFLAGS += -W -Wall

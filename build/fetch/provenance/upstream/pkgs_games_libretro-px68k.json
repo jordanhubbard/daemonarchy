@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/libretro/px68k-libretro/tar.gz/4c7542e34df71e3ebab77b5867901747d58dbb38",
+ "version": "0.20230114",
+ "license": "GPLv2",
+ "origin": "games/libretro-px68k",
+ "package": "//pkgs/games/libretro-px68k",
+ "tarball_sha256": "03e375904bfb47499d53817996f0e6a1dd6c503865ed2af0f045ca35933ed9ec",
+ "imported_patches": [],
+ "result_digest": "9afff9cedc939bb1130cf49b2a43f887a2571abd6087bfe367f489b1392044f7",
+ "dropped_build_files": []
+}

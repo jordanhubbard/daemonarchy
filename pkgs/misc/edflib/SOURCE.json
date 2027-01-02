@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/EDFlib-v1.27.tar.gz",
+ "sha256": "f38731e6928faeb145e048f0d64c0141e9b7f74506b0abb476d369fdd20b07a3",
+ "strip_prefix": "EDFlib-v1.27",
+ "version": "1.27",
+ "license": "BSD3CLAUSE",
+ "origin": "misc/edflib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-edflib.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "0e2f3fa52033f59e9dbfd6607bd6e413a635d210b7299bd5d203e112caa851e0",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/tarjanm-movidius/cutmp3/tar.gz/v4.0",
+ "version": "v4.0",
+ "license": "GPLv2+",
+ "origin": "audio/cutmp3",
+ "package": "//pkgs/audio/cutmp3",
+ "tarball_sha256": "ea30f42fe462b5fdec7efc5510cae740f3f3ea007758cffcfa6cdb95657728b3",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "e14f5c33a84b56982c9c33114980814a72c305aa1d9639b8f432d8902214199d",
+ "dropped_build_files": []
+}

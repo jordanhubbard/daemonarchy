@@ -1,0 +1,247 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Overloading</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="PREVIOUS"
+TITLE="Parametrized Abstract Classes"
+HREF="parameterized1792.html"><LINK
+REL="NEXT"
+TITLE="Operator Redefinition"
+HREF="operators.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="parameterized1792.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 6. Parametrized Classes and Arrays</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="operators.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="PARAMETERIZED-OVERLOADING"
+>6.5. Overloading</A
+></H1
+><P
+>There are two aspects to the use of  overloading in a parametrized class - one aspect is the behavior of the interface of the parametrized class itself, and the other aspect is calls within the parametrized class where one or more arguments have the type of one of the type parameters, or is related to the type parameters through static type inference (see .</P
+><H2
+><A
+NAME="AEN1806"
+>6.5.1. Overloading In the Parametrized Class Interface</A
+></H2
+><P
+>Argument with the type of a class parameter cannot be used to resolve overloading (such an argument is similar to an 'out' argument or a return type in this respect).
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO{T1&#60;$STR ,T2&#60;$ELT} is
+   bar(a:T1);  -- (1)
+   bar(a:T2);  -- (2)</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Even though the type bounds for T1 and T2 are distinct and one is more specific than the other, this is not a sufficient constraint on the actual instantiation of  the parameter.  In a class such as</P
+><P
+>FOO{ARRAY{INT}, ARRAY{INT}}</P
+><P
+>for instance, the two versions of 'bar' will essentially be identical.</P
+><H2
+><A
+NAME="AEN1813"
+>6.5.2. Overloading Resolution within the Parametrized Class</A
+></H2
+><P
+><I
+CLASS="EMPHASIS"
+>Note: The current ICSI compiler does not yet have this behaviour implemented. In the current compiler,  overloading resolution is based on the actual instantiated class.</I
+></P
+><P
+>For all calls within the parametrized class, the resolution of overloading is done with respect to the type bounds of the parameters.  Consider a class that makes use of output streams
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $OSTREAM is
+   plus(s:$STR);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>A parametrized class can then write to any output stream
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO{S &#60; $OSTREAM} is
+   attr x,y:INT;
+
+   describe(s:S) is
+      s + "Self is:";
+      s + x;
+      s + ",";
+      s + y;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now, suppose we instantiate the class <TT
+CLASS="LITERAL"
+>FOO</TT
+> with a <TT
+CLASS="LITERAL"
+>FILE</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FILE &#60; $OSTREAM is
+   plus(s:$STR) is ... -- (1)
+   plus(s:INT) is ...  -- (2)
+
+a:FOO{FILE} := ..
+f:FILE := FILE::open_for_read("myfile");
+a.describe(f)</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Only <TT
+CLASS="LITERAL"
+>'(1) plus($STR)'</TT
+> will be called in <TT
+CLASS="LITERAL"
+>FOO{FILE},</TT
+> even though the more specific <TT
+CLASS="LITERAL"
+>'(2) plus(INT)'</TT
+>  is available in <TT
+CLASS="LITERAL"
+>FILE</TT
+>. </P
+><P
+>The reason for this behavior is to preseve the ability to analyze a stand alone class, which is needed for separate compilation of parametrized classes - this requires that the behavior of the parametrized class be completely determined by the typebounds and not based on the existance of specialized overloaded routines in particular instantiations.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="parameterized1792.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="operators.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Parametrized Abstract Classes</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Operator Redefinition</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

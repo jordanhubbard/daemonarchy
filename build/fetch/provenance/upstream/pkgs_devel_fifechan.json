@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/fifengine/fifechan/tar.gz/0.1.5",
+ "version": "0.1.5",
+ "license": "LGPL21+",
+ "origin": "devel/fifechan",
+ "package": "//pkgs/devel/fifechan",
+ "tarball_sha256": "29be5ff4b379e2fc4f88ef7d8bc172342130dd3e77a3061f64c8a75efe4eba73",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "dc6aa74ca704a7394c238bb333b5f13e11edfe28f331098dde20c9dab7c97e3f",
+ "dropped_build_files": []
+}

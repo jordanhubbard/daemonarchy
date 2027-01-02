@@ -1,0 +1,7 @@
+TestSweeper version NA, id NA
+input: ./tester --alpha '1.23+2.34i,1.23-2.34i' --dim 100 sort6
+                                                                                                                             
+type       m       n       k    nb      alpha  beta     error  time (ms)       Gflop/s  ref time (ms)   ref Gflop/s  status  
+   d     100     100     100   384   1.2+2.3i   2.7  1.23e-15  ---------  ------------  -------------  ------------  pass    
+   d     100     100     100   384   1.2-2.3i   2.7  1.23e-15  ---------  ------------  -------------  ------------  pass    
+All tests passed.

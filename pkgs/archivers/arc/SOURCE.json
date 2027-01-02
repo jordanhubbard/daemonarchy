@@ -1,0 +1,28 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ani6al/arc/tar.gz/5.21q",
+ "sha256": "bde44648d0c451852612da2256f5a7e48b97d0d625ba88b903d7f223959528cc",
+ "strip_prefix": "arc-5.21q",
+ "version": "5.21q",
+ "license": "GPLv2",
+ "origin": "archivers/arc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-arc.c",
+  "patches/patch-arc.h",
+  "patches/patch-arcadd.c",
+  "patches/patch-arccvt.c",
+  "patches/patch-arcdata.c",
+  "patches/patch-arcdos.c",
+  "patches/patch-arcext.c",
+  "patches/patch-arcio.c",
+  "patches/patch-arclzw.c",
+  "patches/patch-arcmisc.c",
+  "patches/patch-arcrun.c",
+  "patches/patch-arcunp.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "53315666007389b80b76fe34f6a62a288af4d28ee250a78d7847f62410ad4d26"
+}

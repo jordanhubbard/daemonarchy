@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/dMagnetic_0.37.tar.bz2",
+ "sha256": "ad812bb515bc972e23930d643d5abeaed971d550768b1b3f371bd0f72c3c2e89",
+ "strip_prefix": "dMagnetic_0.37",
+ "version": "0.37",
+ "license": "BSD2CLAUSE",
+ "origin": "games/dMagnetic",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c8241757c563b7072c133b3471cbab1a4cc30915e4a7c63bf23105a33c99dc71"
+}

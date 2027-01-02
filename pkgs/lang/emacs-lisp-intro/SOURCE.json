@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/emacs-lisp-intro-2.04.tar.gz",
+ "sha256": "6f5ac38dab45a27811144b134b483c3b14a5b0bf8c7911de9e86143fb5d29b97",
+ "strip_prefix": "emacs-lisp-intro-2.04",
+ "version": "2.04",
+ "license": "",
+ "origin": "lang/emacs-lisp-intro",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-emacs-lisp-intro.texi"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b5feef0e597ab7a200582c6ed18bfdb6651313e086d87e608105639389314b20"
+}

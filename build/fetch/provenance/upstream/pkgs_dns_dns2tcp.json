@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dns2tcp_0.5.2.orig.tar.gz",
+ "version": "0.5.2",
+ "license": "GPLv2",
+ "origin": "dns/dns2tcp",
+ "package": "//pkgs/dns/dns2tcp",
+ "tarball_sha256": "ea9ef59002b86519a43fca320982ae971e2df54cdc54cdb35562c751704278d9",
+ "imported_patches": [
+  "patches/patch-client_main.c",
+  "patches/patch-common_includes_debug.h",
+  "patches/patch-server_main.c"
+ ],
+ "result_digest": "140d271427460018d7cfd5596bd2e0acfb097a2f37c3693344695d9b967cfc95",
+ "dropped_build_files": []
+}

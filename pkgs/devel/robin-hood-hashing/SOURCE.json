@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/martinus/robin-hood-hashing/tar.gz/3.11.5",
+ "sha256": "3693e44dda569e9a8b87ce8263f7477b23af448a3c3600c8ab9004fe79c20ad0",
+ "strip_prefix": "robin-hood-hashing-3.11.5",
+ "version": "3.11.5",
+ "license": "MIT",
+ "origin": "devel/robin-hood-hashing",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1df73b289445f4d0acf71efd77053aa1ecf694671de7bf88473acbc6b9ffeedb",
+ "dropped_files": [
+  ".gitignore",
+  "build/.gitignore",
+  "src/external_cmake/.gitignore"
+ ]
+}

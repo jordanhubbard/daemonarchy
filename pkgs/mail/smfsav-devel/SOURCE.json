@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/smf-sav-reloaded-2.1.tar.gz",
+ "sha256": "3e3fd5deed7ea30204b8ed1be0bba7da8bd0b5af055aa72e9094e2a6b5891760",
+ "strip_prefix": "smf-sav-reloaded-2.1",
+ "version": "2.1",
+ "license": "GPLv2+",
+ "origin": "mail/smfsav-devel",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-readme",
+  "patches/patch-smf-sav.c",
+  "patches/patch-smf-sav.conf"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d6adf804d10d6ea862fa2b7793c58fa006ecdae75a04718529c3d2bd29cad79b"
+}

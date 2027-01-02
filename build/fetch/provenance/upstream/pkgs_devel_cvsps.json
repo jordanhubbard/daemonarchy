@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cvsps-2.1.tar.gz",
+ "version": "2.1",
+ "license": "GPLv2",
+ "origin": "devel/cvsps",
+ "package": "//pkgs/devel/cvsps",
+ "tarball_sha256": "91d3198b33463861a581686d5fcf99a5c484e7c4d819384c04fda9cafec1075a",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-cvsps.1",
+  "patches/patch-cvsps.c"
+ ],
+ "result_digest": "a8da52bcbcf93d8c6ac0811e3e13f47d43e35bbd503d5ab4bf64a9031f46c1a1",
+ "dropped_build_files": []
+}

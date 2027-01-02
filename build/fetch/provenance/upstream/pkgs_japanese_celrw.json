@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/celrw-0.16.tar.bz2",
+ "version": "0.16",
+ "license": "",
+ "origin": "japanese/celrw",
+ "package": "//pkgs/japanese/celrw",
+ "tarball_sha256": "a3a14d9b3657587340fb2478f0b392ec43feafa93356d7e9a9f207371081afed",
+ "imported_patches": [],
+ "result_digest": "9c25e097cb434f543d5a2c59364e259cd9280a9bf33e346a1fd3e8a27e5ab69c",
+ "dropped_build_files": []
+}

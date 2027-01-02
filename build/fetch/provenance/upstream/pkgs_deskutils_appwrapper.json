@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/AppWrapper.0.1.tar.gz",
+ "version": "0.1",
+ "license": "GPLv2",
+ "origin": "deskutils/appwrapper",
+ "package": "//pkgs/deskutils/appwrapper",
+ "tarball_sha256": "665ec369765c140789df2a4f298bccdee05cc9e5ade8688d18c6b61114404935",
+ "imported_patches": [],
+ "result_digest": "21a6cbf88c57b28dc40aa872f33454f015950fa63103eab16b4e818c4b246567",
+ "dropped_build_files": []
+}

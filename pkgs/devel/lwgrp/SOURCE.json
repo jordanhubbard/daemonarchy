@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/lwgrp-1.0.6.tar.gz",
+ "sha256": "9f697978361b4bd9914beaaafffcee0b62a480a9a7dd3d75176910cebda81438",
+ "strip_prefix": "lwgrp-1.0.6",
+ "version": "1.0.6",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/lwgrp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "223878b828c2e5be0ff0f089142fc6c19df767f573b353e0b538a9ef630b67e8"
+}

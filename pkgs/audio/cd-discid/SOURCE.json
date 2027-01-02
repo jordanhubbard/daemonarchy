@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/taem/cd-discid/tar.gz/1.4-14-ga69bd89",
+ "sha256": "b417d2dfb8e4ada8160d12af643ffd95d0a203125265dfe2b7d25a00ed9ae3a4",
+ "strip_prefix": "cd-discid-1.4-14-ga69bd89",
+ "version": "1.4-14-ga69bd89",
+ "license": "GPLv2",
+ "origin": "audio/cd-discid",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "abc1894d9d1b3e709460ad81b9bec795ff9122a921438ff53be11ee8cf6c6d46",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

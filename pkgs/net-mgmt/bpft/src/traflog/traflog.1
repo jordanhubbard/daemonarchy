@@ -1,0 +1,215 @@
+.\" Copyleft 2001 Stas Degteff <g@grumbler.org>
+.\"
+.\" $Id: traflog.1,v 1.4 2003/03/26 18:59:25 stas_degteff Exp $
+.\"
+.Dd November 11, 2001
+.Dt TRAFLOG 1
+.Os
+
+.Sh NAME
+.Pp
+.Nm traflog
+.Nd show traffic statistics collected and stored by trafd.
+
+.Sh WELCOME
+.Pp
+.Cm This man page currently "under construction". Welcome to writing!
+
+.Sh SYNOPSIS
+.Pp
+.Nm traflog
+.Op Fl V
+.Nm traflog
+.Fl l
+.Op Fl i Ar iface | file
+.Op Fl b Ar num
+.Op Fl e Ar num
+.Op Fl r
+.Nm traflog
+.Fl d
+.Op Fl i Ar iface | file
+.Op Fl fnN
+.Op pattern | Fl F Ar file
+.Nm traflog
+.Op Fl aAfnNrs
+.Op Fl i Ar iface | file
+.Op Fl b Ar num
+.Op Fl e Ar num
+.Op Fl o Ar format
+.Op Fl w Ar file
+.Op Fl S Ar order
+.Op pattern | Fl F Ar file
+
+.Sh DESCRIPTION
+.Pp
+.Nm traflog
+show traffic statistic from
+.Nm trafd
+statistics file (see
+.Xr trafd 8 ) .
+.Pp
+
+.Cm There need write detailed description...
+
+.Pp
+Default output formatted to 7 columns:
+.Bl -tag -width 11n -enum
+.It From
+packet's source address
+.It (from) Port
+packet's source port (for tcp or udp)
+.It To
+packet's destination address
+.It (to) Port
+packet's destination port (for tcp or udp)
+.It Proto
+protocol (see
+.Xr protocols 5
+and
+.Pa /etc/protocols )
+.It Data
+size of the packet data frame
+.It All
+full size of the IP packet (traffic value)
+.El
+
+.Sh OPTIONS
+.Pp
+.Bl -tag -width 8n
+.It Fl a
+Output all log file records (default only one last).
+.It Fl A
+Resolve local network and broadcast adresses (default not resolved).
+.It Fl b
+Begin record number (-b "#24") or time (-b yymmddhhmm).
+.It Fl d
+Print pattern table (use for test pattern).
+.It Fl e
+End record number (-e "#26") or time (-e yymmddhhmm).
+.It Fl f
+Resolve addresses only for hosts in local network.
+.It Fl F
+Read pattern expression from file.
+.It Fl i Ar iface | file
+Interface name which trafd listen traffic or trafd data file name.
+.It Fl l
+Print records list of the log file.
+.It Fl n
+Don't resolve addresses to host names.
+.It Fl N
+Output only host names (without domain name).
+.It Fl o
+Format output by named template described in file "traflog.format"
+.It Fl r
+Print only number of records; otherwise print traffic count in Kb
+.It Fl s
+Output summary traffic.
+.It Fl S Ar order
+Sort output in specified order:
+.Bl -tag -width 8n -indent
+.It f, from
+.It t, to
+.It b, bytes
+.It s, srcport
+.It d, dstport
+.El
+.It Fl V
+Print version number and exit.
+.It Fl w Ar file
+Binary output to file
+.It pattern
+Filter expression (see later).
+.El
+
+.Sh USAGE
+.Pp
+Traflog output details:
+.Bl -tag -width 8n -indent
+.It From
+Source IP address (numeric) or domain name (FQDN)
+.It Srcport
+Source IP port (number or name from /etc/services)
+.It To
+Destination IP address (numeric) or domain name (FQDN)
+.It Dstport
+Destination IP port (number or name from /etc/services)
+.It Proto
+IP protocol (name from /etc/protocols; if not found then prints 'unkn')
+.It Data
+IP data frame summary sizes for this line (sub-protocol datagra sizes summ)
+.It All
+IP datagram summary sizes for this line (IP traffic value)
+.El
+
+.Pp
+To display all possible protocol names edit /etc/protocols (or take new file
+from IANA http/ftp server) please.
+
+.Pp
+.Cm To be continued... (Write it, please!)
+
+.Sh EXAMPLES
+
+.Cm This section also wait for writers...
+
+.Ss Pattern examples
+.Pp
+from turbo.nsk.su  to ns.nsk.su  port domain
+.Pp
+to all  port ftp  port ftp-data
+.Pp
+from TURBONET  to all
+.Pp
+from 192.188.187.127 mask 255.255.255.224 port all
+.Pp
+from all  to 144.206.0.0  proto tcp
+
+
+.Sh EXIT STATUS
+.Pp
+.Bl -tag -width 4n
+.It Sy 0
+Success.
+.It Sy !=0
+Error (see log)
+.El
+
+.Sh FILES
+.Pp
+.Pa /var/log/trafstat.log
+.Dl log file.
+
+.Sh COMPATIBILITY
+Tested on:
+BSDI BSD/386 1.0 (BPFT versions 1.0-2.0),
+.Fx 2.2.8
+(BPFT version 2.0),
+.Fx 3.0
+and above,
+.Fx 4.0
+and above (BPFT version 3.0 and above).
+.Pp
+BPFT versions 3.*, 4.* work only on
+.Fx 3.0
+and above: requred library
+.Nm pcap
+(see
+.Xr pcap 3 )
+not included into previous versions of the
+.Fx
+
+.Sh SEE ALSO
+.Xr trafstatd 8 ,
+.Xr trafd 8 ,
+.Xr traflog 1 ,
+.Xr trafshow 1 ,
+.Xr bpf 4 ,
+.Xr pcap 3 .
+
+.Sh AUTHORS
+.An Vladimir Vorobyev Aq bob@turbo.nsk.su
+.Dl autor of the BPFT project, versions 1.0..2.0
+.An Vitaly V. Belekhov Aq vitaly@riss-telecom.ru
+.Dl 3.0 release
+.An Stas Degteff Aq g@grumbler.org
+.Dl 4.0 release, man pages

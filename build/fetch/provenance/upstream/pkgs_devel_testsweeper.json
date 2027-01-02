@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/testsweeper-2025.05.28.tar.gz",
+ "version": "2025.05.28",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/testsweeper",
+ "package": "//pkgs/devel/testsweeper",
+ "tarball_sha256": "10a6584ec719bdf64ee60367917534f670c2bf82dc3a7970f707c68c0f9d2e96",
+ "imported_patches": [],
+ "result_digest": "9663703f16c7ee188c2ebdcc100f7c19192fdfbf975133dd33480ed14756afa8",
+ "dropped_build_files": []
+}

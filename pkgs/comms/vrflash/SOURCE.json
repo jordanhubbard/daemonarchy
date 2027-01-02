@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/vrflash-0.24.tar.gz",
+ "sha256": "ae71682c63b6e47dd77115dfcd20d62ccf0b8c769d275f66e0936308ced74bbf",
+ "strip_prefix": "vrflash-0.24",
+ "version": "0.24",
+ "license": "GPLv2+",
+ "origin": "comms/vrflash",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-port.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f5a2adc31a29584a68bd67943267bca1b13679889f446c3992c0e5cd53b789d9"
+}

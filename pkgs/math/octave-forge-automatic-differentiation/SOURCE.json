@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/StevenWaldrip/Automatic-Differentiation/tar.gz/1.0.1",
+ "sha256": "5fdcfaf009ba240bdec5703ca1d230af59b16f8e5173403ddb7f1899cf7d68e7",
+ "strip_prefix": "Automatic-Differentiation-1.0.1",
+ "version": "1.0.1",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-automatic-differentiation",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-DESCRIPTION"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5fd6c9e9a6c9f55998368a788fa1e8c0cd2bcc3b5eb44005f78982d1debc69ab"
+}

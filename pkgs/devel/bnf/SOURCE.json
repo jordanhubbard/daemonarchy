@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bnf-1.6.10.tar.gz",
+ "sha256": "137268e524463cb2518ebdfbeb0ccd3d18e4dc55c9e7315a009bb344562432e0",
+ "strip_prefix": "bnf-1.6.10",
+ "version": "1.6.10",
+ "license": "GPLv2",
+ "origin": "devel/bnf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "facf1720f6adfc2efd38c39c6b3fa919cdeb9996b037a6bb578e5c30b1706ce6"
+}

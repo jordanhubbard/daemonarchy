@@ -1,0 +1,14 @@
+# GNUmakefile.postamble
+#
+# Postamble makefile for the WizardKit framework
+#
+# Copyright (c) 2006, by Saso Kiselkov
+#
+# For license details please see the file COPYING included with this
+# source distribution package.
+
+after-clean::
+	rm -rf Documentation
+
+after-distclean::
+	rm -fr Documentation

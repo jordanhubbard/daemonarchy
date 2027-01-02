@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hcs12mem-1.4.1.tar.gz",
+ "version": "1.4.1",
+ "license": "",
+ "origin": "devel/hcs12mem",
+ "package": "//pkgs/devel/hcs12mem",
+ "tarball_sha256": "790e90a0a750659c975cb63eab16e3d56e1dc8e30f65c8078b1851b0f47dd848",
+ "imported_patches": [],
+ "result_digest": "995711e6fc7d062dfe2e04e37ea4c897d100bf36a4b951b862d172f659e8af29",
+ "dropped_build_files": []
+}

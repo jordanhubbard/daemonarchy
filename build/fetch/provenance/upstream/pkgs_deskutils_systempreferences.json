@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/SystemPreferences-1.2.0.tar.gz",
+ "version": "1.2.0",
+ "license": "GPLv2",
+ "origin": "deskutils/systempreferences",
+ "package": "//pkgs/deskutils/systempreferences",
+ "tarball_sha256": "690cfd28552c5883fe06a89283f44574f41d937627b41c8435743f07e360e7b9",
+ "imported_patches": [],
+ "result_digest": "70b7bc76ad99017fc16ac7abd064248515e8d102573c9eac5058ccf5f7c462e7",
+ "dropped_build_files": []
+}

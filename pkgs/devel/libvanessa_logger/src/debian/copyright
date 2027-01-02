@@ -1,0 +1,22 @@
+vanessa-logger
+Generic logging layer
+Copyright (C) 2000-2009  Simon Horman <horms@verge.net.au>
+
+This copyright covers all materials supplied with vanessa-logger
+including, but not limited to:
+  The library itself
+  Sample code
+  Documentation
+  Packaging information for RPM and Debian
+
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 2.1 of the License, or (at your option) any later version.
+
+The complete text of the LGPL license can be found in on Debian
+systems at /usr/share/common-licenses/LGPL.
+
+This package is available by FTP from:
+ftp://ftp.vergenet.net/pub/vanessa/vanessa_logger/
+

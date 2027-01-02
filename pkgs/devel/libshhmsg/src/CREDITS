@@ -1,0 +1,7 @@
+Louis W. Erickson <loue@skylight.com> added both nice functionality
+and documentation. See the ChangeLog file for details.
+
+Oohara Yuuma <oohara@libra.interq.or.jp> fixed a couple of bugs.
+
+Emanuele Rocca <ema@debian.org> fixed usage of fprintf without format
+string.

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/fl-core-1.0.2.tar.gz",
+ "sha256": "39e8b73ff29d1e8d11c5bafc436c01821c70e0a6ffb1f8906176c8e097751e59",
+ "strip_prefix": "fl-core-1.0.2",
+ "version": "1.0.2",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-fl-core",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d03fd72e14b0f92bcaecfc5b1bdee61695528c695dac7e896e53e8d014ed64f5"
+}

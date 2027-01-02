@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/openldap/openldap/tar.gz/LMDB_0.9.36",
+ "version": "LMDB_0.9.36",
+ "license": "OPENLDAP",
+ "origin": "databases/lmdb0",
+ "package": "//pkgs/databases/lmdb0",
+ "tarball_sha256": "90a595ea500074af61b213464452d8d212405261094667a686357467ae7b57b9",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "b6cd518ea8a7709f917a58dc5197bc40f1c98b3728ad8084fe3de0ac174e4ec0",
+ "dropped_build_files": []
+}

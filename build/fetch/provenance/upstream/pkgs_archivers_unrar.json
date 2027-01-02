@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/unrarsrc-7.2.7.tar.gz",
+ "version": "7.23",
+ "license": "UNRAR",
+ "origin": "archivers/unrar",
+ "package": "//pkgs/archivers/unrar",
+ "tarball_sha256": "01d903a7dcf413cb2925696d7796e48e38d471f79bfe7ef3ad2aebf6c12dbefd",
+ "imported_patches": [
+  "patches/patch-crc.cpp",
+  "patches/patch-os.hpp",
+  "patches/patch-rijndael.cpp",
+  "patches/patch-rijndael.hpp"
+ ],
+ "result_digest": "6c0575c1d8f3d94d7913405839d7401bbdb382a7b6330e052ca5145c893af271",
+ "dropped_build_files": []
+}

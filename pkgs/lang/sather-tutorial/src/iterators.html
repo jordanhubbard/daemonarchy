@@ -1,0 +1,388 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Loops and Iterators</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="A Running Example: Employees"
+HREF="employee.html"><LINK
+REL="NEXT"
+TITLE="Defining Iterators"
+HREF="iterators873.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="employee.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="iterators873.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="ITERATORS"
+>Chapter 3. Loops and Iterators</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>3.1. <A
+HREF="iterators.html#AEN829"
+>Using iterators</A
+></DT
+><DT
+>3.2. <A
+HREF="iterators873.html"
+>Defining Iterators</A
+></DT
+><DT
+>3.3. <A
+HREF="iterators1034.html"
+>Iterator Examples</A
+></DT
+></DL
+></DIV
+><P
+>Until now  we have only made use of the simple loop constructs, while! and until!.  These are similar to the loop constructs found in other languages, aside from the terminal '!'. However, that terminal '!' hides something very special about these loop constructs in Sather; a programmer can define such looping constructs as easily as he or she could define a standard routine.  Once defined, they may be used as conveniently as the while! and until! iterators.</P
+><P
+>To a first approximation, iterators are like streams that can "yield" different values on successive loop iterations. When an iterator has no more values to yield, it "quit"s.  This,  in turn, terminates the enclosing loop.</P
+><P
+>Iterators are defined as class features, just like routines, but iterator names must terminate with an '!'. When an iterator is called, it executes the statements in its body in order. If it executes a <TT
+CLASS="LITERAL"
+>yield</TT
+> statement, control is returned to the caller. In this, the iterator is similar to a coroutine whose state remains persistent over multiple calls.  Subsequent calls on the iterator resume execution with the statement following the <TT
+CLASS="LITERAL"
+>yield</TT
+> statement. If an iterator executes <TT
+CLASS="LITERAL"
+>quit</TT
+> or reaches the end of its body, control passes immediately to the end of the innermost enclosing loop statement in the caller and no value is returned.</P
+><H1
+><A
+NAME="AEN829"
+>3.1. Using iterators</A
+></H1
+><H2
+><A
+NAME="AEN831"
+>3.1.1. <I
+CLASS="EMPHASIS"
+>loop</I
+> statements</A
+></H2
+><P
+>Iteration is done with <I
+CLASS="EMPHASIS"
+>loop statements</I
+>, used in conjunction with iterator calls. In the absence of iterator calls, a loop statement simply executes an infinite loop.  The difference between an iterator call and a routine call is that the iterator call "remembers" its state after it yields a value and, on subsequent calls, it simply resumes execution.  The "lifetime" of an iterator usually includes several calls within a particular loop.  Hence, an execution state is maintained for each iterator call textually enclosed within a loop - this execution state will be used to "remember"  the state of  the iterator between invocations. When a loop is entered, the execution state of all enclosed iterator calls is initialized. When an iterator is encountered, control is transferred to the iterator until the iterator "yields" control.  Just as a routine may provide a value when it returns, so too an iterator may provide a value when it yields.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum: INT := 0;
+loop sum := sum + 1.upto!(10); end;
+#OUT + sum + '\n';              -- Prints sum of integers from 1 to 10</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Instead of yielding control back to the enclosing loop, an iterator may also terminate or quit, which terminates the enclosing loop.</P
+><P
+>Note that each loop may contain more than one iterator call, thus providing much more flexibility than conventional languages.  When any of the iterators terminates, the whole loop terminates, and execution continues at the next statement after the loop.</P
+><H2
+><A
+NAME="AEN839"
+>3.1.2. Built-in iterators</A
+></H2
+><P
+>The <TT
+CLASS="LITERAL"
+>until!</TT
+>, <TT
+CLASS="LITERAL"
+>while!</TT
+> and <TT
+CLASS="LITERAL"
+>break!</TT
+> iterators are built-in.  They have the standard definitions of until, while and break in other languages and may occur anywhere in the loop body.  <TT
+CLASS="LITERAL"
+>while!</TT
+> expressions are iterator calls which take a single boolean argument that is re-evaluated on each iteration. They yield when the argument is true and quit when it is false.  <TT
+CLASS="LITERAL"
+>until!</TT
+> expressions are iterator calls which take a single boolean argument that is re-evaluated on each iteration. They yield when the argument is false and quit when it is true.  <TT
+CLASS="LITERAL"
+>break!</TT
+> expressions are iterator calls which immediately quit when they are called.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+i:INT := 0;
+loop while!(i &#60; 5);
+   sum := sum + i;
+   i := i + 1;
+end;
+#OUT+ "Sum=" + sum + '\n';         -- Prints out Sum=10</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>break!</TT
+> iterator can be used to terminate a loop at any time. We illustrate this with the bubble sort routine show below, which terminates the first time a pass through the data occurs with no order change.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>bubble_sort(a:ARRAY{INT}) is
+   loop
+      done: BOOL := true;
+      i:INT := 0;   -- Loop until the "break!" is encountered
+      loop until!(i = (a.size-2));
+         if a[i] &#62; a[i+1] then
+            done := false
+            swap(inout a[i], inout a[i+1]);
+         end;
+         i := i + 1;
+      end;
+      if done then
+         break!;
+      end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>'swap'</TT
+> routine is as we have described earlier.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>swap(inout x:INT, inout y:INT) is
+   tmp:INT := x;
+   x := y;
+   y := tmp;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the above <TT
+CLASS="LITERAL"
+>'bubblesort'</TT
+> routine could easily be rewritten to only use <TT
+CLASS="LITERAL"
+>until!</TT
+>.  </P
+><P
+>In addition to the built-in iterators, there are many commonly used iterators in the INT class that provide for interation over a range of values.  For instance, the iterator <TT
+CLASS="LITERAL"
+>upto!</TT
+> yileds successive integer values.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT:= 0;
+loop
+   sum := sum + 10.upto!(20);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>upto!</TT
+> iterator returns successive integers from 10 upto 20, inclusive.  Below, are examples of a few other common iterators
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>i:INT := 10;
+sum:INT := 0;
+loop
+   11.times!;
+   sum := sum + i;
+   i := i + 1;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>'times'</TT
+> iterator yields a certain number of times.  For iterating over a range with a certain stride, use the <TT
+CLASS="LITERAL"
+>'step'</TT
+> iterator
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+loop
+   sum := sum + 18.step!(11,2);
+end;
+-- The first argument is the number of iterations, 11 in this case
+-- the second argument is the stride</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The following example counts 11 even numbers starting at 18</P
+><P
+>The <TT
+CLASS="LITERAL"
+>'step_upto!'</TT
+> iterator is similar, but instead of specifying a number of iterations, it specifies the maxium value to be reached
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+loop
+   sum := sum + 18.step_upto!(40,2);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The following loop is equivalent to the preceeding one.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="employee.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="iterators873.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>A Running Example: Employees</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Defining Iterators</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

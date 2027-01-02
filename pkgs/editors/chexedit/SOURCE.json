@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/hexedit-0.9.7.tar.gz",
+ "sha256": "3d15ab33dae9014180cc3d54636aaab4d9c88257f7a2d1cfda490d1bfa6e043a",
+ "strip_prefix": "hexedit-0.9.7",
+ "version": "0.9.7",
+ "license": "GPLv2+",
+ "origin": "editors/chexedit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-docs-hexedit.1",
+  "patches/patch-misc.c",
+  "patches/patch-src-file.c",
+  "patches/patch-src-init.c",
+  "patches/patch-src-search.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4c5cd0c93e576d0202ec1ec47d7ecc6c59b1d628863b76e9c6430b1f0f20cdd0"
+}

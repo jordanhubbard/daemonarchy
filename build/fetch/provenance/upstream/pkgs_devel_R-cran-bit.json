@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bit_4.6.0.tar.gz",
+ "version": "4.6.0",
+ "license": "GPLv2+",
+ "origin": "devel/R-cran-bit",
+ "package": "//pkgs/devel/R-cran-bit",
+ "tarball_sha256": "48fe21c5d04c7b724d695eeb60074395c0c631a7fb234e2075de92471445de08",
+ "imported_patches": [],
+ "result_digest": "c95ef13151a4dc11c2c78d6eb9ce31f155dcdab2c5a61894eeb03cd8d105f4ff",
+ "dropped_build_files": []
+}

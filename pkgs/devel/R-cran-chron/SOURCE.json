@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/chron_2.3-63.tar.gz",
+ "sha256": "473520749fec23e2395ba43d54e0b5f0594f9b4c74edd6608edf10da9ec4128f",
+ "strip_prefix": "chron",
+ "version": "2.3-63",
+ "license": "GPLv2",
+ "origin": "devel/R-cran-chron",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9addbf67d6fe95f8ea7c2a5fb1f67dca2b13a49929c925689edc187ead2916f4"
+}

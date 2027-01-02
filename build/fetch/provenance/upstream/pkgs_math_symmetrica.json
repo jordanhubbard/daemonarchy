@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/symmetrica-3.1.0.tar.bz2",
+ "version": "3.1.0",
+ "license": "PD",
+ "origin": "math/symmetrica",
+ "package": "//pkgs/math/symmetrica",
+ "tarball_sha256": "46137328f5dfae50167356ed9bcdf0aadef9dcb70553d3788106dc7c5b890ee8",
+ "imported_patches": [],
+ "result_digest": "6346ff64f372a2977323f495c364a990b4bbfb25f1a45bbb8d23410d380413c4",
+ "dropped_build_files": []
+}

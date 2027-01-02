@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/tarjanm-movidius/cutmp3/tar.gz/v4.0",
+ "sha256": "ea30f42fe462b5fdec7efc5510cae740f3f3ea007758cffcfa6cdb95657728b3",
+ "strip_prefix": "cutmp3-4.0",
+ "version": "v4.0",
+ "license": "GPLv2+",
+ "origin": "audio/cutmp3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e14f5c33a84b56982c9c33114980814a72c305aa1d9639b8f432d8902214199d",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules",
+  "debian/.gitignore"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/c-koi/libboard/tar.gz/v0.9.6",
+ "version": "v0.9.6",
+ "license": "LGPL3",
+ "origin": "graphics/libboard",
+ "package": "//pkgs/graphics/libboard",
+ "tarball_sha256": "a5a06058b40828606dc61637f6c727278884a33fdb45528bc90c6eb93a97ea7d",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "ec00e2c8355498e1eb7db914b623af325be1dffd58cc7d10089d299d916c65f4",
+ "dropped_build_files": []
+}

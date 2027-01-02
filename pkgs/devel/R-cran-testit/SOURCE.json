@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/testit_1.2.tar.gz",
+ "sha256": "a20981c06a303fa25d8c5690cac3844e840526cfece0f7b118b7dc233ba3aa3e",
+ "strip_prefix": "testit",
+ "version": "1.2",
+ "license": "GPLv3",
+ "origin": "devel/R-cran-testit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e01f4e262eb8a73519b4b53786f50bd03c78bb141f348fa85d83e316d1293ff9"
+}

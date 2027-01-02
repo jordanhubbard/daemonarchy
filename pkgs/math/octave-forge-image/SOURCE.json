@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/image-2.20.1.tar.gz",
+ "sha256": "b4b6865e7f65ee5b9c254a69128bf10e93b38bc27f5bc5b973fef300217fc725",
+ "strip_prefix": "image-2.20.1",
+ "version": "2.20.1",
+ "license": "Many",
+ "origin": "math/octave-forge-image",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1e2dcd7204fa06b1a22e2d660f5018c7b14cd420ea37411238259ad1f4bab8ec"
+}

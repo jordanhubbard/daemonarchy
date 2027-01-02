@@ -1,0 +1,33 @@
+/objdir/opt
+/objdir/opt/vendor
+/objdir/opt/vendor/bin
+=====
+/objdir/opt
+/objdir/opt/vendor
+/objdir/opt/vendor/bin
+/objdir/opt/vendor/bin/empty_file.txt
+=====
+permissions 0700 bin/empty2 ok
+permissions 0750 sbin ok
+permissions 0750 lib ok
+=====
+Stripping /objdir/opt/vendor/share/#inst.<NUM>#
+Stripping /objdir/opt/vendor/share/#inst.<NUM>#
+/objdir/opt
+/objdir/opt/vendor
+/objdir/opt/vendor/bin
+/objdir/opt/vendor/bin/empty2
+/objdir/opt/vendor/bin/empty_file.txt
+/objdir/opt/vendor/lib
+/objdir/opt/vendor/sbin
+/objdir/opt/vendor/share
+/objdir/opt/vendor/share/empty_file.txt
+/objdir/opt/vendor/share/empty_file_copy
+/objdir/opt/vendor/share/expect.out
+=====
+failed0
+failed1
+failed2
+failed3
+failed4
+=====

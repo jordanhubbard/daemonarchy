@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libao-1.2.0.tar.gz",
+ "sha256": "03ad231ad1f9d64b52474392d63c31197b0bc7bd416e58b1c10a329a5ed89caf",
+ "strip_prefix": "libao-1.2.0",
+ "version": "1.2.0",
+ "license": "GPLv2",
+ "origin": "audio/libao",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure",
+  "patches/patch-doc_Makefile.in",
+  "patches/patch-src_plugins_Makefile.in",
+  "patches/patch-src_plugins_pulse_Makefile.in",
+  "patches/patch-src_plugins_sndio_ao__sndio.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4804ba41bc3b9d435d3f9a78abcfe4b0cfafaaa7cc6b1286a0cf14920e2bc0bd"
+}

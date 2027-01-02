@@ -1,0 +1,63 @@
+$Id: README,v 1.5 2006/09/24 15:04:01 andrew Exp $
+
+copyright 2001, 2006 Andrew Stevenson <andrew@ugh.net.au>,
+	All Rights Reserved.
+
+This program implements the Eudora password changing protocol. That is the
+protocol Eudora (and other programs) try to talk when you select "Change
+Password" from their menus. There are client implementations of this protocol
+for various webmail systems also. poppwd should be run from inetd(8).
+
+poppassd can either authenticate against the system password database (using
+getpwnam(3)) and use pw(8) to do the actual password changes or use PAM(3) for
+both functions. This is controlled with the -P command line option.
+
+pw(8) ships with FreeBSD and possibly other UNIXs. If your UNIX flavour does
+not come with pw(8) and does not support login_cap(3) then the patches found
+at http://www.ugh.net.au/~andrew/misc/pw-no_logincap.patch may help you to
+compile pw(8).
+
+If you only intend to use the PAM(3) support then pw(8) is not required.
+
+By default log messages are logged to syslog using the auth facility. This and
+other things such as the path to pw, timeouts, PAM service name etc can be
+configured at compile time in config.h.
+
+Response codes and strings can be changed at compile time by editing the
+messages array in protocol.c. You should only need to do this if you have
+buggy clients which you can't fix.
+
+For further information please read the man page.
+
+There is no standard for this protocol but from the source of poppassd:
+
+/* Steve Dorner's description of the simple protocol:
+ *
+ * The server's responses should be like an FTP server's responses;
+ * 1xx for in progress, 2xx for success, 3xx for more information
+ * needed, 4xx for temporary failure, and 5xx for permanent failure.
+ * Putting it all together, here's a sample conversation:
+ *
+ *   S: 200 hello\r\n
+ *   E: user yourloginname\r\n
+ *   S: 300 please send your password now\r\n
+ *   E: pass yourcurrentpassword\r\n
+ *   S: 200 My, that was tasty\r\n
+ *   E: newpass yournewpassword\r\n
+ *   S: 200 Happy to oblige\r\n
+ *   E: quit\r\n
+ *   S: 200 Bye-bye\r\n
+ *   S: <closes connection>
+ *   E: <closes connection>
+ */
+
+poppwd also supports the "noop" command to reset the timeout timer without
+affecting any other changes.
+
+There are currently no known bugs but if you discover one please let me know.
+
+Things For Later Versions
+-------------------------
+* Support TLS/SSL. This requires client support so I will only do it if there
+is demand. If you want this please email me (address above).
+* Localise. This also depends on demand (and willing translators).

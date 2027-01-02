@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/OISF/libhtp/tar.gz/0.5.53",
+ "version": "0.5.53",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/libhtp",
+ "package": "//pkgs/devel/libhtp",
+ "tarball_sha256": "c6f4aadfc40a57eee5518555c2cc1b2cd38d6d5f8ad3a24e7cfc6a0963c524fb",
+ "imported_patches": [],
+ "result_digest": "416b0e15a1a2a27262718bd572c7100a3b07a0b5b6cd3f91a36f813670ab1cfb",
+ "dropped_build_files": []
+}

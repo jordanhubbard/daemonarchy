@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mp3val-0.1.8-src.tar.gz",
+ "version": "0.1.8-src",
+ "license": "GPLv2",
+ "origin": "audio/mp3val",
+ "package": "//pkgs/audio/mp3val",
+ "tarball_sha256": "95a16efe3c352bb31d23d68ee5cb8bb8ebd9868d3dcf0d84c96864f80c31c39f",
+ "imported_patches": [],
+ "result_digest": "b84aff8909606d731079fade6f1806040b72d3d4ffa6ea8365cbeeba1bad4388",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/CNOCTAVE/octave_tar/tar.gz/1.0.1",
+ "version": "1.0.1",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-octave_tar",
+ "package": "//pkgs/math/octave-forge-octave_tar",
+ "tarball_sha256": "4073ef2892c0c0fc1129dcf0ccc79c10128de31d51cfcd64461951d983c3707d",
+ "imported_patches": [],
+ "result_digest": "d731b2d3d2a669c193700754db4bbe3b9561324cdec05cb5992dee9b8ed7eaef",
+ "dropped_build_files": []
+}

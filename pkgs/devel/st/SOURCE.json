@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/st-1.9.tar.gz",
+ "sha256": "b10d6f25bded6fedd5d22d950fc60ae137f363e14456e35ba7b295e0924a7db1",
+ "strip_prefix": "st-1.9",
+ "version": "1.9",
+ "license": "",
+ "origin": "devel/st",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-md.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9554221a3c2da8d14b407e9d8c83b0247cbcbcf8e5c586a799815fed760d486f"
+}

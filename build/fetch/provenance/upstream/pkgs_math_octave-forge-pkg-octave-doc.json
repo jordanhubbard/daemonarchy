@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/gnu-octave/pkg-octave-doc/tar.gz/release-0.8.6",
+ "version": "release-0.8.6",
+ "license": "GPLv3",
+ "origin": "math/octave-forge-pkg-octave-doc",
+ "package": "//pkgs/math/octave-forge-pkg-octave-doc",
+ "tarball_sha256": "6327dc9950310f68282b65dc023c6d0b6e92f3486729e2b205b1a634637b1a77",
+ "imported_patches": [],
+ "result_digest": "3106424689f38a188cd0defcfb6423cf71fe08ff6c83c9a1450eafa28310088a",
+ "dropped_build_files": []
+}

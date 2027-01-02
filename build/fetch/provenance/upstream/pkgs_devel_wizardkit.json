@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/WizardKit-0.1.tar.bz2",
+ "version": "0.1",
+ "license": "MIT",
+ "origin": "devel/wizardkit",
+ "package": "//pkgs/devel/wizardkit",
+ "tarball_sha256": "1579e8192b4a283d5d8f4aa5c486441fe0f11b67edb9911cb410ee8280e38d07",
+ "imported_patches": [],
+ "result_digest": "e8beb1427d4419bf4a2126c294840fcb85ba724b50cdba7a776278dfb2bfdd0c",
+ "dropped_build_files": []
+}

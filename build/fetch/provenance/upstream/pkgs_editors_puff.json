@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/puff-1.0.1.tar.gz",
+ "version": "1.0.1",
+ "license": "",
+ "origin": "editors/puff",
+ "package": "//pkgs/editors/puff",
+ "tarball_sha256": "2a5793c2c9ac17b72818004235020e236b3bdb8648bb8018a032c228f38db06c",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "cb01e897ceed903fb7cba43a080c331d8dd080e032588a71bba9b71ce1006b7c",
+ "dropped_build_files": []
+}

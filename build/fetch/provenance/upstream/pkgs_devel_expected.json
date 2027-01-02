@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/TartanLlama/expected/tar.gz/v1.2.0",
+ "version": "v1.2.0",
+ "license": "CC0-1.0",
+ "origin": "devel/expected",
+ "package": "//pkgs/devel/expected",
+ "tarball_sha256": "f5424f5fc74e79157b9981ba2578a28e0285ac6ec2a8f075e86c41226fe33386",
+ "imported_patches": [],
+ "result_digest": "e70c39c86aa161fbbfaccf1014bfea5d0e3bae3002f35651b3b380e2ff3baaa6",
+ "dropped_build_files": []
+}

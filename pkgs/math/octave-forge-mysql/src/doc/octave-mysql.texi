@@ -1,0 +1,209 @@
+\input texinfo @c -*-texinfo-*-
+@c Copyright (c) 2026, John Donoghue <john.donoghue@ieee.org>
+@c Octave MySQL Toolkit - Basic Native MySQL implementation of Database Toolkit
+
+@c For manually generating the documentation use
+@c   LANGUAGE=en makeinfo --html --no-split octave-mysql.texi
+
+@c %*** Start of HEADER
+@setfilename octave-mysql.info
+@settitle Octave MySQL - Basic implementation of MySQL Database Toolkit for GNU Octave
+@afourpaper
+@paragraphindent 0
+@finalout
+@c @afourwide
+@c %*** End of the HEADER
+
+@include version.texi
+@include macros.texi
+
+@c %*** Start of TITLEPAGE
+@titlepage
+@c @center @image{octave-odbc-logo}
+@vskip 0pt plus 1filll
+@title Octave MySQL Toolkit @value{VERSION}
+@subtitle Native MySQL toolkit functions for @acronym{GNU} Octave.
+@author John Donoghue
+@page
+@vskip 0pt plus 1filll
+Copyright @copyright{} @value{YEAR} John Donoghue
+
+Permission is granted to make and distribute verbatim copies of
+this manual provided the copyright notice and this permission notice
+are preserved on all copies.
+
+Permission is granted to copy and distribute modified versions of this
+manual under the conditions for verbatim copying, provided that the entire
+resulting derived work is distributed under the terms of a permission
+notice identical to this one.
+
+Permission is granted to copy and distribute translations of this manual
+into another language, under the same conditions as for modified versions.
+
+@page
+@heading Distribution
+The @acronym{GNU} Octave MySQL Toolkit is @dfn{free} software.
+Free software is a matter of the users' freedom to run, copy, distribute,
+study, change and improve the software.
+This means that everyone is free to use it and free to redistribute it
+on certain conditions.  The @acronym{GNU} Octave ODBC Toolkit
+is not, however, in the public domain.  It is copyrighted and there are
+restrictions on its distribution, but the restrictions are designed to
+ensure that others will have the same freedom to use and redistribute
+Octave that you have.  The precise conditions can be found in the
+@acronym{GNU} General Public License that comes with the @acronym{GNU}
+Octave ODBC Toolkit and that also appears in @ref{Copying}.
+
+To download a copy of the @acronym{GNU} Octave MySQL package, please visit
+@url{https://gnu-octave.github.io/octave-mysql/}.
+
+@end titlepage
+@c %*** End of TITLEPAGE
+
+@dircategory Math
+@direntry
+* MySQL for Octave: (mysql).         MySQL Toolkit for Octave 
+@end direntry
+
+@c %*** Start of BODY
+@contents
+@ifnottex
+@node Top
+@top Introduction
+The Octave MySQL toolkit is a set of MySQL routines for GNU Octave
+intended to mimic the interface of the MATLAB Native MySQL functionality.
+@end ifnottex
+
+@menu
+* Installing and loading::    Installing and loading the toolkit
+* Basic Usage Overview::      Basic Usage Overview
+* Function Reference::        Toolkit functions
+* Copying::                   Copying
+* Index::                     Index
+@end menu
+
+@c -------------------------------------------------------------------------
+@node Installing and loading
+@chapter Installing and loading
+@cindex Installing and loading
+
+The toolkit must be installed and then loaded to be used.
+
+It can be installed in @acronym{GNU} Octave directly from the website,
+or can be installed in an offline mode via a downloaded tarball.
+
+The toolkit has a dependency on the mysql-client or mariadb-client library, so it must be installed in order
+to successfully install the toolkit.
+
+The toolkit must then be loaded once for each @acronym{GNU} Octave session in order to use its functionality.
+
+@section Online Direct install
+@cindex Online install
+With an internet connection available, the Octave MySQL package can be installed from
+the octave-mysql website using the following command within @acronym{GNU} Octave:
+
+@example
+pkg install https://github.com/gnu-octave/octave-mysql/releases/download/v@value{VERSION}/octave-mysql-@value{VERSION}.tar.gz
+@end example
+
+On Octave 7.2 and later, the package can be installed using the following command within
+@acronym{GNU} Octave:
+
+@example
+pkg install -forge mysql
+@end example
+
+The latest released version of the toolkit will be downloaded and installed.
+
+@section Offline install
+@cindex Offline install
+With the toolkit package already downloaded, and in the current directory when running
+@acronym{GNU} Octave, the package can be installed using the following command within @acronym{GNU} Octave:
+
+@example
+pkg install octave-mysql-@value{VERSION}.tar.gz
+@end example
+
+@section Loading
+@cindex Loading
+Regardless of the method of installing the toolkit, in order to use its functions,
+the toolkit must be loaded using the pkg load command:
+
+@example
+pkg load mysql
+@end example
+
+The toolkit must be loaded on each @acronym{GNU} Octave session.
+
+During load of the toolkit, if a table class/function is not available,
+the toolkit will also load the tablicious or datatypes toolkit (if available)
+to provide table support.
+
+@c -------------------------------------------------------------------------
+@node Basic Usage Overview
+@chapter Basic Usage Overview
+@cindex Basic Usage Overview
+
+@section Database Connection
+@cindex Database Connection
+
+A database can be connected to by using the @code{mysql} function.
+
+@subsubheading Example
+Connection to MYSQL using database name, username, password:
+@example
+@code{
+conn = mysql("databasename" ,"username", "password")
+}
+@end example
+
+Connection using properties:
+@example
+@code{
+conn = mysql("username", "password", "DatabaseName", "databasename", "Server", "127.0.0.1")
+}
+@end example
+
+@cindex Read a table
+
+To quickly read data from a table, use the sqlread function.
+
+@subsubheading Example
+@example
+@code {
+data = sqlread(conn, "TestTable")
+}
+@end example
+
+@section Close the database
+@cindex Close the database
+
+To close the database, use the close function.
+
+@subsubheading Example
+@example
+@code {
+close(conn)
+}
+@end example
+
+@c -------------------------------------------------------------------------
+@node Function Reference
+@chapter Function Reference
+@cindex Function Reference
+
+The functions currently available in the toolkit are described below;
+
+@include functions.texi
+
+@c -------------------------------------------------------------------------
+
+@include gpl.texi
+
+@c -------------------------------------------------------------------------
+@node Index 
+@unnumbered Index 
+ 
+@printindex cp
+ 
+@bye

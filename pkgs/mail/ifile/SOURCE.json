@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ifile-1.3.8.tar.gz",
+ "sha256": "dba20a05228d9085e7fb762f12757ef1e68ceab94169b175e1c577f7f0833714",
+ "strip_prefix": "ifile-1.3.8",
+ "version": "1.3.8",
+ "license": "GPLv2+",
+ "origin": "mail/ifile",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-argp_argp-fmtstream.h",
+  "patches/patch-argp_argp-fs-xinl.c",
+  "patches/patch-argp_argp-xinl.c",
+  "patches/patch-argp_argp.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "acec936f2c5fc54f0c86120dc592422210579616d67a8043aa367ab2608dacf7"
+}

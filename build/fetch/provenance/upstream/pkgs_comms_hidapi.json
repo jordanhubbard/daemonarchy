@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/libusb/hidapi/tar.gz/hidapi-0.15.0",
+ "version": "hidapi-0.15.0",
+ "license": "BSD3CLAUSE GPLv3",
+ "origin": "comms/hidapi",
+ "package": "//pkgs/comms/hidapi",
+ "tarball_sha256": "5d84dec684c27b97b921d2f3b73218cb773cf4ea915caee317ac8fc73cef8136",
+ "imported_patches": [
+  "patches/patch-configure.ac"
+ ],
+ "result_digest": "c515a458b96ad9eb6f55e37a7d3e8e9966cbe78f8a13760184a98e894df1ec9d",
+ "dropped_build_files": []
+}

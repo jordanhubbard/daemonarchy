@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bitedit-0.9.4.tar.gz",
+ "version": "0.9.4",
+ "license": "GPLv2",
+ "origin": "editors/bitedit",
+ "package": "//pkgs/editors/bitedit",
+ "tarball_sha256": "7ab019af9313368663a63a4dd2fcd8432085f2e2a12aefd678e46d7a75db7c8f",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "89ac3e393e66a8feb7e3308f357d0efc2e2a9323f92c081fda6167c82ae9f149",
+ "dropped_build_files": []
+}

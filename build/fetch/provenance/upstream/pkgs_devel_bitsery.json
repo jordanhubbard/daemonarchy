@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/fraillt/bitsery/tar.gz/v5.2.5",
+ "version": "v5.2.5",
+ "license": "MIT",
+ "origin": "devel/bitsery",
+ "package": "//pkgs/devel/bitsery",
+ "tarball_sha256": "22a6d92ac030e999b53d57a0c9afe28723766595c6d00c91ab9c5637d4ed0eec",
+ "imported_patches": [],
+ "result_digest": "bcbe35490a78d9f705767ca8b6ec7e06368d9a1fd5f559497cffd8b0821a2fb6",
+ "dropped_build_files": []
+}

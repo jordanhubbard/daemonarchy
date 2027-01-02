@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/stapelberg/mscompress/tar.gz/0.4",
+ "sha256": "71ca0f6216e0be5315ec80c5699c4026a7b7c9872a6248510d3cdf56377da83f",
+ "strip_prefix": "mscompress-0.4",
+ "version": "0.4",
+ "license": "GPLv2",
+ "origin": "archivers/mscompress",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8bb87ab92cb80f32b449d2563f1fedac2e6d255cf8ff43ac129a109df8a92ad0",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/serge-sans-paille/frozen/tar.gz/1.2.0",
+ "sha256": "ed8339c017d7c5fe019ac2c642477f435278f0dc643c1d69d3f3b1e95915e823",
+ "strip_prefix": "frozen-1.2.0",
+ "version": "1.2.0",
+ "license": "APACHE20",
+ "origin": "devel/frozen",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d1c56a205e46aa278cd47dca31ce8a433b2d3866f8b1c59fd65d0c9c1f99307e",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

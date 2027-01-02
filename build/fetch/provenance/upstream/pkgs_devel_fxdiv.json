@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Maratyszcza/FXdiv/tar.gz/f8c5354",
+ "version": "g20181121",
+ "license": "MIT",
+ "origin": "devel/fxdiv",
+ "package": "//pkgs/devel/fxdiv",
+ "tarball_sha256": "94258c95f737916127ab70df1aa79d39575ed48dc6d23155a89747122d5d7797",
+ "imported_patches": [],
+ "result_digest": "46f2dd02faad9ba0f1954bc384384586b3c4d3abe1bf21b727df877b8a015511",
+ "dropped_build_files": []
+}

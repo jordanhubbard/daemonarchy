@@ -1,0 +1,9 @@
+It is possible to compile quaqut on Windows,
+as well as on most UNIX-like systems.
+
+I usually make Windows builds using MinGW and MSYS.
+Whatever you use, remember you'll need to define _WIN_32_ and
+add -lwsock32 to linking flags.
+With MSYS this can be done at configure time, this way:
+
+CFLAGS="-D_WIN_32" LDFLAGS="-lwsock32" ./configure

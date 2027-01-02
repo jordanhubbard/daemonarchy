@@ -1,0 +1,31 @@
+
+VERSION =	1.2.3
+DIR =		ftpproxy-$(VERSION)
+TAR =		ftpproxy-$(VERSION)
+
+export VERSION
+
+TARGETS =	ftp.proxy
+
+
+all:	$(TARGETS)
+	cd src; $(MAKE) all 
+
+
+install:	all
+	cd src; strip $(TARGETS)  &&  cp $(TARGETS) /usr/local/sbin
+	cd doc; cp *.1 /usr/local/man/man1
+
+
+ftp.proxy:
+	cd src; $(MAKE) ftp.proxy 
+
+
+tar:		clean
+	cd ..; tar cvzf $(TAR).tgz $(DIR)
+	mv ../$(TAR).tgz .
+	
+clean:
+	cd src; rm -f *.o cut out $(TARGETS)
+	rm -f $(TAR).tgz
+	rm -f src/tags

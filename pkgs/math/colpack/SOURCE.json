@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/CSCsw/ColPack/tar.gz/v1.0.10-249-g9a7293a",
+ "sha256": "d801aa4016ed414b00108e72f6bca69af9b3a314e49f145466aba128a57a1029",
+ "strip_prefix": "ColPack-1.0.10-249-g9a7293a",
+ "version": "v1.0.10-249-g9a7293a",
+ "license": "BSD3CLAUSE",
+ "origin": "math/colpack",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-build_cmake_CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "3e35932cd2d354ffbb8ecbec1cf9a66f655d85bc08668fe45b2233fab6addbc4",
+ "dropped_files": [
+  ".gitignore",
+  "Examples/SampleDrivers/.gitignore"
+ ]
+}

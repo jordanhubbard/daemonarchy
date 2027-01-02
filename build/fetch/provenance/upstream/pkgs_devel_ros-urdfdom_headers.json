@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ros/urdfdom_headers/tar.gz/1.0.6",
+ "version": "1.0.6",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/ros-urdfdom_headers",
+ "package": "//pkgs/devel/ros-urdfdom_headers",
+ "tarball_sha256": "1acd50b976f642de9dc0fde532eb8d77ea09f4de12ebfbd9d88b0cd2891278fd",
+ "imported_patches": [],
+ "result_digest": "9dd016a63e5f2d39a5b626a85621af241b107313362e058e11b5ecf4c6edb5a9",
+ "dropped_build_files": []
+}

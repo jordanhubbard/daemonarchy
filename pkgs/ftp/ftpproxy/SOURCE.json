@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ftpproxy-1.2.3.tgz",
+ "sha256": "dfaafe88e68a100f4330706e7c45be7a8891944bb5f95b18696bcaf79ee5d6e5",
+ "strip_prefix": "ftpproxy-1.2.3",
+ "version": "1.2.3",
+ "license": "GPLv2",
+ "origin": "ftp/ftpproxy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-doc_ftp.proxy.1",
+  "patches/patch-src_daemon.c",
+  "patches/patch-src_ftp.c",
+  "patches/patch-src_ftp.h",
+  "patches/patch-src_ip-lib.c",
+  "patches/patch-src_lib.c",
+  "patches/patch-src_main.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "20f3df863fb936d23e92cdf721d44b643e640eefbef3e7e9f7066c929a437534"
+}

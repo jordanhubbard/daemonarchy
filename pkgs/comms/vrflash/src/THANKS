@@ -1,0 +1,23 @@
+VRFlash was originally written by Jeff Carneal. Many people have further
+contributed to it by reporting problems, suggesting various improvements,
+or submitting actual code. Here is a list of these people.  Apologies in
+advance for any omission; none are intentional.  Much thanks to all who
+have assisted in this project.
+
+Jeff Carneal <jeff@apex.net>
+  Author/maintainer
+
+Brad LaRonde <brad@agendacomputing.com>
+  Original idea and etxack protocol code
+
+Paul Jiminez <pj@agendacomputing.com>
+  xmodem-load for the VR3  
+
+James Mastros <james@rtweb.net>
+  Misc code improvement suggestions
+
+Andrej Cedilnik <me@andy.cx>
+  Initial autoconf support
+
+Paul Andreassen <p@andreassen.com.au>
+  Misc code improvements

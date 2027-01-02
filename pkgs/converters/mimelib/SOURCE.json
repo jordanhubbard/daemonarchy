@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mimelib-1.1.2.tar.gz",
+ "sha256": "93e0b436ebbb8c2a49d32c7edcdf60c8f7092b5ad74891f67e7cb4ae4b71a3c5",
+ "strip_prefix": "mimelib-1.1.2",
+ "version": "1.1.2",
+ "license": "",
+ "origin": "converters/mimelib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-mimelib-mimelib-string.h",
+  "patches/patch-mimelib-mimelib-token.h",
+  "patches/patch-mimelib-msgcmp.cpp",
+  "patches/patch-mimelib-string.cpp",
+  "patches/patch-mimelib-token.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "7f52687a42ec3ede8ce163b0f699a2667f135e649fd3fa583ec01ccd29466439"
+}

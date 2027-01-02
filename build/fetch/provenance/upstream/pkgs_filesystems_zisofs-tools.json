@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/zisofs-tools-1.0.8.tar.bz2",
+ "version": "1.0.8",
+ "license": "",
+ "origin": "filesystems/zisofs-tools",
+ "package": "//pkgs/filesystems/zisofs-tools",
+ "tarball_sha256": "ae4e53e4914934d41660248fb59d3c8761f1f1fd180d5ec993c17ddb3afd04f3",
+ "imported_patches": [
+  "patches/patch-compress.c"
+ ],
+ "result_digest": "18b67600c477b443575d6a2ac93419fa3b773e84193db0e9c38d3964666f0e11",
+ "dropped_build_files": []
+}

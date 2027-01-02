@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/exiftags-1.01.tar.gz",
+ "sha256": "d95744de5f609f1562045f1c2aae610e8f694a4c9042897a51a22f0f0d7591a4",
+ "strip_prefix": "exiftags-1.01",
+ "version": "1.01",
+ "license": "BSD4CLAUSE",
+ "origin": "graphics/exiftags",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "71c81a0dc2f74105a0208a2d749f509155f6f009389c3506a953fd988e5cbf0f"
+}

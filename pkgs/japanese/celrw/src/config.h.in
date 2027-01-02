@@ -1,0 +1,8 @@
+#undef HAVE_STDARG_H
+#undef DEBUG
+#undef USE_TERMIO
+#undef USE_TERMIOS
+#undef DEVICE
+#undef PASSCODE
+#undef HPUX
+#undef HAVE_SIGACTION

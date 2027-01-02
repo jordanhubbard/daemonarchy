@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/cschuber/freebsd-ftpd/tar.gz/v20260512",
+ "version": "v20260512",
+ "license": "BSD3CLAUSE",
+ "origin": "ftp/freebsd-ftpd",
+ "package": "//pkgs/ftp/freebsd-ftpd",
+ "tarball_sha256": "8a273f00085732b767a165d24dd6ebbca9d118c26345836fff8e08539df828ac",
+ "imported_patches": [],
+ "result_digest": "a7496553a75118a4b4ccd088aa3874d9765369e15763dab10542827852f207f1",
+ "dropped_build_files": []
+}

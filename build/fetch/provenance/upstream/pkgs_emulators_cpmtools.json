@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cpm-1.1.tar.gz",
+ "version": "1.1",
+ "license": "",
+ "origin": "emulators/cpmtools",
+ "package": "//pkgs/emulators/cpmtools",
+ "tarball_sha256": "62879339f5b0d35a249dc85fff3d061d4fd829f542084c3a96ecade64b24e508",
+ "imported_patches": [
+  "patches/patch-man_Makefile",
+  "patches/patch-src_Makefile",
+  "patches/patch-src_gensktab.c",
+  "patches/patch-stdify"
+ ],
+ "result_digest": "82dab4dba805686e0395c33da185e05aabf2ec88e6a646cf93cc2dff79a6ba95",
+ "dropped_build_files": []
+}

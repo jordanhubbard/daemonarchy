@@ -1,0 +1,7 @@
+{
+    "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+    "builtin-baseline": "eb2d3a3279fd019cb7733072d86900d0ad2a1aef",
+    "dependencies": [
+        { "name": "catch2", "version>=": "3.4.0" }
+    ]
+}

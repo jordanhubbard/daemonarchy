@@ -1,0 +1,25 @@
+.\"	$QNS: cvswrap.conf.5,v 1.1 2001/12/18 02:15:53 bright Exp $
+.Dd December 17, 2001
+.Dt CVSWRAP.CONF 5
+.Sh NAME
+.Nm cvswrap.conf
+.Nd configuration file for cvswrap
+.Sh SYNOPSIS
+.Nm
+.Oo cvs options
+.Oc
+.Sh DESCRIPTION
+The
+.Nm cvswrap.conf
+file tells the
+.Xr cvswrap 1
+program which program to exec based on the CVSROOT.
+.Sh EXAMPLE
+.nf
+# repository  program
+/cvs/qcvs     prog=/cvs/progs/qcvs_accesscheck
+.fi
+.Sh "SEE ALSO"
+.Xr cvswrap 1
+.Sh AUTHOR
+Alfred Perlstein <alfred@freebsd.org>

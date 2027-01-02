@@ -1,0 +1,610 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Closures</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Using Immutable Classes"
+HREF="immutable1937.html"><LINK
+REL="NEXT"
+TITLE="Further Examples of Closures"
+HREF="closures2064.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="immutable1937.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="closures2064.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="CLOSURES"
+>Chapter 9. Closures</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>9.1. <A
+HREF="closures.html#AEN1966"
+>Creating and Calling Closures</A
+></DT
+><DT
+>9.2. <A
+HREF="closures2064.html"
+>Further Examples of Closures</A
+></DT
+></DL
+></DIV
+><P
+>Routine and iter <I
+CLASS="EMPHASIS"
+>closures</I
+> are similar to the 'function pointer' and 'closure' constructs of other languages. They bind a reference to a method together with zero or more argument values (possibly including <TT
+CLASS="LITERAL"
+>self</TT
+>).    The type of a closure begins with the keywords <TT
+CLASS="LITERAL"
+>ROUT</TT
+> or <TT
+CLASS="LITERAL"
+>ITER</TT
+> and  followed by the modes and types  of the underscore arguments, if any, enclosed in braces (<I
+CLASS="EMPHASIS"
+>e.g.</I
+> '<TT
+CLASS="LITERAL"
+>ROUT{A, out B, inout C}</TT
+>', <TT
+CLASS="LITERAL"
+>'ITER{once A, out B, C}'</TT
+>). These are followed by a colon and the return type, if there is one (<I
+CLASS="EMPHASIS"
+>e.g.</I
+> '<TT
+CLASS="LITERAL"
+>ROUT{INT}:INT</TT
+>', <TT
+CLASS="LITERAL"
+>'ITER{once INT}:FLT'</TT
+>).</P
+><H1
+><A
+NAME="AEN1966"
+>9.1. Creating and Calling Closures</A
+></H1
+><H2
+><A
+NAME="AEN1968"
+>9.1.1. Creating a closure</A
+></H2
+><P
+>A closure is created by an expression that binds a routine or an iterator, along with some of its arguments. The outer part of the expression is '<TT
+CLASS="LITERAL"
+>bind(...)</TT
+>'. This surrounds a routine or iterator call in which any of the arguments or <TT
+CLASS="LITERAL"
+>self</TT
+> may have been replaced by the underscore character '<TT
+CLASS="LITERAL"
+>_</TT
+>'. Such unspecified arguments are <I
+CLASS="EMPHASIS"
+>unbound</I
+>.  Unbound arguments are specified when the closure  is eventually called.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ROUT{INT}:INT := bind(3.plus(_))
+b:ITER:INT := bind(3.times!);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Out and inout arguments must be specified in the closure type. If the routine has <TT
+CLASS="LITERAL"
+>inout</TT
+> or <TT
+CLASS="LITERAL"
+>out</TT
+> arguments
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>swap(inout x, inout y:INT) is
+   tmp ::= x;
+   x := y;
+   y := tmp;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>as show below, they are mentioned in the type of the closure:</P
+><P
+>The routine <TT
+CLASS="LITERAL"
+>'swap'</TT
+> swaps the values of the two arguments, <TT
+CLASS="LITERAL"
+>'x'</TT
+> and <TT
+CLASS="LITERAL"
+>'y'</TT
+>.  '<TT
+CLASS="LITERAL"
+>r'</TT
+> is a closure for binding the <TT
+CLASS="LITERAL"
+>'swap'</TT
+> routine.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>r:ROUT{inout INT, inout INT} := bind(swap(_,_));</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN1988"
+>9.1.2. Calling a closure</A
+></H2
+><P
+>Each routine closure defines a routine named '<TT
+CLASS="LITERAL"
+>call</TT
+>' and each iterator closure defines an iterator named <TT
+CLASS="LITERAL"
+>'call!'</TT
+>. These have argument and return types that correspond to the closure type specifiers. Invocations of these features behave like a call on the original routine or iterator with the arguments specified by a combination of the bound values and those provided to <TT
+CLASS="LITERAL"
+>call</TT
+> or <TT
+CLASS="LITERAL"
+>call!</TT
+>. The arguments to <TT
+CLASS="LITERAL"
+>call</TT
+> and <TT
+CLASS="LITERAL"
+>call!</TT
+>  match the underscores positionally from left to right .</P
+><P
+>The previously defined closures are invoked as shown
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>#OUT + a.call(4);  -- Prints out 7, where a is bind(3.plus(_)
+sum:INT := 0;
+loop
+   sum := sum + b.call!;
+end;
+#OUT + sum;        -- Prints out 3 (0+1+2)</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the following example, we define a bound routine that takes an <TT
+CLASS="LITERAL"
+>INT</TT
+> as an argument and returns an  <TT
+CLASS="LITERAL"
+>INT</TT
+>.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>br:ROUT{INT}:INT := bind(1.plus(_));
+#OUT + br.call(9);      -- Prints out '10'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The variable br is typed as a bound routine which takes an integer as argument and returns an integer. The routine 1.plus, which is of the appropriate type, is then assigned to br. The routine associated with  br may then be invoked by the built in function <TT
+CLASS="LITERAL"
+>call</TT
+>. Just as we would when calling the routine <TT
+CLASS="LITERAL"
+>INT::plus(INT)</TT
+>, we must supply the integer argument to the bound routine.</P
+><H2
+><A
+NAME="AEN2006"
+>9.1.3. Binding overloaded routines</A
+></H2
+><P
+>When binding a routine which is overloaded, there might be some ambiguity about which routine is meant to be bound
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FLT is
+   plus(f:FLT):FLT  -- add self and 'i' and return the result
+   plus(i:INT):FLT; -- add self and 'f' (after converting 'i' to FLT)
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When binding the <TT
+CLASS="LITERAL"
+>plus</TT
+> routine, it might not be obvious which routine is intended
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>b ::= bind(_.plus(_));</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In case of ambiguity, the right method must be determined by the context in which the binding takes place. </P
+><H2
+>Binding in an assignment</H2
+><P
+>If there is ambiguity about which method is to be bound, the type of the variable must be explicitly specified
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>b:ROUT{FLT,FLT}:FLT := bind(_.plus(_)); -- Selects the first 'plus'</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Binding in a call</H2
+><P
+>A method may also be bound at the time a call is made. The type of the closure is determined by the type of the argument in the call.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>reduce(a:ARRAY{FLT}, br:ROUT{FLT,FLT}:FLT):FLT is
+   res:FLT := 0.0;
+   loop
+      el:FLT := a.elt!;
+      res := br.call(res,el);
+   end;
+   return res;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can call the reduction function as follows:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{FLT} := |1.0,7.0,3.0|;
+#OUT + reduce(a,bind(_.plus(_)));
+-- Prints '11.0', the sum of the elements of 'a'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The second argument to the function <TT
+CLASS="LITERAL"
+>reduce</TT
+> expects a <TT
+CLASS="LITERAL"
+>ROUT{FLT,FLT}:FLT</TT
+> and this type was used to select which <TT
+CLASS="LITERAL"
+>plus</TT
+> routine should be bound.   When there could be doubt about which routine is actually being bound, it is very good practice to specify the type explicitly
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>r:ROUT{FLT,FLT}:FLT := bind(_.plus(_));
+#OUT + reduce(a,r);</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN2027"
+>9.1.4. Points to note</A
+></H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments must be left unbound. This is a reasonable restriction, since such arguments must return a value to the calling context. If such an argument were bound, when the closure is invoked, variables that existed at the point of closure binding would be affected.  Such variables might not even be alive at the point where the closure is actually invoked.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN2035"
+>9.1.5. Binding some arguments</A
+></H2
+><P
+>When a routine closure is created, it can preset some of the values of the arguments.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MAIN is
+   foo(a:INT, b:INT):INT is
+      return(a+b+10);
+   end;
+
+   main is
+      br1:ROUT{INT,INT}:INT := bind(foo(_,_));
+      br2:ROUT{INT}:INT := bind(foo(10,_));
+      #OUT + br1.call(4,3) + "," + br2.call(9);
+            -- Should print 17 and  29
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the example above, <TT
+CLASS="LITERAL"
+>br2</TT
+> binds the first argument of  <TT
+CLASS="LITERAL"
+>foo</TT
+> to 10 and the second argument is left unbound. This second argument will have to be supplied by the caller of the bound routine.  <TT
+CLASS="LITERAL"
+>br1</TT
+> binds neither argument and hence when it is called, it must supply both arguments. </P
+><P
+>Here we double every element of an array by applying a routine closure <TT
+CLASS="LITERAL"
+>r</TT
+> to each element of an array.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>r :ROUT{INT}:INT := bind(2.times(_));
+loop
+   a.set!(r.call(a.elt!))
+end</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN2046"
+>9.1.6. Leaving <I
+CLASS="EMPHASIS"
+>self</I
+> unbound</A
+></H2
+><P
+>bound routines are often used to apply a function to arbitrary objects of a particular class. For this usage, we need the self argument to be unbound. This illustrates how self may be left unbound.  The type of self must be inferred from the type context (<TT
+CLASS="LITERAL"
+>ROUT{INT}</TT
+>).
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>r:ROUT{INT} := bind(_.plus(3));
+#OUT + r.call(5);                        -- prints '8'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the following example we will make use of the  <TT
+CLASS="LITERAL"
+>plus</TT
+> routine from the <TT
+CLASS="LITERAL"
+>INT</TT
+> class.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>... from the INT class
+plus(arg:INT):INT is
+... definition of plus
+
+main is
+   plusbr1:ROUT{INT,INT}:INT := bind(_.plus(_)); -- self and arg unbound
+   br1res:INT := plusbr1.call(9,10);             -- Returns 19
+   plusbr2:ROUT{INT}:INT := bind(3.plus(_));     -- Binding self only
+   br2res:INT := plusbr2.call(15);               -- Returns 18
+   plusbr3:ROUT{INT}:INT := bind(_.plus(9));     -- Binding arg only
+   br3res:INT := plusbr3.call(11);               -- Returns 20
+   #OUT + br1res + "," + br2res + "," + br3res;
+              -- 19,18,20
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above example, <TT
+CLASS="LITERAL"
+>plusbr1</TT
+> leaves both self and the argument to  <TT
+CLASS="LITERAL"
+>plus</TT
+> unbound. Note that we must specify the type of  self when creating the bound routine, otherwise the compiler cannot know which class the routine belongs to (the type could also be an abstract type that defines that feature in its interface).  <TT
+CLASS="LITERAL"
+>plusbr2</TT
+> binds  self to <TT
+CLASS="LITERAL"
+>3</TT
+>, so that the only argument that need be supplied at call time is the argument to the  plus.  <TT
+CLASS="LITERAL"
+>plusbr3</TT
+> binds the argument of  <TT
+CLASS="LITERAL"
+>plus</TT
+> to <TT
+CLASS="LITERAL"
+>15</TT
+>, so that the only argument that need be supplied at call time is  self for the routine.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="immutable1937.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="closures2064.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Using Immutable Classes</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Further Examples of Closures</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

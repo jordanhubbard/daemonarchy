@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pgdbf-0.6.2.tar.xz",
+ "version": "0.6.2",
+ "license": "GPLv3",
+ "origin": "databases/pgdbf",
+ "package": "//pkgs/databases/pgdbf",
+ "tarball_sha256": "e46f75e9ac5f500bd12c4542b215ea09f4ebee638d41dcfd642be8e9769aa324",
+ "imported_patches": [],
+ "result_digest": "73525a5b11f61c9de978c526ab7d00b486c82049acccf756b720f95ca37d66e4",
+ "dropped_build_files": []
+}

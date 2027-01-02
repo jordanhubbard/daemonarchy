@@ -1,0 +1,17 @@
+This project compiles just fine using the zaurus target compilers with a
+couple of minor problems.  First I am using 2.95.2 but since I have targeted
+the new version of mingw, which is more up to date with the gnu compilers, it
+should be ok on any newer version.  Second, the resulting makefile from running
+tmake on tsito.pro must be edited in order for the program to correctly link.
+This edit is simply to change the linker to g++ instead of gcc.
+
+Change line 15 (or whatever matches) from
+LINK    =       arm-linux-gcc
+to
+LINK    =       arm-linux-g++
+
+You must also add '-DBOOKDIR=\"/opt/Qtopia/share/tsito\"' to the CXXFLAGS.
+
+Or simply use the makefile.arm file, which already includes this change.
+
+NR

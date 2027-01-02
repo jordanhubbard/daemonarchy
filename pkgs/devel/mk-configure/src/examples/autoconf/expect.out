@@ -1,0 +1,46 @@
+Hello autoconf
+=========== all ============
+/objdir/AUTHORS
+/objdir/COPYING
+/objdir/ChangeLog
+/objdir/Makefile
+/objdir/Makefile.in
+/objdir/NEWS
+/objdir/README
+/objdir/config.h
+/objdir/config.h.in
+/objdir/config.log
+/objdir/config.status
+/objdir/configure
+/objdir/configure.ac
+/objdir/hello_autoconf
+/objdir/hello_autoconf.c
+========== clean ===========
+/objdir/AUTHORS
+/objdir/COPYING
+/objdir/ChangeLog
+/objdir/Makefile
+/objdir/Makefile.in
+/objdir/NEWS
+/objdir/README
+/objdir/config.h
+/objdir/config.h.in
+/objdir/config.log
+/objdir/config.status
+/objdir/configure
+/objdir/configure.ac
+/objdir/hello_autoconf.c
+========== all SHRTOUT=yes ===========
+MKGEN:
+CONFIGURE:
+configure: creating ./config.status
+AUTOTOOLS:
+======= cleandir ==========
+/objdir/AUTHORS
+/objdir/COPYING
+/objdir/ChangeLog
+/objdir/Makefile.in
+/objdir/NEWS
+/objdir/README
+/objdir/configure.ac
+/objdir/hello_autoconf.c

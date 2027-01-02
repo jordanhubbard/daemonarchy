@@ -1,0 +1,318 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html>
+  <HEAD>
+	<STYLE TYPE="text/css">
+	  <!--
+	  .darkrow, .darkrow TD, .darkrow TH
+	  {
+	  background-color:#F5F5DC;
+	  color:black;
+	  }
+	  -->
+	</STYLE>
+
+    <TITLE>RELEASE NOTES v3.4.0</TITLE>
+    <!-- Changed by: , 28-Jun-2001 -->
+	<!-- Changed by: Vladislav Grinchenko, 02-Jun-2004 -->
+  </HEAD>
+
+  <BODY BGCOLOR="WHITE">
+    <CENTER><H1>Release Notes for v3.4.0</H1></CENTER>
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  Changes introduced in 3.4.2 were mostly to get networking
+	  code working in mingw environment. The naming collition 
+	  of ASSA::ERROR logging mask was resolved by renaming it to 
+	  ASSA::ASSAERR.
+	</p>
+
+	<p>
+	  <table border="1" frame="border" cellpadding="3" cellspacing="1">
+		<caption>Logging Mask name change</caption>
+		<tr bgcolor="#E9967A">
+		  <th>3.4.1</th>
+		  <th>3.4.2</th>
+		</tr>
+		<tr>
+		  <td>ASSA::ERROR</td> 
+		  <td>ASSA::ASSAERR</td>
+		</tr>
+	  </table>
+	</p>
+
+	<p>It was discovered by trial-and-error 
+	  that you cannot set Socket into <b>blocking</b> mode. 
+	  Instead, a Socket can either have O_NONBLOCK flag set or cleared.
+	  Therefore, <b>Socket::blocking</b> option was removed.
+	  Use <tt>Socket::turnOptionOn (nonblocking)</tt> and
+	  <tt>Socket::turnOptionOff (nonblocking)</tt> respectively
+	  to manipulate the flag.
+	</p>
+	
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  Changes introduced in 3.4.2 were mostly to get networking
+	  code working in mingw environment. The naming collition 
+	  of ASSA::ERROR logging mask was resolved by renaming it to 
+	  ASSA::ASSAERR.
+	</p>
+
+	<p>
+	  <table border="1" frame="border" cellpadding="3" cellspacing="1">
+		<caption>Logging Mask name change</caption>
+		<tr bgcolor="#E9967A">
+		  <th>3.4.1</th>
+		  <th>3.4.2</th>
+		</tr>
+		<tr>
+		  <td>ASSA::ERROR</td> 
+		  <td>ASSA::ASSAERR</td>
+		</tr>
+	  </table>
+	</p>
+
+	<p>It was discovered by trial-and-error 
+	  that you cannot set Socket into <b>blocking</b> mode. 
+	  Instead, a Socket can either have O_NONBLOCK flag set or cleared.
+	  Therefore, <b>Socket::blocking</b> option was removed.
+	  Use <tt>Socket::turnOptionOn (nonblocking)</tt> and
+	  <tt>Socket::turnOptionOff (nonblocking)</tt> respectively
+	  to manipulate the flag.
+	</p>
+	
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  The interface changes intruduced in version 3.4.0 break backward
+	  compatability with the previous versions of the library. This is
+	  mostly due to the *feature* of cygwin development tools that fail
+	  to differentiate between <tt>Assert.h</tt> in your build directory and
+	  system-wide <tt>/usr/include/assert.h</tt> file. 
+	</p>
+
+	<p>The file <tt>assa/Assert.h</tt>, therefore, has been renamed 
+	  to <tt>assa/Assure.h</tt>.
+	</p>
+
+	<p></p>
+	<table summary="List of defines changed in Assure class"
+	  border="1" frame="border" cellpadding="3" cellspacing="1">
+	  <caption>Defines changed</caption>
+	  <tr bgcolor="#E9967A">
+		<th>3.3.x</th>
+		<th>3.4.x</th>
+	  </tr>
+	  <tr>
+		<td>Assert_exit(exp_)</td> 
+		<td>Assure_exit(exp_)</td>
+	  </tr>	
+	  <tr class="darkrow">
+		<td>Assert_return(exp_)</td> 
+		<td>Assure_return(exp_)</td>
+	  </tr>	
+	  <tr>
+		<td>Assert_return_void(exp_)</td> 
+		<td>Assure_return_void(exp_)</td>
+	  </tr>	
+	  <tr class="darkrow">
+		<td>Assert_return_value(exp_, value_)</td> 
+		<td>Assure_return_value(exp_, value_)</td>
+	  </tr>	
+	</table>
+
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  Also, a whole lot of function and data member names has been
+	  *normalized* in two classes, <tt>GenServer</tt> and <tt>Singleton</tt>
+	  in order to improve code readability and consistency. The complete
+	  list of changes is listed in the tables below.
+	</p>
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p></p>
+	<table summary="List of member functions changed in Singleton class"
+	  border="1" frame="border" cellpadding="3" cellspacing="1">
+	  <caption>Function names changed in Singleton class</caption>
+	  <tr bgcolor="#E9967A">
+		<th>3.3.x</th>
+		<th>3.4.x</th>
+	  </tr>
+	  <tr>
+		<td>getInstance()</td> 
+		<td>get_instance()</td>
+	  </tr>
+	</table>
+	<p></p>
+	<hr></hr>
+	<p></p>
+	<table summary="List of functions changed in GenServer class"
+	  border="1" frame="border" cellpadding="3" cellspacing="1">
+	  <caption>Function names changed in GenServer class</caption>
+	  <tr bgcolor="#E9967A">
+		<th>3.3.x</th>
+		<th>3.4.x</th>
+	  </tr>
+	  <tr><td>getReactor()</td>                        <td>get_reactor()</td></tr>
+	  <tr class="darkrow"><td>initServer()</td>        <td>init_service()</td></tr>
+	  <tr><td>processServer()</td>                     <td>process_events()</td></tr>
+	  <tr class="darkrow"><td>fatalSignalHook()</td>   <td>fatal_signal_hook()</td></tr>
+	  <tr><td>stopServer()</td>                        <td>service_is_active()</td></tr>
+	  <tr class="darkrow"><td>setStopServerFlag()</td> <td>stop_service()</td></tr>
+	  <tr><td>displayHelp()</td>                       <td>display_help()</td></tr>
+	  <tr class="darkrow"><td>getProcName()</td>       <td>get_proc_name()</td></tr>
+	  <tr><td>setProcName()</td>                       <td>set_proc_name()</td></tr>
+	  <tr class="darkrow"><td>getCmdLineName()</td>    <td>get_cmdline_name()</td></tr>
+	  <tr><td>getStdConfigName()</td>                  <td>get_default_config_file()</td></tr>
+	  <tr class="darkrow"><td>getAltConfigName()</td>  <td>get_config_file()</td></tr>
+	  <tr><td>getPortName()</td>                       <td>get_port()</td></tr>
+	  <tr class="darkrow"><td>setPortName()</td>       <td>set_port()</td></tr>
+	  <tr><td>becomeDaemon()</td>                      <td>become_daemon()</td></tr>
+	  <tr class="darkrow"><td>initInternals()</td>     <td>init_internals()</td></tr>
+	  <tr><td>&nbsp;</td>                              <td>get_version()</td></tr>
+	  </tr>
+	</table>
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  In case of <tt>stopServer()</tt> member function, the event processing
+	  loop typical for ver. 3.3.x or prior should be modified in the
+	  following fashion:
+	</p>
+
+	<pre>
+// ver. 3.3.x and prior
+
+    while (!stopServer()) {
+        m_reactor.waitForEvents ();
+    }
+
+// ver. 3.4.x
+
+    while (service_is_active ()) {
+        m_reactor.waitForEvents ();
+    }
+	</pre>
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  To accommodate a certain way of initializing applications written
+	  with <tt>libassa</tt>, the way <tt>BOOL</tt> command-line arguments
+	  are parsed and interpreted was changed. In the previous versions,
+	  a whole group of options was used as flags. For example,
+	  <tt>--daemon</tt> option was used to tell <tt>libassa</tt> to deamonize 
+	  the process. This has been changed to <tt>--daemon=BOOL</tt> format
+	  where <font color="brown">BOOL</font> is either "<tt>yes</tt>" or
+	  "<tt>no</tt>" (any other combinations are invalid and would result
+	  in the value being interpreted as "<tt>no</tt>").
+	</p>
+	<p>
+	  <tt>libassa</tt> still supports flag options (i.e. <tt>--help</tt>),
+	  but they should be rather an exception then a commonplace practice.
+	</p>
+	<p>
+	  This change is driven by the desire to give an application writer
+	  the fullest level of initialization control. The order of initialization
+	  is as follows:
+	  <ol>
+		<li>
+		  The command-line arguments are assigned values in the 
+		  constructor of the class derived from <tt>GenServer</tt> class.
+		</li>
+		<li>
+		  The arguments are later can be overwritten by the INI configuration
+		  file using a new function, 
+		  <font color="brown">CmdLineOpts::parse_config_file(IniFile&)</font>
+		  introduced by this release.
+		</li>
+		<li>
+		  At last, the arguments can be changed by the values given
+		  on a command-line.
+		</li>
+	  </ol>
+	</p>
+	<p>
+	  <b>NOTE:</b> This change has sudden sude-effect. If you forget to
+	  adjust the way you pass your old *flag* command-line argument to your 
+	  program, the value assigned to it would be "<tt>no</tt>" by default!
+	  So, say what you mean with "<tt>yes</tt>"!
+	</p>
+	<hr></hr>		
+	<!-- --------------------------------------------- -->
+	<hr></hr>		
+	<!-- --------------------------------------------- -->
+	<p></p>
+	<table summary="List of data members changed in GenServer class"
+	  border="1" frame="border" cellpadding="3" cellspacing="1">
+	  <caption>Data member names changed in GenServer class</caption>
+	  <tr bgcolor="#E9967A">
+		<th>3.3.x</th>
+		<th>3.4.x</th>
+	  </tr>
+	  <tr>
+		<td>m_debug_mask</td> 
+		<td>m_mask</td>
+	  </tr>
+	  <tr class="darkrow">
+		<td>m_alt_config_name</td> 
+		<td>m_config_file</td>
+	  </tr>
+	  <tr>
+		<td>m_std_config_name</td> 
+		<td>m_default_config_file</td>
+	  </tr>
+	  <tr class="darkrow">
+		<td><b>bool</b> m_with_log_server</td> 
+		<td><b>string</b> m_with_log_server</td>
+	  </tr>
+	  <tr>
+		<td><b>bool</b> m_log_stdout_flag</td> 
+		<td><b>string</b> m_log_stdout</td>
+	  </tr>
+	  <tr class="darkrow">
+		<td><b>bool</b> m_daemon_flag</td> 
+		<td><b>string</b> m_daemon</td>
+	  </tr>
+	  <tr>
+		<td><b>bool</b> m_ommit_pidflock_flag</td> 
+		<td><b>string</b> m_ommit_pidfile</td>
+	  </tr>
+	</table>
+	<hr></hr>
+
+	<!-- --------------------------------------------- -->
+	<p>
+	  If you use automake tools, modify your <tt>configure.in</tt>
+	  (or <tt>configure.ac</tt>) accordingly:
+	</p>
+	<pre>
+dnl -----------------------------
+dnl Pick up ASSA library flags.
+dnl -----------------------------
+
+PKG_CHECK_MODULES(ASSA, assa-3.4 >= 3.4.0)
+
+AC_SUBST(ASSA_CFLAGS)
+AC_SUBST(ASSA_LIBS)
+	</pre>
+	<!-- --------------------------------------------- -->
+	<p></p>
+    <HR></HR>
+    <address>
+      <a href="mailto:vlg@users.sourceforge.net">Vladislav Grinchenko</a></address>
+    <!-- Created: Wed Jan 26 09:24:51 EST 2000 -->
+    <!-- hhmts start -->
+Last modified: Tue Jul 25 12:13:53 EDT 2006
+<!-- hhmts end -->
+
+  </BODY>
+</HTML>

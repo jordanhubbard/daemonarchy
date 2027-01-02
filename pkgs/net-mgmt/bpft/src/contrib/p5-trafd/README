@@ -1,0 +1,12 @@
+	README
+	A small documentation about the Perl module "TrafD" and the Perl
+	script example.
+
+TrafD.pm is a trafd savefile interface for Perl. It's written by Dmitry Kazarov
+<kazarov@users.sf.net>.
+
+Makefile is a script for the make utility to install TrafD.pm into your system.
+Use the command `make install` to install module and `make clean` to remove
+temporary files.
+
+traflog.pl is a example script demonstrates the TrafD.pm usage.

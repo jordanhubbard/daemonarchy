@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/icmpchat-0.6.tar.gz",
+ "version": "0.6",
+ "license": "BSD3CLAUSE",
+ "origin": "net-im/icmpchat",
+ "package": "//pkgs/net-im/icmpchat",
+ "tarball_sha256": "8f30692560d0a3232b0f48d86f4531d55985dcdfae653615db3619a13b59b349",
+ "imported_patches": [
+  "patches/patch-sendicmp.c",
+  "patches/patch-sendicmp.h"
+ ],
+ "result_digest": "a8ff136f39e6ea34863cd066a4955122b4da4e28c552d14031572405d898df81",
+ "dropped_build_files": []
+}

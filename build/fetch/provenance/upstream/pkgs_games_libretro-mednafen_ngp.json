@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/libretro/beetle-ngp-libretro/tar.gz/65460e3a9ad529f6901caf669abbda11f437ab55",
+ "version": "0.20230220",
+ "license": "GPLv2",
+ "origin": "games/libretro-mednafen_ngp",
+ "package": "//pkgs/games/libretro-mednafen_ngp",
+ "tarball_sha256": "2d866f6be840b5cbcf6c4159b860d8cb0dffd00c540d230c98de48941d12c38e",
+ "imported_patches": [],
+ "result_digest": "084504823f2b9bd8944004a332c9c1a393671ce75fbc7150e022ca54a88152a0",
+ "dropped_build_files": []
+}

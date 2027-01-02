@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/wanderer-3.2.tar.gz",
+ "sha256": "6ba65901018c7149eeefbde66a040eac46a02d7181a9239580d1204732606ada",
+ "strip_prefix": "wanderer-3.2",
+ "version": "3.2",
+ "license": "GPLv2+",
+ "origin": "games/wanderer",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-edit_c",
+  "patches/patch-m_c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "11b419875695c1c785fae948dc2fd536689518c3049ef2aa68ed1ccda3964eeb"
+}

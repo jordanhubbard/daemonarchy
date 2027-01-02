@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/powwow-1.2.23.tar.gz",
+ "sha256": "a6726eef3a041dcb30249a3be7aa4e04bf6617d8da4228f45580dc1b923474f2",
+ "strip_prefix": "powwow-1.2.23",
+ "version": "1.2.23",
+ "license": "GPLv2",
+ "origin": "games/powwow",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_follow.c",
+  "patches/patch-src_ptr.c",
+  "patches/patch-src_ptr.h",
+  "patches/patch-src_tty.c",
+  "patches/patch-src_utils.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d79329977fe2beba0c1665feff2f01c153403a793a8835bb52492f552eef7b98"
+}

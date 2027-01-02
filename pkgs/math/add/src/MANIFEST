@@ -1,0 +1,80 @@
+MANIFEST for add, version t20260909
+--------------------------------------------------------------------------------
+MANIFEST                        this file
+CHANGES                         summary of changes to 'add'
+COPYING                         copyright notice for 'add'
+README                          brief description of 'add'
+aclocal.m4                      autoconf macros for 'add'
+add.1                           manual-page for 'add'
+add.c                           vi-like adding machine
+add.h                           common definitions for 'add'
+add.hlp                         help-file for "add"
+config.guess                    configure utility script
+config.sub                      configure utility script
+config_h.in                     template for config.h
+configure                       configure script
+configure.in                    configure-script template
+curses.c                        curses-interface for 'add'
+install-sh                      generic install-script
+makefile.in                     makefile-template for 'add'
+rename.sh                       helper-script for renaming
+screen.h                        interface to $(SCREEN).c
+xterm.sh                        wrapper for xterm to run add
+package                         subdirectory
+package/add.spec                build-script for add
+package/debian                  subdirectory
+package/debian/changelog        debian build script
+package/debian/control          debian build script
+package/debian/copyright        debian build script
+package/debian/docs             debian build script
+package/debian/rules            debian build script
+package/debian/watch            debian build script
+package/debian/source           subdirectory
+package/debian/source/format    debian build script
+porting                         subdirectory
+porting/descrip.mms             VMS build-script for "add"
+porting/vms_link.opt            VMS link-options for "add"
+testing                         subdirectory
+testing/README                  description of test-scripts
+testing/case00.add              input-script for test-case00
+testing/case00.opt              command-line options for test-case00
+testing/case00.ref              reference-output for test-case00
+testing/case01.add              input-script for test-case01
+testing/case01.ref              reference-output for test-case01
+testing/case02-64.ref           reference for case02 with 64-bits
+testing/case02.add              input-script for test-case02
+testing/case02.ref              reference-output for test-case02
+testing/case03.add              input-script for test-case03
+testing/case03.ref              reference-output for test-case03
+testing/case04.add              input-script for test-case04
+testing/case04.opt              command-line options for test-case04
+testing/case04.ref              reference-output for test-case04
+testing/case05.add              input-script for test-case05
+testing/case05.ref              reference-output for test-case05
+testing/case06-64.ref           reference for case06 with 64-bits
+testing/case06.add              input-script for test-case06
+testing/case06.ref              reference-output for test-case06
+testing/case07.add              input-script for test-case07
+testing/case07.ref              reference-output for test-case07
+testing/case08.add              input-script for test-case08
+testing/case08.opt              command-line options for test-case08
+testing/case08.ref              reference-output for test-case08
+testing/case09.add              input-script for test-case09
+testing/case09.ref              reference-output for test-case09
+testing/case10.add              input-script for test-case10
+testing/case10.ref              reference-output for test-case10
+testing/case11.add              input-script for test-case11
+testing/case11.opt              command-line options for test-case11
+testing/case11.ref              reference-output for test-case11
+testing/case12.add              input-script for test-case12
+testing/case12.ref              reference-output for test-case12
+testing/case13-64.ref           reference for case13 with 64-bits
+testing/case13.add              input-script for test-case13
+testing/case13.opt              command-line options for test-case13
+testing/case13.ref              reference-output for test-case13
+testing/case14.add              input-script for test-case14
+testing/case14.opt              command-line options for test-case14
+testing/case14.ref              reference-output for test-case14
+testing/run_test.sh             regress-script for 'add'
+testing/showCC                  wrapper for atac
+testing/testCC                  wrapper for atac

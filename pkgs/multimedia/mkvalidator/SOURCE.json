@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mkvalidator-0.6.0.tar.bz2",
+ "sha256": "f9eaa2138fade7103e6df999425291d2947c5355294239874041471e3aa243f0",
+ "strip_prefix": "mkvalidator-0.6.0",
+ "version": "0.6.0",
+ "license": "BSD3CLAUSE BSD4CLAUSE GPLv2",
+ "origin": "multimedia/mkvalidator",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-corec__corec__helpers__file__file_libc.c",
+  "patches/patch-corec__corec__portab.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c55f2c602613874fc8c1f43693dfeb3591f1f73685e173a40e992588441a4bf4"
+}

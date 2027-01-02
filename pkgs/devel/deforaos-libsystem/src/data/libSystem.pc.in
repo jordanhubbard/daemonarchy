@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+includedir=${prefix}/include
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+
+Name: @PACKAGE@
+Description: DeforaOS System essential library
+Version: @VERSION@
+Cflags: -I${includedir}
+Libs: -L${libdir} @RPATH@ -lSystem

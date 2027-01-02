@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/michaeldv/pit/tar.gz/0.1.0",
+ "sha256": "ddf78b2734c6dd3967ce215291c3f2e48030e0f3033b568eb080a22f041c7a0e",
+ "strip_prefix": "pit-0.1.0",
+ "version": "0.1.0",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/pit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "772dfe7fe091fe057c1ac26524efc4c2ff1f5b6667f2336ff7129d72302e252e"
+}

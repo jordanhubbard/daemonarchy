@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/eulerto/wal2json/tar.gz/wal2json_2_5",
+ "sha256": "b516653575541cf221b99cf3f8be9b6821f6dbcfc125675c85f35090f824f00e",
+ "strip_prefix": "wal2json-wal2json_2_5",
+ "version": "wal2json_2_5",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/postgresql-wal2json",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "cd00e0d88936674e374401f5f132287b8d8e229b192cbf9f4e86fbd2f384b236",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

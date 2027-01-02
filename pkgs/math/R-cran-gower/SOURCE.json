@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gower_1.0.2.tar.gz",
+ "sha256": "4fd569a50326133bd5629647ad0581340c9b9f8cd7f95572315f206f78185751",
+ "strip_prefix": "gower",
+ "version": "1.0.2",
+ "license": "GPLv3",
+ "origin": "math/R-cran-gower",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3da85bf30d237d2a0ece94035907237e3d45d5c0b8d35ab597044ecf8f5cc11f"
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/avanor-0.5.8-src.tar.bz2",
+ "sha256": "8f55be83d985470b9a5220263fc87d0a0a6e2b60dbbc977c1c49347321379ef3",
+ "strip_prefix": "avanor-0.5.8",
+ "version": "0.5.8",
+ "license": "GPLv2+",
+ "origin": "games/avanor",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-creature__Uniquem.cpp",
+  "patches/patch-game__cave.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a0fd7278486039d756e25e622362d3914e575dc1affe42fe3b25ca3d1a650223"
+}

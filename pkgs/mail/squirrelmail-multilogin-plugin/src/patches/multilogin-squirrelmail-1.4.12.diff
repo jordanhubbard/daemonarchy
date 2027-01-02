@@ -1,0 +1,13 @@
+--- ../../include/validate.php.orig     2007-12-04 07:55:48.000000000 -0800
++++ ../../include/validate.php  2007-12-04 07:55:13.000000000 -0800
+@@ -40,6 +40,10 @@
+ /* SquirrelMail required files. */
+ require_once(SM_PATH . 'class/mime.class.php');
+ require_once(SM_PATH . 'functions/global.php');
++
++include_once(SM_PATH . 'plugins/multilogin/functions.php');
++multilogin_sqoverride_config_do(array('validate_top')); // dummy hook name
++
+ require_once(SM_PATH . 'functions/i18n.php');
+ require_once(SM_PATH . 'functions/auth.php');
+ 

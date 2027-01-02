@@ -1,0 +1,101 @@
+.\"                              hey, Emacs:   -*- nroff -*-
+.\" $Id: bogosort.1,v 1.2 2002/03/15 23:44:11 qha Exp $
+.\" bogosort is free software; you can redistribute it and/or modify
+.\" it under the terms of the GNU General Public License as published by
+.\" the Free Software Foundation; either version 2 of the License, or
+.\" (at your option) any later version.
+.\"
+.\" This program is distributed in the hope that it will be useful,
+.\" but WITHOUT ANY WARRANTY; without even the implied warranty of
+.\" MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+.\" GNU General Public License for more details.
+.\"
+.\" You should have received a copy of the GNU General Public License
+.\" along with this program; see the file COPYING.  If not, write to
+.\" the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
+.\"
+.TH BOGOSORT 1 "august 9, 2000"
+.\"
+.\" Please update the above date whenever this man page is modified.
+.\" Some roff macros, for reference:
+.\" .nh        disable hyphenation
+.\" .hy        enable hyphenation
+.\" .ad l      left justify
+.\" .ad b      justify to both left and right margins (default)
+.\" .nf        disable filling
+.\" .fi        enable filling
+.\" .br        insert line break
+.\" .sp <n>    insert n+1 empty lines
+.\" for manpage-specific macros, see man(7)
+.SH NAME
+bogosort \- sorts or doesn't sort files or standard input
+.SH SYNOPSIS
+.B bogosort
+.RI [ options ]
+.RI [ files ]
+.SH DESCRIPTION
+\fBbogosort\fP sorts files or its standard input using the \fIbogo-sort\fP
+algorithm.
+(I won't even bother to dream up some bogus advantages here.)
+.PP
+If any \fIfiles\fP are given input is taken from \fIfiles\fP in stead of standard
+input.
+.PP
+It can also just randomise the lines in its input,
+allowing you to perform your own check in a loop.
+.SH OPTIONS
+\fBbogosort\fP accepts the following options:
+.TP
+.BR -n , " --nosort"
+Don't check if the output is sorted, just exit after permuting the lines once.
+.TP
+.BR -r , " --norandom"
+If configured with support for /dev/(u)random don't try to read /dev/(u)random
+for seeding rand, ignored otherwise.
+.TP
+.BR -s , " --seed \fInumber\fP"
+Use \fInumber\fP to seed rand.
+.TP
+.BR -o , " --output \fIname\fP"
+Write output to \fIname\fP instead of standard output.
+.TP
+.BR -h , " --help"
+Show summary of options.
+.TP
+.BR -v , " --verbose"
+Output a `.' (dot) to standard error for each permutation of the lines,
+and send some non critical error messages to standard error.
+.TP
+.BR -V , " --version"
+Show version of program.
+.SH JARGON FILE ENTRY
+The following section is taken from the Jargon File.
+.PP
+.\" from man groff_mdoc.samples
+.\" To place a `.' (dot character) at the beginning of a line in some context
+.\" other than a macro invocation, precede the `.' (dot) with the `\&' escape
+.\" sequence. The `\&' translates literally to a zero width space, and is
+.\" never displayed in the output.
+\&...The archetypical perversely awful algorithm (as
+opposed to \fIbubble sort\fP,
+which is merely the generic bad algorithm).
+\fIBogo-sort\fP is equivalent to repeatedly throwing a deck of
+cards in the air,
+picking them up at random,
+and then testing whether they are in order.
+It serves as a sort of canonical example of awfulness.
+Looking at a program and seeing a dumb algorithm,
+one might say
+\*(lqOh, I see, this program uses \fIbogo-sort\fP.\*(rq
+Esp. appropriate for algorithms with factorial or super-exponential
+running time in the average case and probabilistically infinite
+worst-case running time.
+Compare \fIbogus\fP, \fIbrute force\fP, \fIlasherism\fP...
+.SH BUGS
+This program is intentionally bogus.
+.SH SEE ALSO
+.BR sort (1),
+.B Jargon File
+<http://www.tuxedo.org/~esr/jargon/>.
+.SH AUTHOR
+Ulrik Haugen <qha@lysator.liu.se>.

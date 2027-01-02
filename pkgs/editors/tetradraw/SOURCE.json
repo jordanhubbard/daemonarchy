@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tetradraw-2.0.2.tar.gz",
+ "sha256": "c47553d23c3d583d835655bb588a4bdbd8ea87b87e5b401c8f4352723f7d4866",
+ "strip_prefix": "tetradraw-2.0.2",
+ "version": "2.0.2",
+ "license": "GPLv2",
+ "origin": "editors/tetradraw",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8ea9be12cadaf8f74c5711f397e54999cc765dafa8bf7feecdd68887b376db19"
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ndiff-2.00.tar.gz",
+ "version": "2.00",
+ "license": "GPLv2",
+ "origin": "math/ndiff",
+ "package": "//pkgs/math/ndiff",
+ "tarball_sha256": "f2bbd9a2c8ada7f4161b5e76ac5ebf9a2862cab099933167fe604b88f000ec2c",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "08bc8b638a281b19bd64aaacbd7b592cd5054b908147c7dcb94299ea81fdfa00",
+ "dropped_build_files": []
+}

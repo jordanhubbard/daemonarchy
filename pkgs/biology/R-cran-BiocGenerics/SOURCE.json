@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/BiocGenerics_0.52.0.tar.gz",
+ "sha256": "14f56a8d34dc2c005a8f07711cef22321eba92bfc5548853e8fcec03565e7fd9",
+ "strip_prefix": "BiocGenerics",
+ "version": "0.52.0",
+ "license": "ART20",
+ "origin": "biology/R-cran-BiocGenerics",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "05c9f2384e76264109ff191301ecca21670f5057b1791d88822626d9a211d017"
+}

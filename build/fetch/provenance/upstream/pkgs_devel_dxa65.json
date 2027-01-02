@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dxa-0.1.5.tar.gz",
+ "version": "0.1.5",
+ "license": "GPLv2+",
+ "origin": "devel/dxa65",
+ "package": "//pkgs/devel/dxa65",
+ "tarball_sha256": "8e40ed77816581f9ad95acac2ed69a2fb2ac7850e433d19cd684193a45826799",
+ "imported_patches": [],
+ "result_digest": "05b49b10e2dfd785f042cba03090932dde7aac384f48826a9c8c91728d7fd5b7",
+ "dropped_build_files": []
+}

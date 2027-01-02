@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/geekcode-1.7.3.tar.gz",
+ "version": "1.7.3",
+ "license": "GPLv2+",
+ "origin": "misc/geekcode",
+ "package": "//pkgs/misc/geekcode",
+ "tarball_sha256": "7244972147f8855864df497f52531dbb2b3e6b9ffd2a0ce2f97e7626d166495e",
+ "imported_patches": [],
+ "result_digest": "57fe537f97560462c0297ac861b61cf5c89d36f4ea88d2f1222693f39e1e9fe1",
+ "dropped_build_files": []
+}

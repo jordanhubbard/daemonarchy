@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/spotify/annoy/tar.gz/v1.17.3",
+ "sha256": "c121d38cacd98f5103b24ca4e94ca097f18179eed3037e9eb93ad70ec1e6356e",
+ "strip_prefix": "annoy-1.17.3",
+ "version": "v1.17.3",
+ "license": "APACHE20",
+ "origin": "math/annoy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e8ff96b61789aae725698536375014bedf6ae244948bfb5cf6ea536b8d7d9f2f",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

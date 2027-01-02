@@ -1,0 +1,10 @@
+prefix=@prefix@
+exec_prefix=@exec_prefix@
+libdir=@libdir@
+includedir=@includedir@
+
+Name: libukcprog
+Description: Generally useful low level routines
+Version: @VERSION@
+Libs: -L${libdir} -lukcprog
+Cflags: -I${includedir}

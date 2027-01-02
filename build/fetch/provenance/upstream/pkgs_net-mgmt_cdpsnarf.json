@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/Zapotek/cdpsnarf/tar.gz/v0.1.6",
+ "version": "v0.1.6",
+ "license": "GPLv2",
+ "origin": "net-mgmt/cdpsnarf",
+ "package": "//pkgs/net-mgmt/cdpsnarf",
+ "tarball_sha256": "0e170c5d3e849c3a51d04005421ae2a1f367ccef0dae32a547d1dd8e33043f3a",
+ "imported_patches": [
+  "patches/patch-cdpsnarf.c"
+ ],
+ "result_digest": "6798e097fcc5c44189e6f8f7f144c6432811ca21af5ce5948aa6a8fb2d7b1a8b",
+ "dropped_build_files": []
+}

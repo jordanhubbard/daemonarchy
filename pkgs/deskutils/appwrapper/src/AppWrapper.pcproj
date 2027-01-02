@@ -1,0 +1,67 @@
+{
+    APPCLASS = NSApplication;
+    APPKIT = GNUSTEP-GUI;
+    APPLICATIONICON = AppWrapper.app.tiff;
+    BUILDTOOL = "/usr/bin/make";
+    CLASS_FILES = (
+	main.m,
+	AppWrapper.m,
+	AppWrapperController.m
+    );
+    COMPILEROPTIONS = "";
+    CREATION_DATE = "";
+    DOCU_FILES = (
+	README,
+	TODO
+    );
+    FOUNDATION = GNUSTEP-BASE;
+    FRAMEWORKS = (
+    );
+    HEADER_FILES = (
+	AppWrapper.h,
+	AppWrapperController.h
+    );
+    IMAGES = (
+	AppWrapper.app.tiff
+    );
+    INSTALLDIR = "$(GNUSTEP_LOCAL_ROOT)/";
+    INTERFACES = (
+	AppWrapper.gorm
+    );
+    LANGUAGE = English;
+    LAST_EDITING = "";
+    LIBRARIES = (
+	gnustep-base,
+	gnustep-gui
+    );
+    LINKEROPTIONS = "";
+    MAININTERFACE = AppWrapper.gorm;
+    MAKEFILEDIR = "$(GNUSTEP_SYSTEM_ROOT)/Makefiles";
+    OTHER_FILES = (
+    );
+    OTHER_RESOURCES = (
+	AppWrapperInfo.plist
+    );
+    OTHER_SOURCES = (
+    );
+    PRINCIPAL_CLASS = main.m;
+    PROJECT_BUILDER = PCGormProj;
+    PROJECT_COPYRIGHT = "No license specified!";
+    PROJECT_CREATOR = "";
+    PROJECT_DESCRIPTION = "No description avaliable!";
+    PROJECT_GROUP = "No description avaliable!";
+    PROJECT_MAINTAINER = "";
+    PROJECT_NAME = AppWrapper;
+    PROJECT_RELEASE = 1;
+    PROJECT_SOURCE = "%{gs_name}-%{gs_version}.tar.gz";
+    PROJECT_SUMMARY = "No summary avaliable!";
+    PROJECT_TYPE = PCGormProject;
+    PROJECT_VERSION = 1.0;
+    SUBPROJECTS = (
+    );
+    SUPPORTING_FILES = (
+	GNUmakefile.preamble,
+	GNUmakefile,
+	GNUmakefile.postamble
+    );
+}

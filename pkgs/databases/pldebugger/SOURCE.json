@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/EnterpriseDB/pldebugger/tar.gz/v1.10",
+ "sha256": "6107dc434860a7f5fae11699128f66d10083606aa3d23e522fe5e0ed435a78a4",
+ "strip_prefix": "pldebugger-1.10",
+ "version": "v1.10",
+ "license": "ART20",
+ "origin": "databases/pldebugger",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6099cfdf73dae0a51a653cc5d40ba822f754dffc0ef52f9686bc1af45c2cdf52",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

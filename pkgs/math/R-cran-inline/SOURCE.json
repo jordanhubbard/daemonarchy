@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/inline_0.3.21.tar.gz",
+ "sha256": "7ef9410a933a47f6a346bc8c0e55b62931379b464b92696aee9865ec6378bc98",
+ "strip_prefix": "inline",
+ "version": "0.3.21",
+ "license": "LGPL20 LGPL21 LGPL3",
+ "origin": "math/R-cran-inline",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e16a94e2d5f51e43c5610587b4c94aa283acda32621ec9ac90c4be9fa95c4372"
+}

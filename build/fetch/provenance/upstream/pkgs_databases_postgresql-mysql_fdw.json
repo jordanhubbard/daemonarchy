@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/EnterpriseDB/mysql_fdw/tar.gz/REL-2_9_3",
+ "version": "REL-2_9_3",
+ "license": "PostgreSQL",
+ "origin": "databases/postgresql-mysql_fdw",
+ "package": "//pkgs/databases/postgresql-mysql_fdw",
+ "tarball_sha256": "8a40c586d385199da206bad2500be1abcf134311324f0a5cd5cf634d873d4fa4",
+ "imported_patches": [],
+ "result_digest": "522079feb9271c37455be2cbf637af9d78631213b0be09478ba41476f9a298cb",
+ "dropped_build_files": []
+}

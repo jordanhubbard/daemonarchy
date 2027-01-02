@@ -1,0 +1,293 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Abstract Class Definitions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="NEXT"
+TITLE="Subtyping"
+HREF="abstract1259.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="abstract.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="abstract1259.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1223"
+>5.2. Abstract Class Definitions</A
+></H1
+><P
+>The body of an abstract class definition consists of a semicolon separated list of   signatures. Each specifies the signature of a method without providing an implementation at that point. The argument names are required for documentation purposes only and are ignored.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $SHIPPING_CRATE is
+   destination:$LOCATION;
+   weight:FLT;
+end; -- abstract class $SHIPPING_CRATE</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Due to the rules of subtyping, which will be introduced lateron (See <A
+HREF="type-conformance.html"
+>unnamedlink</A
+>), there is one restriction on the signatures - <TT
+CLASS="LITERAL"
+>SAME</TT
+> is permitted only for a return type or out arguments in an abstract class signature.</P
+><P
+><I
+CLASS="EMPHASIS"
+>Abstract types can never be created!</I
+> Unlike concrete classes,  they merely specify an interface to an object, not an object itself. All you can do with an abstract type is to declare a variable to be of that type. Such a variable can point to any actual object which is a subtype of that abstract class. How we determine what objects such an abstract variable can point to is the subject of the next section.</P
+><P
+>Note that we can,  of course, provide a create routine in the abstract class
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $SHIPPING_CRATE is
+   create:SAME; ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However,  we can never call this creation routine on a void abstract class i.e. the following  is prohibited
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>crate: $SHIPPING_CRATE := #$SHIPPING_CRATE; -- ILLEGAL</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In fact, all class calls (:: calls) are prohibited on abstract classes
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:FLT := $SHIPPING_CRATE::weight;  -- ILLEGAL</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Since abstract classes do not define objects, and do not contain shared attributes or constants, such calls on the class are not meaningful. </P
+><H2
+>Example: An abstract employee</H2
+><P
+><TT
+CLASS="LITERAL"
+>$EMPLOYEE</TT
+> illustrates an abstract type. <TT
+CLASS="LITERAL"
+>EMPLOYEE</TT
+> and <TT
+CLASS="LITERAL"
+>MANAGER</TT
+> are subtypes. Abstract type definitions specify interfaces without implementations.. Below, we will illustrate how the abstract type may be used.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $EMPLOYEE is
+   -- Definition of an abstract type.  Any concrete class that
+   -- subtypes from this abstract class must provide these routines.
+   name:STR;
+   id:INT;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This abstract type definition merely states that any employee must have a name and an id.</P
+><H2
+>More abstract class examples</H2
+><P
+>Here's an example from the standard library.  The abstract class <TT
+CLASS="LITERAL"
+>$STR</TT
+>  represents the set of types that have a way to construct a string suitable for output.  All of the standard types such as <TT
+CLASS="LITERAL"
+>INT</TT
+>, <TT
+CLASS="LITERAL"
+>FLT</TT
+>, <TT
+CLASS="LITERAL"
+>BOOL</TT
+> and <TT
+CLASS="LITERAL"
+>CPX</TT
+> know how to do this, so they are subtypes of <TT
+CLASS="LITERAL"
+>$STR</TT
+>. Attempting to subtype from <TT
+CLASS="LITERAL"
+>$STR</TT
+> a concrete class that didn't provide  a <TT
+CLASS="LITERAL"
+>str</TT
+> method would cause an error at compile time.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $STR is
+   -- Ensures that subtypes have a 'str' routine
+   str:STR;   -- Return a string form of the object
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In this illegal abstract class, A and B do not conflict because their arguments are concrete and are not the same type.  However, because the argument of C is abstract and unrelated it conflicts with both A and B.  D does not conflict with A, B or C because it has a different number of parameters.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $FOO is
+   foo(arg:INT);      -- method A
+   foo(arg:BOOL);     -- method B
+   foo(arg:$FOO);     -- method C
+   foo(a, b:INT);     -- method D
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="abstract1259.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Abstract Classes and Subtyping</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Subtyping</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

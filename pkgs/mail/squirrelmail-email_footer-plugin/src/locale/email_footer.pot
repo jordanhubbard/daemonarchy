@@ -1,0 +1,56 @@
+# <your language> SquirrelMail Email Footer Plugin Translation File
+# Copyright (c) 2001-2009 The Squirrelmail Development Team
+# This file is distributed under the same license as the SquirrelMail package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: email_footer\n"
+"Report-Msgid-Bugs-To: SquirrelMail Internationalization <squirrelmail-i18n@lists.sourceforge.net>\n"
+"POT-Creation-Date: 2009-02-28 08:54-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: SquirrelMail Language Team <squirrelmail-i18n@lists.sourceforge.net>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Add footer to all outgoing emails"
+msgstr ""
+
+msgid "Footer to be added to all outgoing plain text emails"
+msgstr ""
+
+msgid "Footer to be added to all outgoing emails"
+msgstr ""
+
+msgid "Footer to be added to all outgoing HTML emails"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "No change"
+msgstr ""
+
+msgid "Changing email footer settings"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Deleted"
+msgstr ""
+
+msgid "Changing email footer (plain text)"
+msgstr ""
+
+msgid "Changing email footer"
+msgstr ""
+
+msgid "Changing email footer (HTML)"
+msgstr ""

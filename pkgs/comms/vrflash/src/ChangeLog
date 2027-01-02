@@ -1,0 +1,97 @@
+Version 0.24
+------------
+2002-10-30
+ o Removed -u option.  Now the default.
+
+Version 0.23
+------------
+2002-10-23
+ o Added support for both "PMON> " and "PMram>" prompt
+ o Low latency now ignored if not supported
+ o Added cramfs position option, 0x100000 instead
+   of 0x200000 for romdisk location 
+   (requires a special kernel and sdram pmon or 16MB sdram pmon)
+ o Changed maximum romdisk size to 11MB
+ 
+Version 0.22
+------------
+2002-08-30
+ o Added pmon position option
+ o Reduced maximum download size for 16MB sdram pmon
+   (Milan WWW Pikula <www@terminus.sk>)
+
+Version 0.21
+------------
+2002-08-23
+ o Added support for sdram pmon with option -u.
+   This unzips the compress kernel on restore defaults and
+   reboot. (Sean Barnes)
+ 
+Version 0.20
+------------
+2001-04-10:
+ o longer xmodem transfer timeout (minor xmodem-load mod)
+ o xmodem transfer now starts faster (minor xmodem-load mod)
+ o updated PMON documentation
+2001-04-09:
+  o fixed damned freebsd compile again (argh)
+
+Version 0.16
+------------
+2001-04-04:
+  o fixed progress meter Kbps decimal places 
+  o configure checks for low_latency linux flag
+  o added doc/pmon-write-unprotect.txt instructions
+  o added doc/agenda-flashing-overview.txt
+2001-03-29:
+  o xmodem code is more forgiving on error
+2001-03-27:
+  o now detects errors while flashing and prints them
+2001-03-25:
+  o configure changes (fix bsd compile, i hope)
+2001-03-23:
+  o Fixed PMON checking w/ proper end address
+
+Version 0.15
+------------
+2001-03-18:
+  o Avoid PMON buffer error by aligning to flash sector
+  o Add version and command line to logfile
+  o restore_defaults command outputs to screen
+  o Allow '-R' by itself to run restore_defaults
+    (ie, 'vrflash -R -l -s ttyS1')
+2001-03-13:
+  o Test for termios.h *or* termio.h (for FreeBSD)
+
+Version 0.14
+------------
+2001-03-11:
+  o Added autoconf support
+2001-03-08:
+  o Added "rootdisk" offset specification
+2001-03-06:
+  o Check for kernel space overwrite
+  o Check for romdisk space overwrite
+  o Automatically split large romdisks for download
+
+Version 0.13
+------------
+2001-03-03:
+  o Fixed logging 
+2001-03-02:
+  o Remove -e option
+  o Added -X option (skip xmodem-load)
+  o Bag on invalid offset specification
+  o Waits for reset/power on of vr3
+2001-03-01:
+  o Added "kernel"/"romdisk" as offset specification
+  o Added ASYNC_LOW_LATENCY flag for linux 
+  o Added xmodem-load.srec into the source
+2001-02-28:
+  o Added CNEW_RTSCTS for sysvr4 compiling
+  o Updated documentation
+
+Version 0.12
+------------
+2001-02-27:
+  o Testing version 0.1

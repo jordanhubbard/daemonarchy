@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/prng-3.0.2.tar.gz",
+ "sha256": "8299182b97c24b7891d74590a8a8438641a6c681ce34d6c3f7bc98a0649da48b",
+ "strip_prefix": "prng-3.0.2",
+ "version": "3.0.2",
+ "license": "GPLv2",
+ "origin": "math/prng",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-examples_pairs.c",
+  "patches/patch-no-gets"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "2c8921961433bbfe0838877201a4cb075981ae71dc937d9bbcf75651714fab04"
+}

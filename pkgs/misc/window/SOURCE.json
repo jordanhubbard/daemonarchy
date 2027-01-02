@@ -1,0 +1,29 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/window-1.0.tar.gz",
+ "sha256": "f70e9cf01c7459563a321b7db62460ad5f714166fa98e3da92076cbd2d72a8cd",
+ "strip_prefix": "window",
+ "version": "1.0",
+ "license": "BSD4CLAUSE",
+ "origin": "misc/window",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-alias.h",
+  "patches/patch-context.c",
+  "patches/patch-context.h",
+  "patches/patch-defs.h",
+  "patches/patch-main.c",
+  "patches/patch-mystring.h",
+  "patches/patch-string.c",
+  "patches/patch-tt.h",
+  "patches/patch-ttgeneric.c",
+  "patches/patch-var.h",
+  "patches/patch-ww.h",
+  "patches/patch-wwinit.c",
+  "patches/patch-xx.c",
+  "patches/patch-xx.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9d707f8e9aa36b4c2bc7bcba3a5fa877d868505ed7e805e23e291d2e44bf1e9c"
+}

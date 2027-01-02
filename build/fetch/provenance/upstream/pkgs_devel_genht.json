@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/genht-1.1.3.tar.bz2",
+ "version": "1.1.3",
+ "license": "PD",
+ "origin": "devel/genht",
+ "package": "//pkgs/devel/genht",
+ "tarball_sha256": "9861a35c30b5d0023c5f50fa8bb44c3e1df15c232de155888faa492f71f3b1cc",
+ "imported_patches": [
+  "patches/patch-src_Makefile"
+ ],
+ "result_digest": "3b94631015699b6226a651db56815a9f2179ccff4fde5070050994a51fb01e02",
+ "dropped_build_files": []
+}

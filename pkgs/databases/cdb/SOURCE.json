@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cdb-20251021.tar.gz",
+ "sha256": "8e531d6390bcd7c9a4cbd16fed36326eee78e8b0e5c0783a8158a6a79437e3dd",
+ "strip_prefix": "cdb-20251021",
+ "version": "20251021",
+ "license": "PD",
+ "origin": "databases/cdb",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3b41c260a5ebc33677e5c9f3972b3bb398a4ce151118eb449c925621a6125fb5"
+}

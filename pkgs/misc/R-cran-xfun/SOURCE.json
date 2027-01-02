@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xfun_0.62.tar.gz",
+ "sha256": "56102222347f91ef0446dfb203016ff5935d6d6b0bff3b8776673c5e46a94baf",
+ "strip_prefix": "xfun",
+ "version": "0.62",
+ "license": "MIT",
+ "origin": "misc/R-cran-xfun",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d744c299113d1acdafb0ba9573719f3d438628586cb91aed825d1c34eca2329f"
+}

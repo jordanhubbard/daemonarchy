@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/fortunetw-1.4.tar.xz",
+ "version": "1.4",
+ "license": "",
+ "origin": "chinese/fortunetw",
+ "package": "//pkgs/chinese/fortunetw",
+ "tarball_sha256": "172a67f1c3b926a67095ad527dedce59ebac7ab295e1ef50284e48ddb88c34b9",
+ "imported_patches": [],
+ "result_digest": "f28eabf78a527f587d7f1b6a0d5924746cbc943c0b11a9182b483157931397d2",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/trociny/bsnmp-ucd/tar.gz/0.4.5",
+ "version": "0.4.5",
+ "license": "BSD2CLAUSE",
+ "origin": "net-mgmt/bsnmp-ucd",
+ "package": "//pkgs/net-mgmt/bsnmp-ucd",
+ "tarball_sha256": "5c87b197d5f036acaa7eb9c613e825f08cf807085cd1638e5bd027697c04bb3b",
+ "imported_patches": [],
+ "result_digest": "6a7a855ce6f55820297f0ecee2b5d7b4bebdf8f33c321a001131e9c55cb34ea1",
+ "dropped_build_files": []
+}

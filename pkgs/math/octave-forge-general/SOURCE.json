@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/octave-forge/general-2.1.4.tar.gz",
+ "sha256": "b13777d4f5932e6891f2aac13da17f22b8c9b8b4ff8ed0179659ebd19124148f",
+ "strip_prefix": "general-2.1.4",
+ "version": "2.1.4",
+ "license": "",
+ "origin": "math/octave-forge-general",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "51eecbc068054a6d46b24ee8d09f91644fd1a723d273bb13cc635ddb6a7dab2f"
+}

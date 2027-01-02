@@ -1,0 +1,16 @@
+--- sendok-create works
+44
+--- sendok-check works
+0
+--- sendok-check fails (garbage)
+sendok-check: fatal: cookie doesn't check out
+100
+--- sendok-check fails (bad hash)
+sendok-check: fatal: cookie doesn't check out
+100
+--- sendok-check fails (bad sender)
+sendok-check: fatal: cookie doesn't check out
+100
+--- sendok-check fails (expired)
+sendok-check: fatal: cookie doesn't check out
+100

@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/serdisplib-1.97.9.tar.gz",
+ "version": "1.97.9",
+ "license": "GPLv2",
+ "origin": "devel/serdisplib",
+ "package": "//pkgs/devel/serdisplib",
+ "tarball_sha256": "fe82ebe72731e91509083569dfe41a09e21632cc1211cdc4f76274f83ed218fa",
+ "imported_patches": [
+  "patches/patch-src__Makefile.in",
+  "patches/patch-tools__Makefile.in"
+ ],
+ "result_digest": "668fd9ca92cfa78b10ced5ebe37c8d9724a0ba94c70242a7fe0c4e96075dcb4a",
+ "dropped_build_files": []
+}

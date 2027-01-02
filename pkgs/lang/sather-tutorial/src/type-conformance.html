@@ -1,0 +1,402 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Type Conformance</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="Supertyping"
+HREF="abstract1308.html"><LINK
+REL="NEXT"
+TITLE="The typecase statement"
+HREF="typecase.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="abstract1308.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="typecase.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="TYPE-CONFORMANCE"
+>5.5. Type Conformance</A
+></H1
+><P
+>In order for a child class to legally subtype from a parent abstract class, we have to determine whether the signatures in the child class are consistent with the signatures in the parent class. The consistency check must ensure that in any code, if the parent class is replaced by the child class, the code would continue to work.  This guarantee of substuitability which is guaranteed to be safe at compile time is at the heart of the Sather guarantee of type-safety.</P
+><H2
+><A
+NAME="AEN1322"
+>5.5.1. Contravariant conformance</A
+></H2
+><P
+>The type-safe rule for determining whether a signature in a child class is consistent with the definition of the signature in the parent class is referred to as the  conformance rule<A
+NAME="AEN1325"
+HREF="#FTN.AEN1325"
+>[1]</A
+>. The  rule is quite simple, but counter-intuitive at first.   Assume the simple abstract classes  which we will use for argument types
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $UPPER is ...
+abstract class $MIDDLE &#60; $UPPER is...
+abstract class $LOWER &#60; $MMIDDLE is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN1325"
+HREF="type-conformance.html#AEN1325"
+>[1]</A
+> Frequently called the contravariant conformance rule to distinguish it from the more restrictive C++ rule of invariance and the unsafe Eiffel rule (of covariance in the argument types).  Hence, the  co- vs. contra variance debate just refers to the behavior of the argument types.</P
+></BLOCKQUOTE
+><P
+>If we now have an abstract class with a signature
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $SUPER is
+   foo(a1:$MIDDLE, out a2:$MIDDLE, inout a3:$MIDDLE):$MIDDLE;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>What are the arguments types  of <TT
+CLASS="LITERAL"
+>foo</TT
+> in a subytpe of <TT
+CLASS="LITERAL"
+>$SUPER</TT
+>?  The rule says that  in the subtype definition of foo </P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Normal arguments (with the mode <I
+CLASS="EMPHASIS"
+>in</I
+>) must have the same type  or a supertypes</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>out</TT
+> arguments and return values must have the same type or a subtype</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>inout</TT
+> arguments must have the same type</P
+></LI
+></UL
+></P
+><P
+>Thus, a valid subtype of <TT
+CLASS="LITERAL"
+>$SUPER</TT
+> is
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $SUPER is
+   foo(a1:$MIDDLE, out a2:$MIDDLE, inout a3:$MIDDLE):$MIDDLE;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We will explain this rule and its ramifications using an extended example. </P
+><P
+>Suppose we start with herbivores and carnivores, each of which are capable of eating
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $HERBIVORE is
+   eat(food:$PLANT);
+...
+
+abstract class $CARNIVORE is
+   eat(food:$MEAT);
+...
+
+abstract class $FOOD is ...
+abstract class $PLANT &#60; $FOOD is...
+abstract class $MEAT &#60; $FOOD is...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><IMG
+SRC="rem-2.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+>What does not work</H2
+><P
+>It would appear that both herbivores and carnivores could be subtypes of omnivores.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $OMNIVORE is eat(food:$FOOD);
+abstract class $CARNIVORE &#60; $OMNIVORE is ...
+abstract class $HERBIVORE &#60; $OMNIVORE is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However, <I
+CLASS="EMPHASIS"
+>subtyping  conformance  will not permit this!</I
+>  The argument to eat in <TT
+CLASS="LITERAL"
+>$HERBIVORE</TT
+> is <TT
+CLASS="LITERAL"
+>$PLANT</TT
+> which is not the same as or a supertype of <TT
+CLASS="LITERAL"
+>$FOOD</TT
+>, the argument to eat in <TT
+CLASS="LITERAL"
+>$OMNIVORE</TT
+>. </P
+><P
+>To illustrate this, consider a variable of type <TT
+CLASS="LITERAL"
+>$OMNIVORE,</TT
+> which holds a herbivore.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>cow:$HERBIVORE := #COW; -- assigned to a COW object
+animal:$OMNIVORE := cow;
+meat:$MEAT;
+animal.eat(meat);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This last call would try to feed the animal meat, which is quite legal according to the signature of <TT
+CLASS="LITERAL"
+>$OMNIVORE::eat($FOOD)</TT
+>, since <TT
+CLASS="LITERAL"
+>$MEAT</TT
+> is a subtype of <TT
+CLASS="LITERAL"
+>$FOOD</TT
+>.  However, the animal happens to be a cow, which is a herbivore and cannot eat meat.</P
+><P
+><IMG
+SRC="rem-3.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+>What does work</H2
+><P
+>When contravariance does not permit a subtyping relationship this is usually an indication of an exceptional case or an error in our conceptual understanding.  In this case, we note that omnivores are creatures that can eat anything.  But a herbivore really is not an omnivore,  since it cannot eat anything.  More importantly, a herbivore could not be substuted for an omnivore.  It is, however, true that an omnivore can act as both a carnivore and a herbivore.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $CARNIVORE is
+   eat(food:$MEAT);
+...
+
+abstract class $HERBIVORE is
+   eat(food:$PLANT);
+...
+
+abstract class $OMNIVORE &#60; $HERBIVORE, $CARNIVORE is
+   eat(food:$FOOD);
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The argument of eat in the omnivore is <TT
+CLASS="LITERAL"
+>$FOOD</TT
+>, which is a supertype of <TT
+CLASS="LITERAL"
+>$MEAT</TT
+>, the argument of eat in <TT
+CLASS="LITERAL"
+>$CARNIVORE</TT
+>.  <TT
+CLASS="LITERAL"
+>$FOOD</TT
+> is also a supertype of  <TT
+CLASS="LITERAL"
+>$PLANT</TT
+> which is the argument of eat in <TT
+CLASS="LITERAL"
+>$HERBIVORE</TT
+>.</P
+><P
+><IMG
+SRC="rem-4.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+><A
+NAME="AEN1379"
+>5.5.2. Subtyping = substitutability</A
+></H2
+><P
+>A key distinction is that between is-a and as-a relationships.  When a class, say <TT
+CLASS="LITERAL"
+>$OMNIVORE</TT
+> subtypes from another class such as <TT
+CLASS="LITERAL"
+>$CARNIVORE</TT
+>, it means that an omnivore can be used in any code which deals with carnivores i.e. an omnivore can substitute for a carnivore.   In order for this to work properly, the child class omnivore must be able to behave <I
+CLASS="EMPHASIS"
+>as-a</I
+> carnivore.  In many cases, an is-a relationship does not satisfy the constraints required by the as-a relationship. The contravariant conformance rule captures the necessary as-a relationship between a subtype and a supertype.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="abstract1308.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="typecase.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Supertyping</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

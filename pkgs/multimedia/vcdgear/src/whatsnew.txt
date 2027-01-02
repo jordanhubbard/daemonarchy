@@ -1,0 +1,65 @@
+Updates and New Features of VCDGear 1.6
+---------------------------------------
+
+Update on 1.6d:
+  Fixed a lot of the problems associated with the mpg->bin
+  conversion to improve playback compatibility in DVD players.
+  Non CDRWin users should now be able to correctly see the files
+  in the right order.
+  
+Update on 1.6c:
+  Fixed a bug in the DAT conversion, CD image generation, and
+  conversions with raw->mpg / mpg->mpg
+  
+  Implemented Toast output support.  For users running the
+  console version under Windows/*nix/or anything else similar,
+  enable -toast.
+
+  NOTE:  -toast will only work if the conversion output is an
+         MPEG file.
+         
+Update on 1.6b:
+  Fixed up bug in the @file.lst option - originally only accepted
+  the first four letters of the list filename.  Thanks Darrell :)
+
+Update on 1.6a:
+  Only removed -nocut because I'm afraid that most people won't
+  know how to use this option and might complain about movies
+  like The Cell being chopped off too early.
+
+  As usual, just use -fix to correct the errors instead.
+
+---------------------------------------
+
+Just a quick writeup of what's new.  This is the same info found
+on http://www.vcdgear.com
+
+Better extraction engine.  Everything should be more accurate 
+(if not better than v2.0) - even ETA
+
+Patched possible memory corruption while reading CUEs
+
+MPEG pack size checking
+
+Smarter CD-i checking
+
+Auto-cuts video tracks for cue->mpg or raw->mpg. 
+This option will work 100% of the time if your cue/bin or raw 
+image is PERFECT.  If the output gets cut too early, this
+feature can be disabled with the new option -nocut
+
+MPG->BIN/CUE
+Nero Image->BIN/CUE
+Adaptec CIF->BIN/CUE
+
+Fixed NRG->MPG and CIF->MPG... can now extract multitracks
+
+Dreamcast SFD->MPG
+IMPORTANT: The audio in the MPEG file will not play because it
+           is encoded in SFA - Sofdec Audio.  Until we get a 
+		   Sofdec audio decoder codec, there is no way to decode
+		   the sound.
+		   
+MPG->RAW image tracks (use with CeQuadrat WinOnCD or VideoPack).
+Can Macintosh users with Adaptec Toast use this somehow to write VCDs?
+

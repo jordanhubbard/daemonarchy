@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sfsmisc_1.1-26.tar.gz",
+ "sha256": "f74f3a82df5f56b236f032c283f7c7e355d587b2e2e239c02189a88fdc377241",
+ "strip_prefix": "sfsmisc",
+ "version": "1.1-26",
+ "license": "GPLv2+",
+ "origin": "devel/R-cran-sfsmisc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1154f91571339aa2d32300d113cadee3d89866997ace613018f4c496fd783b05"
+}

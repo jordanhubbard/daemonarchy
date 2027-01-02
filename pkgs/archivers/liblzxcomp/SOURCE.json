@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/lzx_compress.tar.gz",
+ "sha256": "d63f046130677db666d6cec6f4a62349060928ec85b1feaf2fce9222293a95f7",
+ "strip_prefix": "lzx_compress",
+ "version": "20050705",
+ "license": "LGPL21",
+ "origin": "archivers/liblzxcomp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-lz__nonslide.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b4ead5daf52edc985a429426797b4b13996ecdf755425dd2435ba8704b4c93e2"
+}

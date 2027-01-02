@@ -1,0 +1,18 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/webrtc-audio-processing-0.3.1.tar.xz",
+ "version": "0.3.1",
+ "license": "BSD3CLAUSE",
+ "origin": "audio/webrtc-audio-processing0",
+ "package": "//pkgs/audio/webrtc-audio-processing0",
+ "tarball_sha256": "a0fdd938fd85272d67e81572c5a4d9e200a0c104753cb3c209ded175ce3c5dbf",
+ "imported_patches": [
+  "patches/patch-big-endian",
+  "patches/patch-configure.ac",
+  "patches/patch-webrtc_base_checks.cc",
+  "patches/patch-webrtc_base_platform__thread.cc",
+  "patches/patch-webrtc_base_stringutils.h",
+  "patches/patch-webrtc_system__wrappers_source_condition__variable.cc"
+ ],
+ "result_digest": "61a20c2c2109ce1bd63aa82e7e35ef79d26b0a842a9f8fc5a7dbf19f6348859c",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/termatrix-0.2.tar.gz",
+ "version": "0.2",
+ "license": "GPLv2",
+ "origin": "misc/termatrix",
+ "package": "//pkgs/misc/termatrix",
+ "tarball_sha256": "284821c5bcf743426b7490497b65e7b3025f333eba36f07d8cc84f23f0f85e06",
+ "imported_patches": [],
+ "result_digest": "9a22f762fec53c618372b2e98a7efa0cac8395258a7144780a0c2c0dd6d9c176",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/add-20260909.tgz",
+ "sha256": "6162113ed99275e7de4d07c31ddb875512da7288e32d2ceeb525dbe5cbc77580",
+ "strip_prefix": "add-20260909",
+ "version": "20260909",
+ "license": "MIT",
+ "origin": "math/add",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4f9fac4442923a8629ebc963b5b5b3e7fe252ee1ad59e8337764d0359865c678"
+}

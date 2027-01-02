@@ -1,0 +1,17 @@
+{
+ "url": "https://codeload.github.com/Pro/mdnsd/tar.gz/v0.7G-107-gf4aee59",
+ "version": "v0.7G-107-gf4aee59",
+ "license": "BSD3CLAUSE",
+ "origin": "dns/mdnsd",
+ "package": "//pkgs/dns/mdnsd",
+ "tarball_sha256": "5924dc3045d90ce0796dec1630d22e7f9ce191baa53e6d7fdfa4552086e1e5a2",
+ "imported_patches": [
+  "patches/patch-libmdnsd_1035.c",
+  "patches/patch-libmdnsd_CMakeLists.txt",
+  "patches/patch-libmdnsd_mdnsd.c",
+  "patches/patch-mdnsd.c",
+  "patches/patch-mquery.c"
+ ],
+ "result_digest": "d2a2e3d80122f1cb36449529a8b607820c1f9f477aec1933fef5255125e26837",
+ "dropped_build_files": []
+}

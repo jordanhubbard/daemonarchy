@@ -1,0 +1,46 @@
+# NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE
+#
+# This functionality is not considered stable at this point of time. If
+# you still decide to use it, please report specific details in your bugs
+# reports, report repeatable bugs and DO debug the beast since it actually
+# is a killer feature! ;)                     - Bagder
+#
+# NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE NOTE
+#
+# Advanced setup file for new commands/context control for Dancer.
+#
+# Syntax of this file is: 'FLAGS STRING(S) [ACTION]'
+#
+# FLAGS:
+# C   - straight command alias (used as normal commands)
+# P   - publically available   (for commands)
+# D   - DCC chat required      (for commands)
+# *   - password required      (for commands)
+# !0-9 - (in a sequence like !50 or !25) level required to trigger
+# +0-9 - highest command level allowed to trigger (below level to trigger)
+#        (only used for matches)
+# E   - regex match (anyware on the line)
+# F   - string match (first on the line)
+# %0-9 - percentage likelyness it'll trigger (only for matches)
+# =   - the rest of the line is treated as a help-text for the command/
+#       alias written on the previous line
+# &   - the rest of the line is treated as a syntax-description for the
+#       command/alias
+#
+# STRING(S)
+# one or more strings according to the flags/actions wanted.
+# white spaces can only be used if the string is placed within quotes as
+# in "white space". Several strings are written like one,two,three.
+#
+# ACTION
+# A complete Dancer command line. With $-style replacements as documented
+# elsewhere.
+#
+C!50 zot    ban $1 100 $( ping $| krash $| *BANG* $| BOO! $| GGGAAH! $)
+C!50 kik    DO kick $channel $1 :$2?-
+C!50 tryme  $( DO kick $channel $nick :*BANG* $| say two $| say three $| say four $| say five $| say six $)
+#= Kick the specified user from the channel. Optionally with a given kick message.
+#& <user> [message]
+F!0%70  brb   say Hurry back $nick!
+F!0%20  bbl   say I'll be waiting for you, $nick!
+E+20  "amiga sux?" kik $nick *SIGH*

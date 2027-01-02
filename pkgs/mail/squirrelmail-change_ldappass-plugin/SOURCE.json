@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/squirrelmail/change_ldappass-2.2-1.4.0.tar.gz",
+ "sha256": "efe26ddfb2689fa7914b25581606e68c91e5795a4838bd2c27f89172a48ac974",
+ "strip_prefix": "change_ldappass",
+ "version": "2.2",
+ "license": "GPLv2",
+ "origin": "mail/squirrelmail-change_ldappass-plugin",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3af1bc152a87f6c3b11bd55ad74c38a0bb3421018fce83b9494ec4bfe1433481"
+}

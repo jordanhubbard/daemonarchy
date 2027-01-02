@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/p12tic/libsimdpp/tar.gz/v2.1-400-g9dac213d",
+ "version": "v2.1-400-g9dac213d",
+ "license": "BSL",
+ "origin": "devel/libsimdpp",
+ "package": "//pkgs/devel/libsimdpp",
+ "tarball_sha256": "9023999b109ed24a429bc1eb400a715822f5d6917af01a16060daac26f318ecb",
+ "imported_patches": [],
+ "result_digest": "237e120f85ff9b341bb387bc98b5d245fb2394d9311909effdb43868e8dcd979",
+ "dropped_build_files": []
+}

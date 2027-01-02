@@ -1,0 +1,14 @@
+Option p limited to 0..7
+Usage: add [options] [scripts]
+
+Options:
+  -h           print this message
+  -i interval  specify compounding-interval (default=12)
+  -o script    specify output-script name (default is the first
+               input-script name)
+  -p num       specify precision (default=2)
+  -V           print the version
+
+Description:
+  Script-based adding machine that allows you to edit the operations
+  and data.

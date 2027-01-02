@@ -1,0 +1,12 @@
+--- ../../include/validate.php.orig	Thu Jun 26 18:56:02 2003
++++ ../../include/validate.php	Thu Jun 26 18:55:29 2003
+@@ -53,6 +53,9 @@
+ 
+ sqsession_is_active();
+ 
++include_once(SM_PATH . 'plugins/multilogin/functions.php');
++multilogin_sqoverride_config_do(array('validate_top')); // dummy hook name
++
+ require_once(SM_PATH . 'functions/i18n.php');
+ require_once(SM_PATH . 'functions/auth.php');
+ 

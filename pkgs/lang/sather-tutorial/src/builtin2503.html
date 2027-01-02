@@ -1,0 +1,433 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Library Conventions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Built-in classes"
+HREF="builtin.html"><LINK
+REL="PREVIOUS"
+TITLE="Basic Classes and Literal Forms"
+HREF="builtin2347.html"><LINK
+REL="NEXT"
+TITLE="Interfacing with Fortran"
+HREF="fortran.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="builtin2347.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 12. Built-in classes</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="fortran.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2503"
+>12.6. Library Conventions</A
+></H1
+><P
+>In addition to '<TT
+CLASS="LITERAL"
+>create</TT
+>', there are a number of other naming conventions:</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Classes which are related should reflect this in their names.  For example, there are many examples in the library of an abstraction, classes implementing the abstraction, and code testing implementations of the abstraction.  For example, in the standard library the set abstraction is named <TT
+CLASS="LITERAL"
+>$SET, H_SET</TT
+> is a hash table implementation, and the test code is <TT
+CLASS="LITERAL"
+>TEST_SET</TT
+>.</P
+></LI
+><LI
+><P
+>Some classes implement an immutable, 'mathematical' abstraction (<I
+CLASS="EMPHASIS"
+>eg.</I
+> integers), and others implement mutable "object" abstractions that can be modified in place (<I
+CLASS="EMPHASIS"
+>eg.</I
+> arrays).  For most objects, the mutable, object semantics are natural and efficient. However, for classes such as sets, the semantics may be different from those of the traditional mathematical set entities.</P
+></LI
+><LI
+><P
+>Classes with immutable semantics are given their 'mathematical' names: STR, <TT
+CLASS="LITERAL"
+>VEC</TT
+>, <TT
+CLASS="LITERAL"
+>$SET</TT
+>.  When separate abstractions exist to handle value and reference semantics,  the method <TT
+CLASS="LITERAL"
+>value</TT
+> will be provided in the reference version to provide an immutable snapshop of the reference class.</P
+></LI
+><LI
+><P
+>Conversions from a type <TT
+CLASS="LITERAL"
+>FOO</TT
+> to a type <TT
+CLASS="LITERAL"
+>BAR</TT
+> occur in two ways: by defining an appropriate '<TT
+CLASS="LITERAL"
+>create(f:FOO):BAR</TT
+>' routine in <TT
+CLASS="LITERAL"
+>BAR</TT
+> as seen above, or be defining a routine '<TT
+CLASS="LITERAL"
+>bar:BAR</TT
+>' in <TT
+CLASS="LITERAL"
+>FOO</TT
+>.  For example, in the standard library conversion of a <TT
+CLASS="LITERAL"
+>FLT</TT
+> to a <TT
+CLASS="LITERAL"
+>FLTD</TT
+> is done by calling the routine '<TT
+CLASS="LITERAL"
+>fltd:FLTD</TT
+>' defined in <TT
+CLASS="LITERAL"
+>FLT</TT
+>.</P
+></LI
+><LI
+><P
+>Methods which return a <TT
+CLASS="LITERAL"
+>BOOL</TT
+> (called <I
+CLASS="EMPHASIS"
+>predicates</I
+>),  usually have the prefix '<TT
+CLASS="LITERAL"
+>is_</TT
+>'.  For example, '<TT
+CLASS="LITERAL"
+>is_prime</TT
+>' tests integers for primality. </P
+></LI
+><LI
+><P
+>Abstract classes that require a single method should be named after that method.  For example, subtypes of <TT
+CLASS="LITERAL"
+>$HASH</TT
+> define the method '<TT
+CLASS="LITERAL"
+>hash</TT
+>'.</P
+></LI
+><LI
+><P
+>If there is a single iterator in a container class which returns all of the items, it should be named '<TT
+CLASS="LITERAL"
+>elt!</TT
+>'.  If there is a single iterator which sets the items, it should be named '<TT
+CLASS="LITERAL"
+>set!</TT
+>'.  In general, iterators should have singular ('<TT
+CLASS="LITERAL"
+>elt!</TT
+>') rather than plural ('<TT
+CLASS="LITERAL"
+>elts!</TT
+>') names if the choice is arbitrary.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN2550"
+>12.6.1. Object Identity</A
+></H2
+><P
+>Many languages provide built-in pointer and structural equality and comparison.  To preserve encapsulation, in Sather these operations must go through the class interface like every method.  The '<TT
+CLASS="LITERAL"
+>=</TT
+>' symbol is syntactic sugar for a call to '<TT
+CLASS="LITERAL"
+>is_eq</TT
+>' (See also <A
+HREF="operator-expressions.html"
+>unnamedlink</A
+>).  '<TT
+CLASS="LITERAL"
+>is_eq:BOOL</TT
+>' must be explicitly defined by the type of the left side for this syntax to be useful.</P
+><P
+>The <TT
+CLASS="LITERAL"
+>SYS</TT
+> class (See <A
+HREF="sys.html"
+>unnamedlink</A
+>) can be used to obtain equality based on pointer or structural notions of identity.  This class also provides built-in mechanisms for comparison  and hashing.</P
+><H2
+>IS_EQ</H2
+><P
+>Classes which define their own notion of equality should subtype from <TT
+CLASS="LITERAL"
+>$IS_EQ</TT
+>.  This class is a common parameter bound in container classes.  In the standard library, we have
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $IS_EQ is
+   is_eq(e:$OB):BOOL;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Many classes define a notion of equality which is different than pointer equality.  For example, two <TT
+CLASS="LITERAL"
+>STR</TT
+> strings may be equal although, in general, strings are not unique.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class STR &#60; $IS_EQ is ...
+   is_eq(arg:$OB):BOOL is ... end;
+   ...
+end; -- class STR.</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Programmer defined hash functions and $HASH</H2
+><P
+>Many container classes need to be able to compute hash values of their items. Just as with '<TT
+CLASS="LITERAL"
+>is_eq</TT
+>', classes may subtype from <TT
+CLASS="LITERAL"
+>$HASH</TT
+> to indicate that they know how to compute their own hash value.   $HASH is defined in the library to be
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $HASH is
+   hash:INT;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Objects that can be copied and $COPY</H2
+><P
+>To preserve class encapsulation, Sather does not provide a built-in way to copy objects.  By convention, objects are copied by a class-defined routine '<TT
+CLASS="LITERAL"
+>copy</TT
+>', and classes which provide this should subtype from <TT
+CLASS="LITERAL"
+>$COPY</TT
+>.  $COPY is defined in the standard library.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $COPY is
+   copy:SAME;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN2577"
+>12.6.2. Nil and void</A
+></H2
+><P
+>Reference class variables can be declared without being allocated.  Unassigned reference or abstract type variables have the <TT
+CLASS="LITERAL"
+>void</TT
+> value, indicating the non-existence of an object. However, for immutable types this unassigned value is not distinguished from other legitimate values; for example, the <TT
+CLASS="LITERAL"
+>void</TT
+> of type <TT
+CLASS="LITERAL"
+>INT</TT
+> is the value zero.</P
+><P
+>It is often algorithmically convenient to have a sentinel value which has a special interpretation.  For example, hash tables often distinguish empty table entries without a separate bit indicating that an entry is empty.  Because <TT
+CLASS="LITERAL"
+>void</TT
+> is a legitimate value for immutable types, <TT
+CLASS="LITERAL"
+>void</TT
+> can't be used as this sentinel value.  For this reason, classes may define a '<TT
+CLASS="LITERAL"
+>nil</TT
+>' value to be used to represent the non-existence of an immutable object.  Such classes subtype from <TT
+CLASS="LITERAL"
+>$NIL</TT
+> and define the routines '<TT
+CLASS="LITERAL"
+>nil:SAME</TT
+>' and <TT
+CLASS="LITERAL"
+>'is_nil: BOOL</TT
+>'.</P
+><P
+>The '<TT
+CLASS="LITERAL"
+>nil</TT
+>' value is generally a rarely used  or illegal value.  For <TT
+CLASS="LITERAL"
+>INT</TT
+>, it is the most negative representable integer.  For floating point types, it is <TT
+CLASS="LITERAL"
+>NaN</TT
+>.  '<TT
+CLASS="LITERAL"
+>is_nil</TT
+>' is necessary because <TT
+CLASS="LITERAL"
+>NaN</TT
+> is defined by <TT
+CLASS="LITERAL"
+>IEEE</TT
+> to not be equal to itself.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $NIL is
+   nil:SAME;
+   is_nil:BOOL;
+end; -- anstract class $NIL</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="builtin2347.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="fortran.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Basic Classes and Literal Forms</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="builtin.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Interfacing with Fortran</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

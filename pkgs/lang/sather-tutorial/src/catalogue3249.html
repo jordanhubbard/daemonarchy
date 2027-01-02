@@ -1,0 +1,453 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Expressions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Statement and Expression Catalogue"
+HREF="catalogue.html"><LINK
+REL="PREVIOUS"
+TITLE="Statement and Expression Catalogue"
+HREF="catalogue.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="catalogue.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 15. Statement and Expression Catalogue</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+>&nbsp;</TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN3249"
+>15.2. Expressions</A
+></H1
+><P
+>We describe below a few special expressions used in Sather - <TT
+CLASS="LITERAL"
+>void</TT
+>, <TT
+CLASS="LITERAL"
+>void()</TT
+> and the short circuit boolean operations <TT
+CLASS="LITERAL"
+>or</TT
+> and <TT
+CLASS="LITERAL"
+>and</TT
+>.</P
+><H2
+><A
+NAME="AEN3256"
+>15.2.1. <TT
+CLASS="LITERAL"
+>void</TT
+> expressions</A
+></H2
+><P
+>A <I
+CLASS="EMPHASIS"
+>void expression</I
+> returns a value whose type is determined from context. <TT
+CLASS="LITERAL"
+>void</TT
+> is the value that a variable of the type receives when it is declared but not explicitly initialized. The value of <TT
+CLASS="LITERAL"
+>void</TT
+> for objects (except for immutable objects) is a special value that indicates the absence of an object - it is essentially the NULL pointer.  Immutable objects are described in their own chapter, but for the sake of reference:
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>Class     Initial Value
+-----------------------
+INT       0
+CHAR      '\0'
+FLT       0.0
+FLTD      0.0d
+BOOL      false</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>For other immutable types the void value is determined by recursively setting each attribute and array element to <TT
+CLASS="LITERAL"
+>void</TT
+><A
+NAME="AEN3266"
+HREF="#FTN.AEN3266"
+>[1]</A
+>. For numerical types, this results in the appropriate version of 'zero'.</P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN3266"
+HREF="catalogue3249.html#AEN3266"
+>[1]</A
+> The other built-in basic types are defined as arrays of BOOL and all have their values set to void by this rule.</P
+></BLOCKQUOTE
+><P
+><TT
+CLASS="LITERAL"
+>void</TT
+> expressions may appear </P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>as the initializer for a constant or shared attribute. In fact, for most built-in classes, the only legal constant value is the void value e.g. </P
+></LI
+></UL
+></P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>const a: POINT := void;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>as the right hand side of an assignment statement</P
+></LI
+><LI
+><P
+>as the return value in a <TT
+CLASS="LITERAL"
+>return</TT
+> or <TT
+CLASS="LITERAL"
+>yield</TT
+> statement</P
+></LI
+><LI
+><P
+>as the value of one of the expressions in a <TT
+CLASS="LITERAL"
+>case</TT
+> statement</P
+></LI
+><LI
+><P
+>as the exception object in a <TT
+CLASS="LITERAL"
+>raise</TT
+> statement (see the chapter on Exceptions)</P
+></LI
+><LI
+><P
+>as an argument value in a method call</P
+></LI
+><LI
+><P
+>in a creation expression. In this last case, the argument is ignored in resolving overloading.</P
+></LI
+></UL
+></P
+><P
+><TT
+CLASS="LITERAL"
+>void</TT
+> expressions may not appear:</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>as the left argument of the dot '<TT
+CLASS="LITERAL"
+>.</TT
+>' operator.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a: POINT := #POINT(3,3); -- ILLEGAL (and silly) a.void</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><P
+>It is a fatal error to access object attributes of a void variable of reference type or to make any calls on a void variable of abstract type.  Calls on a void variable of an immutable type are, however, quite legal (otherwise you would not be able to dot into a false boolean or a zero valued integer!)</P
+><H2
+><A
+NAME="AEN3303"
+>15.2.2. <TT
+CLASS="LITERAL"
+>void</TT
+> test expressions</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>void(x)</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>Void test expressions</I
+> evaluate their argument and return a boolean value which is true if the value is <TT
+CLASS="LITERAL"
+>void</TT
+> .
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p: POINT;
+#OUT + void(p);   -- Prints out true
+p := #POINT(3,5);
+#OUT + void(p);   -- Prints out false
+p := void;
+#OUT + void(p);   -- Prints out true;
+b: BOOL;
+#OUT + void(b);   -- Prints out true
+b := false;
+#OUT + void(b);          -- Prints out true!
+-- Even though b has been assigned, it has the void value</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="SHORT-CIRCUIT"
+>15.2.3. Short circuit boolean expressions: <TT
+CLASS="LITERAL"
+>and</TT
+> and <TT
+CLASS="LITERAL"
+>or</TT
+></A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if (3&#62;a and b&#62;6) or (c = "Goo") then
+   #OUT + "Success!"
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>and expressions</I
+> compute the conjunction of two boolean expressions and return boolean values. The first expression is evaluated and if <TT
+CLASS="LITERAL"
+>false</TT
+>, <TT
+CLASS="LITERAL"
+>false</TT
+> is immediately returned as the result. Otherwise, the second expression is evaluated and its value returned.</P
+><P
+><I
+CLASS="EMPHASIS"
+>or expressions</I
+> compute the disjunction of two boolean expressions and return boolean values. The first expression is evaluated and if <TT
+CLASS="LITERAL"
+>true</TT
+>, <TT
+CLASS="LITERAL"
+>true</TT
+> is immediately returned as the result. Otherwise, the second expression is evaluated and its value returned.  </P
+><P
+>For an expression description see <A
+HREF="catalogue3249.html#SHORT-CIRCUIT"
+>unnamedlink</A
+></P
+><H2
+><A
+NAME="AEN3328"
+>15.2.4. <TT
+CLASS="LITERAL"
+>exception</TT
+> expressions</A
+></H2
+><P
+>Example:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>protect
+   ... some code
+when STR then
+   #OUT + exception.str;
+when ...
+else ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><I
+CLASS="EMPHASIS"
+>exception expressions</I
+> may only appear within the statements of the <TT
+CLASS="LITERAL"
+>when</TT
+> and <TT
+CLASS="LITERAL"
+>else</TT
+> clauses in <TT
+CLASS="LITERAL"
+>protect</TT
+> statements. They return the exception object that caused the <TT
+CLASS="LITERAL"
+>when</TT
+> branch to be taken in the most tightly enclosing <TT
+CLASS="LITERAL"
+>protect</TT
+> statement. The return type is the type specified in the corresponding <TT
+CLASS="LITERAL"
+>when</TT
+> clause (See <A
+HREF="exceptions.html#PROTECT"
+>unnamedlink</A
+>). In an <TT
+CLASS="LITERAL"
+>else</TT
+> clause the return type is '<TT
+CLASS="LITERAL"
+>$OB</TT
+>'.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="catalogue.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>&nbsp;</TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Statement and Expression Catalogue</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="catalogue.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>&nbsp;</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

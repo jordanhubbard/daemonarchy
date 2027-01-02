@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/whisker_0.4.1.tar.gz",
+ "sha256": "bf5151494508032f68ac41e211bda80da9087c65c7068ffdd12f16669bf1f2bc",
+ "strip_prefix": "whisker",
+ "version": "0.4.1",
+ "license": "GPLv3",
+ "origin": "devel/R-cran-whisker",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5bcaa8e117bd84025bfba793246beb1365b2024f22245b6e6eeac269fc419154"
+}

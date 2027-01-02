@@ -1,0 +1,437 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Abstract Classes and Subtyping</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Partial Classes and Stub routines"
+HREF="inclusion1161.html"><LINK
+REL="NEXT"
+TITLE="Abstract Class Definitions"
+HREF="abstract1223.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="inclusion1161.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="abstract1223.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="ABSTRACT"
+>Chapter 5. Abstract Classes and Subtyping</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>5.1. <A
+HREF="abstract.html#AEN1191"
+>Abstracting over Implementations</A
+></DT
+><DT
+>5.2. <A
+HREF="abstract1223.html"
+>Abstract Class Definitions</A
+></DT
+><DT
+>5.3. <A
+HREF="abstract1259.html"
+>Subtyping</A
+></DT
+><DT
+>5.4. <A
+HREF="abstract1308.html"
+>Supertyping</A
+></DT
+><DT
+>5.5. <A
+HREF="type-conformance.html"
+>Type Conformance</A
+></DT
+><DT
+>5.6. <A
+HREF="typecase.html"
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</A
+></DT
+><DT
+>5.7. <A
+HREF="overloading.html"
+>The Overloading Rule</A
+></DT
+><DT
+>5.8. <A
+HREF="abstract1606.html"
+>When Covariance Ails You</A
+></DT
+></DL
+></DIV
+><P
+>Abstract class definitions specify interfaces without implementations. Abstract class names must be entirely uppercase and must begin with a dollar sign <TT
+CLASS="LITERAL"
+>'$'</TT
+> ; this makes it easy to distinguish abstract type specifications from other types, and may be thought of as a reminder that operations on objects of these types might be more expensive since they may involve dynamic dispatch. In order to motivate the notion of abstract classes, we will start by considering different implementations of a data structure.</P
+><H1
+><A
+NAME="AEN1191"
+>5.1. Abstracting over Implementations</A
+></H1
+><P
+>We will illustrate the need for abstraction by considering the implementation of a classic data structure, the stack. Objects are removed from a stack such that the last object to be inserted is the first to be removed (Last In First Out).  For the sake of simplcity, we will define our stack to hold integers.  </P
+><H2
+><A
+NAME="AEN1194"
+>5.1.1. Implementing a Stack using an Array</A
+></H2
+><P
+>The obvious implementation of a stack is using an array and a pointer to the top of the stack. When the stack outgrows the original array we allocate, we double the size of the array and copy the old elements over.  This technique is known as amortized doubling and is an efficient way to allocate space for a datastructure whose size is not known when it is created.
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class ARR_STACK is
+   private attr elems:ARRAY{INT};
+   private attr index:INT; -- Points to the next location to insert
+
+   create:SAME is
+      res ::= new;
+      res.elems := #ARRAY{INT}(5);
+      res.index := 0;
+      return res;
+   end;
+
+   push(e:INT) is
+      if index &#62; elems.size then
+         new_elems:ARRAY{INT} := #ARRAY{INT}(index * 2);
+         -- copy over the old elements
+         loop
+            new_elems.set!(elems.elt!);
+         end;
+         elems := new_elems;
+      end;
+      elems[index] := e;
+      index := index + 1;
+   end;
+
+   pop:INT is
+      index := index - 1;
+      return elems[index];
+   end;
+
+   is_empty:INT is
+      return index = 0;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>It would be appropriate to also shrink the array when elements are popped from the stack, but we ignore this complexity for now.</P
+><H2
+><A
+NAME="CALCULATOR"
+>5.1.2. A Stack Calculator</A
+></H2
+><P
+>The stack class we defined can now be used in various applications.  For instance, suppose we wish to create an calculator using the stack
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class RPN_CALCULATOR is
+   private attr stack:ARR_STACK;
+
+   create:SAME is
+      res ::=new;
+      res.stack := #ARR_STACK;
+      return res;
+   end;
+
+   push(e:INT) is
+      stack.push(e);
+   end;
+
+   add:INT is
+      -- Add the two top two eleemnts
+      if stack.is_empty then
+         empty_err;
+         return 0;
+      end;
+      arg1:INT := stack.pop;
+      if stack.is_empty then
+         empty_err;
+         return 0;
+      end;
+      arg2:INT := stack.pop
+      return arg1 + arg2;
+   end;
+
+   private empty_err is
+      #ERR + "No operands available!"
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This corresponds to a H-P style reverse polish notation calculator (RPN) where you first enter operands and then an operator.</P
+><H2
+><A
+NAME="AEN1204"
+>5.1.3. A Linked List Representation of a Stack</A
+></H2
+><P
+>An alternative implementation of a stack might make use  of a chain of elements i.e. a linked list representation.  Each link in the chain has a pointer to the next element
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class STACK_ELEM_HOLDER is
+   readonly attr data:INT;
+   attr next:INT_STACK_ELEM;
+
+   create(data:INT):SAME is
+      res ::= new;
+      res.data := data;
+      res.next := void;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The whole stack is then constructed using a chain of element holders.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class LINK_STACK is
+   private attr head:STACK_ELEM_HOLDER;
+   create:SAME is  res ::= new; return res; end;
+
+   push(e:INT) is
+      elem_holder ::= #STACK_ELEM_HOLDER(e);
+      elem_holder.ext := head;
+      head := elem_holder;
+   end;
+
+   pop:INT is
+      res:INT := head.data;
+      head := head.next;
+   end;
+
+   is_empty:BOOL is
+      return void(head);
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN1210"
+>5.1.4. Switching Representations:Polymorphism</A
+></H2
+><P
+>Each of these stack implementations has advantages and disadvantages (the trade-offs are not very significant in our example, but can be quite considerable in other cases).  Either of these stacks could be used in our calculator.  To use the linked list stack we  would need to replace <TT
+CLASS="LITERAL"
+>ARR_STACK</TT
+> by by  <TT
+CLASS="LITERAL"
+>LINK_STACK</TT
+>. wherever it is used.  </P
+><P
+>It would be nice to be able to write code such that we could transparently replace one kind of stack by the other.  If we are to do this, we would need to be able to refer to them indirectly, through some  interface which hides which particular implementation we are using.  Interfaces of this sort are described by abstract classes in Sather.   An abstract class that describes the stack abstraction is
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $STACK is
+   create:SAME;
+   push(e:INT);
+   pop:INT;
+   is_empty:BOOL;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the interface just specifies the operations on the stack, and says nothing about how they are implemented.  We have to then specify how our two implementations conform to this abstraction. This is indicated in the definition of our implementations.  More details on this will follow in the sections below.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class ARR_STACK &#60; $STACK is ... same definition as before ...
+
+class LINK_STACK &#60; $STACK is ... same definition as before ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The calculator class can then be written as follows
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class RPN_CALCULATOR is
+   private attr stack:$STACK;
+   create(s:$STACK):SAME is
+      res ::= new;
+      res.stack := s;
+      return res;
+   end;
+
+   ... 'add' and 'push' behave the same
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In this modified calculator, we provide a stack of our choice when creating the calculator.  Any implementation that conforms to our stack abstraction my be used in place of the array based stackt
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>s:LINK_STACK := #LINK_STACK;
+calc:RPN_CALCULATOR := #RPN_CAlCULATOR(s);
+calc.push(3);
+calc.push(5);
+#OUT + calc.add;          -- Prints out 8</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="inclusion1161.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="abstract1223.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Partial Classes and Stub routines</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Abstract Class Definitions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,18 @@
+# EPWUTIL Makefile for Turbo C++ 1.0
+
+CC	= tcc
+CFLAGS	= -O -G -DMSDOS -DSJIS
+
+.c.obj:
+	$(CC) -c $(CFLAGS) $*.c
+
+all: catdump.exe bookinfo.exe squeeze.exe
+
+catdump.exe: catdump.obj
+	$(CC) $(CFLAGS) -ecatdump.exe catdump.obj 
+
+bookinfo.exe: bookinfo.obj bread.obj epw.h
+	$(CC) $(CFLAGS) -ebookinfo.exe bookinfo.obj bread.obj
+
+squeeze.exe: squeeze.obj bread.obj bwrite.obj epw.h
+	$(CC) $(CFLAGS) -esqueeze.exe squeeze.obj bread.obj bwrite.obj

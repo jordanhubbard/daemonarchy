@@ -1,0 +1,388 @@
+.Dd Februari 17, 2006
+.Dt PWCVIEW 1
+.Os
+.Sh NAME
+.Nm pwcview
+.Nd view video, create jpeg snapshots and alter settings of a webcam
+controlled by the pwc(4) driver.
+.Sh SYNOPSIS
+.Nm
+.Op options
+.Sh DESCRIPTION
+The
+.Nm
+utility is used to view the video, create jpeg snapshots, and alter
+the settings of a webcam controlled by the pwc(4) driver.
+.Sh COMMAND LINE OPTIONS
+General options:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It Fl ?
+Display help message
+.It Fl h
+Run
+.Nm
+in headless mode (without the gui)
+.It Fl p
+Enable webcam snapshot button (only works with the FreeBSD pwc driver and
+not with all cameras)
+.It Fl k
+Add time date string to picture.
+.El
+.Pp
+Device options:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It Fl d Ar device
+Selects the video device to open. The default is /dev/video0
+.It Fl s Ar size
+Sets the webcam's video size. The default is sif. Can be one of 'sqcif', 'qsif', 'qcif', 'sif', 'cif' or 'vga',
+for an image size of resp. 128x96, 160x120, 176x144,320x240, 352x288 and 640x480 (of course,
+only for those cameras that support these resolutions).
+.It Fl f Ar fps
+Sets the webcam's frame rate. The  default is 5. Should be in the range of 5-30.
+.El
+.Pp
+JPEG output options:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It Fl c Ar count
+Number of automatic jpeg snapshots to take. Set this to -1 for
+unlimited automatic jpeg snapshots. The default is 0
+.It Fl i Ar interval
+Automatic jpeg snapshot interval in milliseconds. The default is 3000
+.It Fl q Ar quality
+Quality of jpeg output images, range 0-100. The default is 75
+.It Fl o Ar outfile
+Filename of the jpeg output images. This is a string that is passed
+to the strftime(3) function and thus can contain the format specifiers
+as documented in the strftime(3) man page. The default is /tmp/%Y%m%d%H%M%S.jpg
+.It Fl e Ar command
+Command to execute after each jpeg snapshot. This command will be executed with
+the filename of the jpeg image as it's only command line argument. If you
+want to execute a command that requires multiple arguments, you can create
+a wrapper shell script. The default is not to execute any command.
+.El
+.Pp
+Motion detection options:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It Fl r
+Enable motion detection recording. When this option is specified
+.Nm
+will write all raw YUV420P frames that have a number of blocks with motion
+in them that is higher than threshold to stdout. For this option to work you
+must redirect stdout to a file or pipe it to another command (e.g.
+.Cd mencoder
+)
+.It Fl m
+Show detected motion. When this option is specified the regions in the
+picture in which motion is detected are displayed in negative.
+.It Fl j Ar command
+Command to execute when motion is detected. The default is not to execute
+any command.
+.It Fl g Ar interval
+Minimum time in seconds between motion commands. The default is 60 seconds.
+.It Fl u Ar sensitivity
+Motion detection sensitivity. The lower you set this the more sensitive.
+The default is 1000.
+.It Fl t Ar threshold
+Motion detection threshold. The number of blocks (a block is 8x8 pixels)
+that must have motion in them before any of the actions motion record,
+motion fullscreen or motion beep is taken. The default is 1.
+.It Fl l Ar frames
+Recording margin. The number of extra frames that are written to stdout
+after the last frame that had motion in it. The default is 15.
+.El
+.Pp
+Video display options:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It Fl x
+Create window without frame
+.It Fl y
+Use IYUV overlay instead of YV12 overlay
+.It Fl z
+Create the video surface in system memory (SDL_SWSURFACE)
+.It Fl a
+Always use video surface (SDL_ANYFORMAT)
+.It Fl b Ar bpp
+Bits per pixel to setup video surface with. The default is 0, which
+means to use the current display bits per pixel.
+.El
+.Sh MOTION DETECTION
+.Nm
+can also detect motion in the webcam's image and write the frames
+with motion in them to stdout so you can for example encode them
+with
+.Cd mencoder
+to MPEG4.
+.Pp
+Sometimes it can be useful to exclude some areas in the picture from
+motion detection. With
+.Nm
+you can use the
+.Va m
+key to enter motion mask editing mode. In motion mask editing mode
+you can add areas to exclude from motion detection with the mouse.
+In motion mask editing mode masked areas are displayed in negative.
+.Pp
+To add an area to the motion mask: move the mouse pointer to the top
+left position of the area that you want to exclude and left click then
+move your mouse pointer to the bottom right position of the area that
+you want to exclude and left click again. You can repeat this as many
+times as you want.
+.Pp
+To remove areas from the motion mask do the same but this time use the
+right mouse button. To clear the entire mask press the middle mouse button.
+.Pp
+You can save the motion mask with the
+.Va w
+key. Each time
+.Nm
+starts it will look for the mask file in the current directory and automatically
+load it.
+.Pp
+To leave motion mask editing mode press the
+.Va m
+key again.
+.Sh KEYBOARD CONTROLS
+.Pp
+Besides the keys used for the menu system the following keys can be used:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It f
+Toggle fullscreen mode.
+.It p
+Take a manual jpeg snapshot.
+.It q
+Quit the application.
+.It m
+Enter/leave motion mask editing mode.
+.It w
+Saves motion mask to pwcview.msk in current directory.
+.It space
+Freeze/unfreeze picture.
+.El
+.Sh MENU SYSTEM
+With
+.Nm
+you can alter various settings of your webcam. It provides a menu like
+structure where you specify what setting you want to alter with the
+.Va up arrow
+and
+.Va down arrow.
+The current menu item and thus the setting to alter will then be displayed
+in the title bar.
+.Pp
+The following settings of the webcam can be altered:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It framerate
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's frame rate.
+.It brightness
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's brightness.
+.It contrast
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's contrast.
+.It saturation
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's saturation.
+.It gamma
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's gamma.
+.It gain control
+Use the
+.Va enter
+key to switch between auto and manual gain control.
+Use the
+.Va left arrow
+and
+.Va right arrow
+in manual mode to change the webcam's gain control.
+.It shutter speed
+Use the
+.Va enter
+key to switch between auto and manual shutter speed.
+Use the
+.Va left arrow
+and
+.Va right arrow
+in manual mode to change the webcam's shutter speed.
+.It white balance
+Use the
+.Va enter
+key to switch between auto, manual, indoor, outdoor and
+fluorescent white balance.
+Use the
+.Va left arrow
+and
+.Va right arrow
+in manual mode to change the webcam's red gain and blue gain.
+.It contour
+Use the
+.Va enter
+key to switch between auto and manual contour.
+Use the
+.Va left arrow
+and
+.Va right arrow
+in manual mode to change the webcam's contour.
+.It dnr mode
+Use the
+.Va enter
+key to switch between the webcam's various modes of dynamic noise reduction.
+.It backlight compensation
+Use the
+.Va enter
+key to switch the webcam's backlight compensation on/off.
+.It anti flicker mode
+Use the
+.Va enter
+key to switch the webcam's anti flicker mode on/off.
+.It color mode
+Use the
+.Va enter
+key to switch the webcam to color or black and white mode (FreeBSD only)
+.It compression
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's compression level.
+.It save user settings
+Use the
+.Va enter
+key to save the current webcam settings to the webcam's EEPROM.
+.It restore user settings
+Use the
+.Va enter
+key to load the current webcam settings from the webcam's EEPROM.
+.It restore factory settings
+Use the
+.Va enter
+key to load the current webcam settings from the factory defaults.
+.It led on
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's led on time.
+.It led off
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the webcam's led off time.
+.El
+.Pp
+The following settings of pwcview can be altered:
+.Pp
+.Bl -tag -width XXXXXXXXXXXXXX
+.It time date string
+Use the
+.Va enter
+key to toggle the addition of a time date string to the picture.
+(command line equivalent -k)
+.It scaling
+Use the
+.Va enter
+key to switch between none, double and full scaling.
+.It motion record
+Use the
+.Va enter
+key to enable/disable motion recording (command line equivalent -r)
+.It motion fullscreen
+Use the
+.Va enter
+key to enable/disable going to full screen mode when motion is
+detected.
+.It motion beep
+Use the
+.Va enter
+key to enable/disable the speaker beep when motion is detected.
+.It motion show
+Use the
+.Va enter
+key to toggle the display of motion in negative
+(command line equivalent -m)
+.It motion command interval
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the motion command interval (command line equivelant -g)
+.It motion sensitivity
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the motion detection sensitivity (command line equivalent -u)
+.It motion threshold
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the motion detection threshold (command line equivalent -t)
+.It recording margin
+Use the
+.Va left arrow
+and
+.Va right arrow
+to change the recording margin (command line equivalent -l)
+.El
+.Sh VIDEODISPLAY
+.Nm
+uses the SDL library to display the video of your webcam. The default
+video mode used by
+.Nm
+is in general the most efficient, but this is very much dependent on the
+capabilities of your video card. If it doesn't quite work the way you want
+it to, you can tune the video settings with any of the command line options
+listed in the "Video display options" section at the beginning of this
+man page. See the SDL_SetVideoMode(3) man page for exact details.
+.Sh EXAMPLES
+Set the webcam to vga mode at 15 fps and execute the firefox command whenever
+a jpeg snapshot is taken:
+.Pp
+.Cd "pwcview -s vga -f 15 -e firefox"
+.Pp
+Take one automatic jpeg snapshot image using the default sif resolution,
+save it as foo.jpg and then exit:
+.Pp
+.Cd "pwcview -h -c 1 -o foo.jpg"
+.Pp
+Run pwcview in headless mode with the webcam set to 320x240@15fps, add a time
+date string to the picture, write the frames in which motion is detected to
+stdout and encode them with mencoder to motion.avi:
+.Pp
+.Cd "pwcview -hkr -s sif -f 15 | mencoder -demuxer rawvideo -rawvideo fps=15:w=320:h=240:i420 - -ovc lavc -lavcopts vcodec=mpeg4 -o motion.avi"
+.Sh SEE ALSO
+.Pp
+The Linux PWC Documentation Project:
+.Pp
+.D1 Pa http://www.lavrsen.dk/twiki/bin/view/PWC/WebHome
+.Pp
+pwc(4), SDL_SetVideoMode(3), strftime(3)
+.Sh COPYRIGHT
+This is free software licensed under the GPLv2; There is NO warranty;
+not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+.Pp
+Copyright (C) 2006-2007	Raaf

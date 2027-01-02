@@ -1,0 +1,5 @@
+This is kbanner which banners ASCII letters and kanji characters.
+Please "make".
+In this version, kbanner includes font patterns in itself.
+No need for X11 fonts.
+					yasuoka@kanji.zinbun.kyoto-u.ac.jp

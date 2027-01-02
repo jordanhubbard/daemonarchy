@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libestr-0.1.11.tar.gz",
+ "version": "0.1.11",
+ "license": "LGPL21+",
+ "origin": "devel/libestr",
+ "package": "//pkgs/devel/libestr",
+ "tarball_sha256": "46632b2785ff4a231dcf241eeb0dcb5fc0c7d4da8ee49cf5687722cdbe8b2024",
+ "imported_patches": [],
+ "result_digest": "f90945dad2062ebc36ba84730985bcb83a93718197b043f20600bf7604368aad",
+ "dropped_build_files": []
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xmake-1.06.tgz",
+ "sha256": "2659833166356277578c71589fbe869ffe72fdb92bd44597ad18e41bd17609c3",
+ "strip_prefix": "xmake",
+ "version": "1.06",
+ "license": "",
+ "origin": "devel/xmake",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "3a0cdf6d0cc3c905035a1a1ec54d749dedc65671eb7b60ebc23e858b310cb788"
+}

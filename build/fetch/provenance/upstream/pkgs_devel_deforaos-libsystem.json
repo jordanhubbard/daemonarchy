@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libSystem-0.4.3.tar.gz",
+ "version": "0.4.3",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/deforaos-libsystem",
+ "package": "//pkgs/devel/deforaos-libsystem",
+ "tarball_sha256": "0013da389e01d1aa1918a79de297c375b973c7af46e62e47440a88fd8687f251",
+ "imported_patches": [],
+ "result_digest": "fea623144a2f53103fafcee7d5bca2ff04e9b7a766d63ddd22fdac3a9dd01020",
+ "dropped_build_files": []
+}
