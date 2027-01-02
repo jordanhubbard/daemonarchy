@@ -114,9 +114,10 @@ cp @LOADER@ "$T/esp/EFI/BOOT/@EFINAME@"
     if pb:
         payload = "usr/local/share/daemonarchy-installer/platform-boot"
         tools.append(ctx.executable._platform_boot)
-        subs["@PBSTAGE@"] = "mkdir \"$T/pb\"\n%s stage --root \"$T/pb\" --firmware-zip %s --sha256 %s --board %s >/dev/null" % (
-            ctx.executable._platform_boot.path,
+        # platform-boot opens its ZIP with O_NOFOLLOW, and a sandboxed input is a symlink: give it a real copy.
+        subs["@PBSTAGE@"] = "mkdir \"$T/pb\"\ncp -L %s \"$T/firmware.zip\"\n%s stage --root \"$T/pb\" --firmware-zip \"$T/firmware.zip\" --sha256 %s --board %s >/dev/null" % (
             ctx.file.platform_firmware.path,
+            ctx.executable._platform_boot.path,
             ctx.attr.platform_sha256,
             ctx.attr.platform_board,
         )
