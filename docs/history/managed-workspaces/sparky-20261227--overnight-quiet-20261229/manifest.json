@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "sparky",
+  "repository": "jordanhubbard/daemonarchy",
+  "bundle_sha256": "77cd2e3cf17f17b8b33c9da1cb945ad7ccdd2074dcfa925ca601b0230c2e0f51",
+  "contexts": [
+    {
+      "identity": "d41accc74e71",
+      "head": "c8e7f9dc39aa863e8b33445b0d9b9002908f2429",
+      "index_sha256": "2a0ed2f23194f6947e9a3d67264958812bfd099148c3e3c2d409b48a75ba8abe",
+      "index_tree": "ee3d44521290a93d2dfe9282e065765bb1f5db02",
+      "working_tree": "ee3d44521290a93d2dfe9282e065765bb1f5db02",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "df54886b3c9ff1b794077e01b4c5c31db56b0f1f",
+      "working_recovery_commit": "df54886b3c9ff1b794077e01b4c5c31db56b0f1f"
+    },
+    {
+      "identity": "79a0c5861c9f",
+      "head": "0e677f3cf33b838fc37a5d990108a7ece6806dc0",
+      "index_sha256": "14a7db885270bd09535ec2ae720527088ff14686a25c5c81dbfa2fae1493203c",
+      "index_tree": "381556b32a8fdc9e52877f5457c8657e184e0e3e",
+      "working_tree": "381556b32a8fdc9e52877f5457c8657e184e0e3e",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "1d8ea907c47616386c9a0470b32aaae9e53de1b8",
+      "working_recovery_commit": "1d8ea907c47616386c9a0470b32aaae9e53de1b8"
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/sparky/d41accc74e71/original-head",
+    "refs/recovery/sparky/d41accc74e71/index",
+    "refs/recovery/sparky/79a0c5861c9f/original-head",
+    "refs/recovery/sparky/79a0c5861c9f/index"
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 39040391,
+      "sha256": "77cd2e3cf17f17b8b33c9da1cb945ad7ccdd2074dcfa925ca601b0230c2e0f51"
+    }
+  ]
+}
