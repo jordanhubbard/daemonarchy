@@ -1,8 +1,10 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/cam/Makefile, read by hand: TESTS_SUBDIRS ctl; 0 data files (testsFILES) installed in /usr/tests/sys/cam with the Kyuafile bsd.test.mk generates.
+# tests/sys/cam/Makefile, read by hand: ATF_TESTS_SH periph_unload (is_exclusive), TESTS_SUBDIRS ctl; 0 data files (testsFILES) installed in /usr/tests/sys/cam with the Kyuafile bsd.test.mk generates.
 atf_tests(
     testsdir = "/usr/tests/sys/cam",
+    sh = {"periph_unload": "periph_unload.sh"},
     subdirs = ["ctl"],
+    metadata = {"periph_unload": ["is_exclusive=true"]},
     all_manual = True,
 )

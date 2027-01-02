@@ -1,11 +1,12 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/kqueue/Makefile, read by hand: ATF_TESTS_C (6), TESTS_SUBDIRS libkqueue; 0 data files (testsFILES) installed in /usr/tests/sys/kqueue with the Kyuafile bsd.test.mk generates.
+# tests/sys/kqueue/Makefile, read by hand: ATF_TESTS_C (7), TESTS_SUBDIRS libkqueue; 0 data files (testsFILES) installed in /usr/tests/sys/kqueue with the Kyuafile bsd.test.mk generates.
 atf_tests(
     testsdir = "/usr/tests/sys/kqueue",
     c = {
         "kqueue_fork": ["kqueue_fork.c"],
         "kqueue_peek_signal": ["kqueue_peek_signal.c"],
+        "kqueue_poll": ["kqueue_poll.c"],
         "proc1_test": ["//pkgs/devel/netbsd-tests:kernel/kqueue/t_proc1.c"],
         "proc3_test": ["//pkgs/devel/netbsd-tests:kernel/kqueue/t_proc3.c"],
         "sig_test": ["//pkgs/devel/netbsd-tests:kernel/kqueue/t_sig.c"],

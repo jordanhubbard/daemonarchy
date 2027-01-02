@@ -1,0 +1,12 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# tests/sys/fs/msdosfs/Makefile, read by hand: ATF_TESTS_SH mbnambuf_test msdosfs_test; PROGS msdosfs_helper.
+atf_tests(
+    testsdir = "/usr/tests/sys/fs/msdosfs",
+    sh = {
+        "mbnambuf_test": "mbnambuf_test.sh",
+        "msdosfs_test": "msdosfs_test.sh",
+    },
+    progs = {"msdosfs_helper": ["msdosfs_helper.c"]},
+    all_manual = True,
+)

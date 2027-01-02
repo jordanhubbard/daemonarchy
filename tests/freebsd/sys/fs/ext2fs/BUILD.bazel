@@ -1,0 +1,12 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# tests/sys/fs/ext2fs/Makefile, read by hand: ATF_TESTS_SH ext2fs_test ext2fs_unwritten_test; PROGS ext2fs_io.
+atf_tests(
+    testsdir = "/usr/tests/sys/fs/ext2fs",
+    sh = {
+        "ext2fs_test": "ext2fs_test.sh",
+        "ext2fs_unwritten_test": "ext2fs_unwritten_test.sh",
+    },
+    progs = {"ext2fs_io": ["ext2fs_io.c"]},
+    all_manual = True,
+)

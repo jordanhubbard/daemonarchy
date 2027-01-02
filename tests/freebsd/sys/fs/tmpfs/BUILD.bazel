@@ -1,6 +1,6 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/fs/tmpfs/Makefile, read by hand: ATF_TESTS_C setgid_test (LIBADD util), NETBSD_ATF_TESTS_SH (22; t_<name>.sh from contrib/netbsd-tests/fs/tmpfs, the
+# tests/sys/fs/tmpfs/Makefile, read by hand: ATF_TESTS_C setgid_test ctime_test extattr_test mapped_io_test options_test remount_test rename_dir_test (LIBADD util), NETBSD_ATF_TESTS_SH (22; t_<name>.sh from contrib/netbsd-tests/fs/tmpfs, the
 # devices and pipes tests are commented out), ATF_TESTS_SH_SED for vnd_test and vnode_leak_test; 1 data file (testsFILES: h_funcs.subr, from the same directory)
 # installed in /usr/tests/sys/fs/tmpfs with the Kyuafile bsd.test.mk generates.
 atf_tests(
@@ -31,6 +31,12 @@ atf_tests(
     },
     c = {
         "setgid_test": ["setgid_test.c"],
+        "ctime_test": ["ctime_test.c"],
+        "extattr_test": ["extattr_test.c"],
+        "mapped_io_test": ["mapped_io_test.c"],
+        "options_test": ["options_test.c"],
+        "remount_test": ["remount_test.c"],
+        "rename_dir_test": ["rename_dir_test.c"],
     },
     files = ["//pkgs/devel/netbsd-tests:fs/tmpfs/h_funcs.subr"],
     sed = {
@@ -39,6 +45,12 @@ atf_tests(
     },
     per = {
         "setgid_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "ctime_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "extattr_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "mapped_io_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "options_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "remount_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
+        "rename_dir_test": {"shared": ["//pkgs/libc/libutil:libutil.so.10"]},
     },
     all_manual = True,
 )

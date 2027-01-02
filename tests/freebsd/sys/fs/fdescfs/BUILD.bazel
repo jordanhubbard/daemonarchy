@@ -7,7 +7,7 @@ atf_tests(
         "fdescfs_test": ["fdescfs_test.c"],
     },
     defaults = {
-        "shared": ["//pkgs/libc/libutil:libutil.so.10"],
+        "shared": ["//pkgs/libc/libthr:libthr.so.3", "//pkgs/libc/libutil:libutil.so.10"],
     },
     all_manual = True,
 )

@@ -6,6 +6,10 @@ atf_tests(
     c = {
         "validation": ["validation.c"],
     },
+    defaults = {
+        "copts": ["-Ipkgs/devel/libpfctl"],
+        "deps": ["//pkgs/devel/libpfctl:pfctl"],
+    },
     metadata = {
         "validation": ["execenv=jail", "execenv_jail_params=vnet"],
     },
