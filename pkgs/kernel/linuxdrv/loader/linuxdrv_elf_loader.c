@@ -1853,212 +1853,238 @@ static int ldrv_cpu_family_relocation(uint16_t machine,uint32_t type,int64_t add
         place[-2]==0x80 && place[-1]==0x3d && place[4]==3;
 }
 
-int
-linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
-                         const void *elf_bytes,
-                         size_t elf_len,
-                         const char *uargs,
-                         uint32_t flags,
-                         struct linuxdrv_loaded_module **out_mod)
-{
-    const uint8_t *raw = (const uint8_t *)elf_bytes;
+struct ldrv_load_ctx {
+    struct linuxdrv_loader_ctx *ctx;
+    const uint8_t *raw;
+    size_t elf_len;
+    uint32_t flags;
+
     struct ldrv_elf64_ehdr eh;
     const struct ldrv_elf64_shdr *shdrs;
     const char *shstrtab;
     size_t shstr_len;
-    const struct ldrv_elf64_shdr *sym_sh = NULL;
-    const char *strtab = NULL;
-    size_t strtab_len = 0;
-    size_t sym_count = 0;
-    const struct ldrv_elf64_sym *syms = NULL;
-    struct linuxdrv_loaded_module *mod = NULL;
+    const char *strtab;
+    size_t strtab_len;
+    const struct ldrv_elf64_sym *syms;
+    size_t sym_count;
+
+    struct linuxdrv_loaded_module *mod;
     uint8_t *sec_addrs[LINUXDRV_MAX_SECTIONS];
     size_t sec_offs[LINUXDRV_MAX_SECTIONS];
     uint8_t sec_seg[LINUXDRV_MAX_SECTIONS]; /* 0=none, 1=exec, 2=ro, 3=rw */
-    struct ldrv_ext_slot *ext_slots = NULL;
-    struct ldrv_param_binding param_bindings[4] = {{0}};
-    struct ldrv_parameters *parameters = NULL;
-    const struct x86_ibrs_lease_ops *ibrs_ops = NULL;
-    size_t page_sz, exec_raw = 0, ro_raw = 0, rw_raw = 0;
-    size_t undef_max = 0, plt_area_off = 0, mirror_area_off = 0;
-    size_t task_shim_off = 0, fallback_mod_off = 0;
-    int this_mod_sec = -1, ksym_sec = -1, ksym_gpl_sec = -1;
-    int kcrc_sec = -1, kcrc_gpl_sec = -1, versions_sec = -1;
-    int parameter_sec = -1;
+    struct ldrv_ext_slot *ext_slots;
+    struct ldrv_param_binding param_bindings[4];
+    struct ldrv_parameters *parameters;
+    const struct x86_ibrs_lease_ops *ibrs_ops;
+
+    size_t undef_max;
+    size_t plt_area_off;
+    size_t mirror_area_off;
+    size_t task_shim_off;
+    size_t fallback_mod_off;
+
+    int this_mod_sec;
+    int ksym_sec;
+    int ksym_gpl_sec;
+    int kcrc_sec;
+    int kcrc_gpl_sec;
+    int versions_sec;
+    int parameter_sec;
+};
+
+static void
+ldrv_load_ctx_cleanup(struct ldrv_load_ctx *lc)
+{
+    ldrv_params_destroy(lc->parameters);
+    lc->parameters = NULL;
+    ldrv_ibrs_release(lc->ibrs_ops);
+    lc->ibrs_ops = NULL;
+    if (lc->ext_slots != NULL) {
+        LDRV_FREE(lc->ext_slots);
+        lc->ext_slots = NULL;
+    }
+    if (lc->mod != NULL) {
+        ldrv_arena_free(lc->mod->arena_base, lc->mod->arena_size);
+        LDRV_FREE(lc->mod);
+        lc->mod = NULL;
+    }
+}
+
+static int
+ldrv_parse_and_validate_elf(struct ldrv_load_ctx *lc)
+{
+    const struct ldrv_elf64_shdr *sym_sh = NULL;
     uint16_t i;
-    int rc = LINUXDRV_OK;
 
-    if (out_mod != NULL)
-        *out_mod = NULL;
-    if (ctx == NULL || elf_bytes == NULL || elf_len < sizeof(eh))
-        return LINUXDRV_ERR_INVAL;
-
-    memcpy(&eh, raw, sizeof(eh));
-    if (eh.e_ident[0] != 0x7fU || eh.e_ident[1] != 'E' ||
-        eh.e_ident[2] != 'L'   || eh.e_ident[3] != 'F' ||
-        eh.e_ident[4] != LDRV_ELFCLASS64 ||
-        eh.e_ident[5] != LDRV_ELFDATA2LSB ||
-        eh.e_type != LDRV_ET_REL) {
+    memcpy(&lc->eh, lc->raw, sizeof(lc->eh));
+    if (lc->eh.e_ident[0] != 0x7fU || lc->eh.e_ident[1] != 'E' ||
+        lc->eh.e_ident[2] != 'L'   || lc->eh.e_ident[3] != 'F' ||
+        lc->eh.e_ident[4] != LDRV_ELFCLASS64 ||
+        lc->eh.e_ident[5] != LDRV_ELFDATA2LSB ||
+        lc->eh.e_type != LDRV_ET_REL) {
         return LINUXDRV_ERR_NOEXEC;
     }
-    if (eh.e_machine != LINUXDRV_EM_AARCH64 && eh.e_machine != LINUXDRV_EM_X86_64)
-        return LINUXDRV_ERR_NOEXEC;
-    if (eh.e_shentsize != sizeof(struct ldrv_elf64_shdr) ||
-        eh.e_shnum == 0 || eh.e_shnum > LINUXDRV_MAX_SECTIONS ||
-        eh.e_shstrndx >= eh.e_shnum) {
+    if (lc->eh.e_machine != LINUXDRV_EM_AARCH64 &&
+        lc->eh.e_machine != LINUXDRV_EM_X86_64) {
         return LINUXDRV_ERR_NOEXEC;
     }
-    if (eh.e_shoff > elf_len ||
-        (size_t)eh.e_shnum * sizeof(struct ldrv_elf64_shdr) > elf_len - (size_t)eh.e_shoff) {
+    if (lc->eh.e_shentsize != sizeof(struct ldrv_elf64_shdr) ||
+        lc->eh.e_shnum == 0 || lc->eh.e_shnum > LINUXDRV_MAX_SECTIONS ||
+        lc->eh.e_shstrndx >= lc->eh.e_shnum) {
+        return LINUXDRV_ERR_NOEXEC;
+    }
+    if (lc->eh.e_shoff > lc->elf_len ||
+        (size_t)lc->eh.e_shnum * sizeof(struct ldrv_elf64_shdr) >
+            lc->elf_len - (size_t)lc->eh.e_shoff) {
         return LINUXDRV_ERR_NOEXEC;
     }
 
-    shdrs = (const struct ldrv_elf64_shdr *)(raw + eh.e_shoff);
-    for (i = 0; i < eh.e_shnum; i++) {
-        if (shdrs[i].sh_type != LDRV_SHT_NOBITS && shdrs[i].sh_type != LDRV_SHT_NULL) {
-            if (shdrs[i].sh_offset > elf_len ||
-                shdrs[i].sh_size > elf_len - (size_t)shdrs[i].sh_offset) {
+    lc->shdrs = (const struct ldrv_elf64_shdr *)(lc->raw + lc->eh.e_shoff);
+    for (i = 0; i < lc->eh.e_shnum; i++) {
+        if (lc->shdrs[i].sh_type != LDRV_SHT_NOBITS &&
+            lc->shdrs[i].sh_type != LDRV_SHT_NULL) {
+            if (lc->shdrs[i].sh_offset > lc->elf_len ||
+                lc->shdrs[i].sh_size > lc->elf_len - (size_t)lc->shdrs[i].sh_offset) {
                 return LINUXDRV_ERR_NOEXEC;
             }
         }
     }
 
-    if (shdrs[eh.e_shstrndx].sh_type != LDRV_SHT_STRTAB)
+    if (lc->shdrs[lc->eh.e_shstrndx].sh_type != LDRV_SHT_STRTAB)
         return LINUXDRV_ERR_NOEXEC;
-    shstrtab = (const char *)(raw + shdrs[eh.e_shstrndx].sh_offset);
-    shstr_len = (size_t)shdrs[eh.e_shstrndx].sh_size;
-    if (shstr_len == 0 || shstrtab[shstr_len - 1] != '\0')
+    lc->shstrtab = (const char *)(lc->raw + lc->shdrs[lc->eh.e_shstrndx].sh_offset);
+    lc->shstr_len = (size_t)lc->shdrs[lc->eh.e_shstrndx].sh_size;
+    if (lc->shstr_len == 0 || lc->shstrtab[lc->shstr_len - 1] != '\0')
         return LINUXDRV_ERR_NOEXEC;
 
-    mod = LDRV_ZALLOC(sizeof(*mod));
-    if (mod == NULL)
+    lc->mod = LDRV_ZALLOC(sizeof(*lc->mod));
+    if (lc->mod == NULL)
         return LINUXDRV_ERR_NOMEM;
-    mod->ctx = ctx;
-    mod->e_machine = eh.e_machine;
-    linuxdrv_sha256_hex(raw, elf_len, mod->sha256_hex);
+    lc->mod->ctx = lc->ctx;
+    lc->mod->e_machine = lc->eh.e_machine;
+    linuxdrv_sha256_hex(lc->raw, lc->elf_len, lc->mod->sha256_hex);
 
     /* Enforce verified-boot / SHA-256 allowlist policy BEFORE mapping memory. */
-    if (!ctx->allow_unsigned && !linuxdrv_loader_is_sha256_allowed(ctx, mod->sha256_hex)) {
-        LDRV_FREE(mod);
+    if (!lc->ctx->allow_unsigned &&
+        !linuxdrv_loader_is_sha256_allowed(lc->ctx, lc->mod->sha256_hex)) {
         return LINUXDRV_ERR_PERM;
     }
 
-    memset(sec_addrs, 0, sizeof(sec_addrs));
-    memset(sec_offs, 0, sizeof(sec_offs));
-    memset(sec_seg, 0, sizeof(sec_seg));
-
     /* Locate .modinfo, .symtab, .gnu.linkonce.this_module, and __ksymtab* sections. */
-    for (i = 0; i < eh.e_shnum; i++) {
+    for (i = 0; i < lc->eh.e_shnum; i++) {
         const char *sname;
-        if (shdrs[i].sh_name >= shstr_len) {
-            LDRV_FREE(mod);
+        if (lc->shdrs[i].sh_name >= lc->shstr_len)
             return LINUXDRV_ERR_NOEXEC;
-        }
-        sname = shstrtab + shdrs[i].sh_name;
-        if (strcmp(sname, ".modinfo") == 0 && shdrs[i].sh_type != LDRV_SHT_NOBITS) {
-            ldrv_parse_modinfo(raw + shdrs[i].sh_offset, (size_t)shdrs[i].sh_size,
-                               &mod->modinfo);
-        } else if (shdrs[i].sh_type == LDRV_SHT_SYMTAB) {
-            sym_sh = &shdrs[i];
+        sname = lc->shstrtab + lc->shdrs[i].sh_name;
+        if (strcmp(sname, ".modinfo") == 0 && lc->shdrs[i].sh_type != LDRV_SHT_NOBITS) {
+            ldrv_parse_modinfo(lc->raw + lc->shdrs[i].sh_offset,
+                               (size_t)lc->shdrs[i].sh_size, &lc->mod->modinfo);
+        } else if (lc->shdrs[i].sh_type == LDRV_SHT_SYMTAB) {
+            sym_sh = &lc->shdrs[i];
         } else if (strcmp(sname, ".gnu.linkonce.this_module") == 0) {
-            this_mod_sec = (int)i;
+            lc->this_mod_sec = (int)i;
         } else if (strcmp(sname, "__ksymtab") == 0) {
-            ksym_sec = (int)i;
+            lc->ksym_sec = (int)i;
         } else if (strcmp(sname, "__ksymtab_gpl") == 0) {
-            ksym_gpl_sec = (int)i;
+            lc->ksym_gpl_sec = (int)i;
         } else if (strcmp(sname, "__kcrctab") == 0) {
-            kcrc_sec = (int)i;
+            lc->kcrc_sec = (int)i;
         } else if (strcmp(sname, "__kcrctab_gpl") == 0) {
-            kcrc_gpl_sec = (int)i;
+            lc->kcrc_gpl_sec = (int)i;
         } else if (strcmp(sname, "__versions") == 0) {
-            versions_sec = (int)i;
+            lc->versions_sec = (int)i;
         } else if (strcmp(sname, "__param") == 0) {
-            if(parameter_sec>=0 || shdrs[i].sh_type!=LDRV_SHT_PROGBITS ||
-                !(shdrs[i].sh_flags&LDRV_SHF_ALLOC)) {
-                LDRV_FREE(mod);return LINUXDRV_ERR_NOEXEC;
+            if (lc->parameter_sec >= 0 || lc->shdrs[i].sh_type != LDRV_SHT_PROGBITS ||
+                !(lc->shdrs[i].sh_flags & LDRV_SHF_ALLOC)) {
+                return LINUXDRV_ERR_NOEXEC;
             }
-            parameter_sec=(int)i;
+            lc->parameter_sec = (int)i;
         }
     }
 
-    if (sym_sh == NULL || sym_sh->sh_link >= eh.e_shnum ||
-        shdrs[sym_sh->sh_link].sh_type != LDRV_SHT_STRTAB ||
+    if (sym_sh == NULL || sym_sh->sh_link >= lc->eh.e_shnum ||
+        lc->shdrs[sym_sh->sh_link].sh_type != LDRV_SHT_STRTAB ||
         (sym_sh->sh_size % sizeof(struct ldrv_elf64_sym)) != 0) {
-        LDRV_FREE(mod);
         return LINUXDRV_ERR_NOEXEC;
     }
-    strtab = (const char *)(raw + shdrs[sym_sh->sh_link].sh_offset);
-    strtab_len = (size_t)shdrs[sym_sh->sh_link].sh_size;
-    if (strtab_len == 0 || strtab[strtab_len - 1] != '\0') {
-        LDRV_FREE(mod);
+    lc->strtab = (const char *)(lc->raw + lc->shdrs[sym_sh->sh_link].sh_offset);
+    lc->strtab_len = (size_t)lc->shdrs[sym_sh->sh_link].sh_size;
+    if (lc->strtab_len == 0 || lc->strtab[lc->strtab_len - 1] != '\0')
         return LINUXDRV_ERR_NOEXEC;
-    }
-    syms = (const struct ldrv_elf64_sym *)(raw + sym_sh->sh_offset);
-    sym_count = (size_t)sym_sh->sh_size / sizeof(struct ldrv_elf64_sym);
 
-    if (mod->modinfo.name[0] == '\0')
-        ldrv_strlcpy(mod->modinfo.name, "unnamed_linux_kmod", sizeof(mod->modinfo.name));
+    lc->syms = (const struct ldrv_elf64_sym *)(lc->raw + sym_sh->sh_offset);
+    lc->sym_count = (size_t)sym_sh->sh_size / sizeof(struct ldrv_elf64_sym);
+
+    if (lc->mod->modinfo.name[0] == '\0')
+        ldrv_strlcpy(lc->mod->modinfo.name, "unnamed_linux_kmod",
+                     sizeof(lc->mod->modinfo.name));
 
     /* Fail closed on kernel page-size mismatch (e.g., Pi 5 16k_pages .ko on 4K kernel). */
-    if ((flags & LINUXDRV_INIT_IGNORE_VERMAGIC) == 0 &&
-        mod->modinfo.page_shift != ctx->target_page_shift) {
-        LDRV_FREE(mod);
+    if ((lc->flags & LINUXDRV_INIT_IGNORE_VERMAGIC) == 0 &&
+        lc->mod->modinfo.page_shift != lc->ctx->target_page_shift) {
         return LINUXDRV_ERR_NOEXEC;
     }
 
-    if (linuxdrv_loader_find_module(ctx, mod->modinfo.name) != NULL) {
-        LDRV_FREE(mod);
+    if (linuxdrv_loader_find_module(lc->ctx, lc->mod->modinfo.name) != NULL)
         return LINUXDRV_ERR_EXIST;
-    }
 
-    for (size_t si = 1; si < sym_count; si++) {
-        if (syms[si].st_shndx == LDRV_SHN_UNDEF)
-            undef_max++;
+    for (size_t si = 1; si < lc->sym_count; si++) {
+        if (lc->syms[si].st_shndx == LDRV_SHN_UNDEF)
+            lc->undef_max++;
     }
+    return LINUXDRV_OK;
+}
+
+static int
+ldrv_layout_and_copy_sections(struct ldrv_load_ctx *lc)
+{
+    struct linuxdrv_loaded_module *mod = lc->mod;
+    size_t page_sz, exec_raw = 0, ro_raw = 0, rw_raw = 0;
+    uint16_t i;
 
     /* Lay out SHF_ALLOC sections across [RX], [RO], [RW] (including 0-byte SHF_ALLOC sections so section symbols remain valid). */
-    for (i = 0; i < eh.e_shnum; i++) {
+    for (i = 0; i < lc->eh.e_shnum; i++) {
         size_t align, sz;
-        if ((shdrs[i].sh_flags & LDRV_SHF_ALLOC) == 0)
+        if ((lc->shdrs[i].sh_flags & LDRV_SHF_ALLOC) == 0)
             continue;
-        align = (size_t)shdrs[i].sh_addralign;
+        align = (size_t)lc->shdrs[i].sh_addralign;
         if (align < 8U)
             align = 8U;
-        sz = (size_t)shdrs[i].sh_size;
-        if ((shdrs[i].sh_flags & LDRV_SHF_EXECINSTR) != 0) {
+        sz = (size_t)lc->shdrs[i].sh_size;
+        if ((lc->shdrs[i].sh_flags & LDRV_SHF_EXECINSTR) != 0) {
             exec_raw = ldrv_align_up(exec_raw, align);
-            sec_seg[i] = 1;
-            sec_offs[i] = exec_raw;
+            lc->sec_seg[i] = 1;
+            lc->sec_offs[i] = exec_raw;
             exec_raw += sz;
-        } else if ((shdrs[i].sh_flags & LDRV_SHF_WRITE) == 0) {
+        } else if ((lc->shdrs[i].sh_flags & LDRV_SHF_WRITE) == 0) {
             ro_raw = ldrv_align_up(ro_raw, align);
-            sec_seg[i] = 2;
-            sec_offs[i] = ro_raw;
+            lc->sec_seg[i] = 2;
+            lc->sec_offs[i] = ro_raw;
             ro_raw += sz;
         } else {
             rw_raw = ldrv_align_up(rw_raw, align);
-            sec_seg[i] = 3;
-            sec_offs[i] = rw_raw;
+            lc->sec_seg[i] = 3;
+            lc->sec_offs[i] = rw_raw;
             rw_raw += sz;
         }
     }
 
     /* Reserve PLT veneers inside RX, and task_shim + fallback this_module + data mirrors inside RW. */
     exec_raw = ldrv_align_up(exec_raw, 16U);
-    plt_area_off = exec_raw;
-    exec_raw += (undef_max + 4U) * LDRV_PLT_SLOT_BYTES;
+    lc->plt_area_off = exec_raw;
+    exec_raw += (lc->undef_max + 4U) * LDRV_PLT_SLOT_BYTES;
 
     rw_raw = ldrv_align_up(rw_raw, 64U);
-    task_shim_off = rw_raw;
+    lc->task_shim_off = rw_raw;
     rw_raw += 4096U;
-    if (this_mod_sec < 0) {
+    if (lc->this_mod_sec < 0) {
         rw_raw = ldrv_align_up(rw_raw, 64U);
-        fallback_mod_off = rw_raw;
+        lc->fallback_mod_off = rw_raw;
         rw_raw += 1280U;
     }
     rw_raw = ldrv_align_up(rw_raw, 64U);
-    mirror_area_off = rw_raw;
-    rw_raw += (undef_max + 4U) * 528U;
+    lc->mirror_area_off = rw_raw;
+    rw_raw += (lc->undef_max + 4U) * 528U;
 
     page_sz = ldrv_os_page_size();
     mod->exec_size = ldrv_align_up(exec_raw > 0 ? exec_raw : 16U, page_sz);
@@ -2067,33 +2093,31 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     mod->arena_size = mod->exec_size + mod->ro_size + mod->rw_size;
 
     mod->arena_base = ldrv_arena_alloc_rw(mod->arena_size);
-    if (mod->arena_base == NULL) {
-        LDRV_FREE(mod);
+    if (mod->arena_base == NULL)
         return LINUXDRV_ERR_NOMEM;
-    }
     mod->exec_base = mod->arena_base;
     mod->ro_base = mod->exec_base + mod->exec_size;
     mod->rw_base = mod->ro_base + mod->ro_size;
 
     /* Copy SHF_ALLOC section payloads into their segment slots. */
-    for (i = 0; i < eh.e_shnum; i++) {
+    for (i = 0; i < lc->eh.e_shnum; i++) {
         uint8_t *dst = NULL;
-        if (sec_seg[i] == 1)
-            dst = mod->exec_base + sec_offs[i];
-        else if (sec_seg[i] == 2)
-            dst = mod->ro_base + sec_offs[i];
-        else if (sec_seg[i] == 3)
-            dst = mod->rw_base + sec_offs[i];
+        if (lc->sec_seg[i] == 1)
+            dst = mod->exec_base + lc->sec_offs[i];
+        else if (lc->sec_seg[i] == 2)
+            dst = mod->ro_base + lc->sec_offs[i];
+        else if (lc->sec_seg[i] == 3)
+            dst = mod->rw_base + lc->sec_offs[i];
         else
             continue;
 
-        sec_addrs[i] = dst;
-        if (shdrs[i].sh_type != LDRV_SHT_NOBITS && shdrs[i].sh_size > 0)
-            memcpy(dst, raw + shdrs[i].sh_offset, (size_t)shdrs[i].sh_size);
+        lc->sec_addrs[i] = dst;
+        if (lc->shdrs[i].sh_type != LDRV_SHT_NOBITS && lc->shdrs[i].sh_size > 0)
+            memcpy(dst, lc->raw + lc->shdrs[i].sh_offset, (size_t)lc->shdrs[i].sh_size);
     }
 
     /* Populate AArch64 fake `current` task_struct shim with deterministic stack canary. */
-    mod->aarch64_task_shim = mod->rw_base + task_shim_off;
+    mod->aarch64_task_shim = mod->rw_base + lc->task_shim_off;
     {
         uint64_t canary = 0x595e9fbd94fda766ULL;
         size_t off;
@@ -2101,42 +2125,196 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             memcpy((uint8_t *)mod->aarch64_task_shim + off, &canary, sizeof(canary));
     }
 
-    if (this_mod_sec >= 0 && sec_addrs[this_mod_sec] != NULL) {
-        mod->this_module = sec_addrs[this_mod_sec];
-        mod->this_module_size = (size_t)shdrs[this_mod_sec].sh_size;
+    if (lc->this_mod_sec >= 0 && lc->sec_addrs[lc->this_mod_sec] != NULL) {
+        mod->this_module = lc->sec_addrs[lc->this_mod_sec];
+        mod->this_module_size = (size_t)lc->shdrs[lc->this_mod_sec].sh_size;
     } else {
-        mod->this_module = mod->rw_base + fallback_mod_off;
+        mod->this_module = mod->rw_base + lc->fallback_mod_off;
         mod->this_module_size = 1280U;
     }
 
-    ext_slots = LDRV_ZALLOC(sym_count * sizeof(*ext_slots));
-    if (ext_slots == NULL) {
-        ldrv_arena_free(mod->arena_base, mod->arena_size);
-        LDRV_FREE(mod);
+    lc->ext_slots = LDRV_ZALLOC(lc->sym_count * sizeof(*lc->ext_slots));
+    if (lc->ext_slots == NULL)
         return LINUXDRV_ERR_NOMEM;
+    return LINUXDRV_OK;
+}
+
+static int
+ldrv_check_modversion_crc(const struct ldrv_load_ctx *lc,
+                          const char *sname, uint64_t expected_crc)
+{
+    const uint8_t *versions;
+    size_t n, length;
+    int found = 0;
+
+    if (lc->versions_sec < 0 ||
+        (lc->flags & LINUXDRV_INIT_IGNORE_MODVERSIONS) != 0) {
+        return LINUXDRV_ERR_NOEXEC;
+    }
+    length = (size_t)lc->shdrs[lc->versions_sec].sh_size;
+    if (length % 64 != 0 || lc->shdrs[lc->versions_sec].sh_type == LDRV_SHT_NOBITS)
+        return LINUXDRV_ERR_NOEXEC;
+    versions = lc->raw + lc->shdrs[lc->versions_sec].sh_offset;
+    for (n = 0; n < length; n += 64) {
+        uint64_t crc;
+        const char *version_name = (const char *)versions + n + 8;
+        if (memchr(version_name, 0, 56) == NULL)
+            return LINUXDRV_ERR_NOEXEC;
+        if (strcmp(version_name, sname) != 0)
+            continue;
+        memcpy(&crc, versions + n, sizeof(crc));
+        if (found || crc != expected_crc)
+            return LINUXDRV_ERR_NOEXEC;
+        found = 1;
+    }
+    return found ? LINUXDRV_OK : LINUXDRV_ERR_NOEXEC;
+}
+
+static int
+ldrv_resolve_external_symbol(struct ldrv_load_ctx *lc,
+                             uint32_t sym_idx,
+                             const char *sname,
+                             int *out_unresolved)
+{
+    struct linuxdrv_loaded_module *mod = lc->mod;
+    struct ldrv_ext_slot *slot = &lc->ext_slots[sym_idx];
+    struct linuxdrv_loaded_module *m_owner = NULL;
+    struct linuxdrv_kbi_provider *prov_owner = NULL;
+    const struct linuxdrv_symbol *ksym;
+    int rc;
+
+    *out_unresolved = 0;
+    if (strcmp(sname, "__this_module") == 0) {
+        slot->resolved_addr = (uintptr_t)mod->this_module;
+        slot->is_func = 0;
+        slot->ready = 1;
+        return LINUXDRV_OK;
     }
 
-    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
-        syms,sym_count,strtab,strtab_len,0);
-    if(rc)goto fail;
+    ksym = ldrv_lookup_symbol_with_owner(lc->ctx, sname, &m_owner, &prov_owner);
+    if (ksym == NULL) {
+        if (mod->unresolved_count == 0)
+            ldrv_strlcpy(mod->first_unresolved, sname, sizeof(mod->first_unresolved));
+        mod->unresolved_count++;
+        *out_unresolved = 1;
+        return LINUXDRV_OK;
+    }
+    if (ksym->is_gpl && !mod->modinfo.is_gpl_compatible)
+        return LINUXDRV_ERR_PERM;
+    if ((prov_owner && prov_owner->required_machine &&
+         prov_owner->required_machine != lc->eh.e_machine) ||
+        (ksym->required_machine && ksym->required_machine != lc->eh.e_machine)) {
+        return LINUXDRV_ERR_NOEXEC;
+    }
+    /* A versioned provider accesses Linux structures by a measured ABI. Its
+     * genksyms CRC must match, even when an unversioned prototype provider
+     * would accept the symbol name. Never guess a PCI/ALSA object layout. */
+    if (ksym->crc != 0) {
+        rc = ldrv_check_modversion_crc(lc, sname, ksym->crc);
+        if (rc != LINUXDRV_OK)
+            return rc;
+    }
+    if (m_owner != NULL && m_owner != mod) {
+        uint32_t d, seen = 0;
+        for (d = 0; d < mod->dep_module_count; d++) {
+            if (mod->dep_modules[d] == m_owner) {
+                seen = 1;
+                break;
+            }
+        }
+        if (!seen && mod->dep_module_count < LINUXDRV_MAX_MOD_DEPS)
+            mod->dep_modules[mod->dep_module_count++] = m_owner;
+    }
+    if (prov_owner != NULL) {
+        uint32_t d, seen = 0;
+        for (d = 0; d < mod->dep_provider_count; d++) {
+            if (mod->dep_providers[d] == prov_owner) {
+                seen = 1;
+                break;
+            }
+        }
+        if (!seen && mod->dep_provider_count < LINUXDRV_MAX_PROVIDERS)
+            mod->dep_providers[mod->dep_provider_count++] = prov_owner;
+    }
+    if (strcmp(sname, "boot_cpu_data") == 0 && ksym->data_size == 2) {
+        if (ksym->is_func || ksym->crc != LDRV_ABI_CRC_boot_cpu_data ||
+            ksym->required_machine != LINUXDRV_EM_X86_64) {
+            return LINUXDRV_ERR_NOEXEC;
+        }
+        slot->cpu_family_view = 1;
+    }
+    slot->is_func = ksym->is_func;
+    if (ksym->is_func) {
+        uint8_t *plt_slot = mod->exec_base + lc->plt_area_off +
+                            ((size_t)mod->plt_count * LDRV_PLT_SLOT_BYTES);
+        uintptr_t v = ldrv_emit_plt_veneer(plt_slot, lc->eh.e_machine, ksym->addr);
+        int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
+        mod->plt_count++;
+        slot->plt_addr = v;
+        /*
+         * If the external function is beyond +/-1.75 GiB (e.g., FreeBSD
+         * arm64 KVA -> DMAP gap), point non-call function-address
+         * relocations (ADRP+ADD, PREL32) at the in-arena BTI veneer too!
+         */
+        if (dist < -0x70000000LL || dist > 0x70000000LL)
+            slot->resolved_addr = v;
+        else
+            slot->resolved_addr = ksym->addr;
+    } else {
+        int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
+        if (dist < -0x70000000LL || dist > 0x70000000LL) {
+            /* A truncated data object changes its ABI. Refuse
+             * large far imports before reading their source. */
+            if (ksym->data_size > 512U)
+                return LINUXDRV_ERR_NOEXEC;
+            uint8_t *mslot = mod->rw_base + lc->mirror_area_off +
+                             ((size_t)mod->data_mirror_count * 528U) +
+                             (size_t)(ksym->addr & 0xfULL);
+            size_t cpsz = ksym->data_size ? ksym->data_size : 64U;
+            if (cpsz > 512U)
+                cpsz = 512U;
+            if (ksym->addr != 0)
+                memcpy(mslot, (const void *)ksym->addr, cpsz);
+            mod->data_mirror_count++;
+            slot->resolved_addr = (uintptr_t)mslot;
+        } else {
+            slot->resolved_addr = ksym->addr;
+        }
+    }
+    rc = ldrv_param_bind(lc->param_bindings, ksym, slot->resolved_addr);
+    if (rc != 0)
+        return rc;
+    slot->ready = 1;
+    return LINUXDRV_OK;
+}
+
+static int
+ldrv_apply_relocations(struct ldrv_load_ctx *lc)
+{
+    uint16_t i;
+    int rc;
+
+    rc = ldrv_patch_x86_guard(lc->ctx, lc->mod, lc->shdrs, lc->sec_addrs, lc->raw,
+                              lc->eh.e_shnum, lc->syms, lc->sym_count, lc->strtab,
+                              lc->strtab_len, 0);
+    if (rc != 0)
+        return rc;
 
     /* Apply all SHT_RELA relocation sections targeting allocated sections. */
-    for (i = 0; i < eh.e_shnum; i++) {
+    for (i = 0; i < lc->eh.e_shnum; i++) {
         const struct ldrv_elf64_rela *relas;
         size_t rela_count, r;
         uint32_t target_sec;
 
-        if (shdrs[i].sh_type != LDRV_SHT_RELA)
+        if (lc->shdrs[i].sh_type != LDRV_SHT_RELA)
             continue;
-        target_sec = shdrs[i].sh_info;
-        if (target_sec >= eh.e_shnum || sec_addrs[target_sec] == NULL)
+        target_sec = lc->shdrs[i].sh_info;
+        if (target_sec >= lc->eh.e_shnum || lc->sec_addrs[target_sec] == NULL)
             continue;
-        if ((shdrs[i].sh_size % sizeof(struct ldrv_elf64_rela)) != 0) {
-            rc = LINUXDRV_ERR_NOEXEC;
-            goto fail;
-        }
-        relas = (const struct ldrv_elf64_rela *)(raw + shdrs[i].sh_offset);
-        rela_count = (size_t)shdrs[i].sh_size / sizeof(struct ldrv_elf64_rela);
+        if ((lc->shdrs[i].sh_size % sizeof(struct ldrv_elf64_rela)) != 0)
+            return LINUXDRV_ERR_NOEXEC;
+        relas = (const struct ldrv_elf64_rela *)(lc->raw + lc->shdrs[i].sh_offset);
+        rela_count = (size_t)lc->shdrs[i].sh_size / sizeof(struct ldrv_elf64_rela);
 
         for (r = 0; r < rela_count; r++) {
             uint32_t sym_idx = (uint32_t)(relas[r].r_info >> 32);
@@ -2147,264 +2325,147 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             uint64_t S = 0;
             uintptr_t plt_addr = 0;
 
-            if (relas[r].r_offset >= shdrs[target_sec].sh_size || sym_idx >= sym_count) {
-                rc = LINUXDRV_ERR_NOEXEC;
-                goto fail;
+            if (relas[r].r_offset >= lc->shdrs[target_sec].sh_size ||
+                sym_idx >= lc->sym_count) {
+                return LINUXDRV_ERR_NOEXEC;
             }
-            place = sec_addrs[target_sec] + relas[r].r_offset;
-            sym = &syms[sym_idx];
+            place = lc->sec_addrs[target_sec] + relas[r].r_offset;
+            sym = &lc->syms[sym_idx];
 
             if (sym->st_shndx == LDRV_SHN_UNDEF) {
                 const char *sname;
-                if (sym->st_name >= strtab_len) {
-                    rc = LINUXDRV_ERR_NOEXEC;
-                    goto fail;
+                if (sym->st_name >= lc->strtab_len)
+                    return LINUXDRV_ERR_NOEXEC;
+                sname = lc->strtab + sym->st_name;
+                if (!lc->ext_slots[sym_idx].ready) {
+                    int unresolved = 0;
+                    rc = ldrv_resolve_external_symbol(lc, sym_idx, sname, &unresolved);
+                    if (rc != LINUXDRV_OK)
+                        return rc;
+                    if (unresolved)
+                        continue;
                 }
-                sname = strtab + sym->st_name;
-                if (!ext_slots[sym_idx].ready) {
-                    if (strcmp(sname, "__this_module") == 0) {
-                        ext_slots[sym_idx].resolved_addr = (uintptr_t)mod->this_module;
-                        ext_slots[sym_idx].is_func = 0;
-                        ext_slots[sym_idx].ready = 1;
-                    } else {
-                        struct linuxdrv_loaded_module *m_owner = NULL;
-                        struct linuxdrv_kbi_provider *prov_owner = NULL;
-                        const struct linuxdrv_symbol *ksym =
-                            ldrv_lookup_symbol_with_owner(ctx, sname, &m_owner, &prov_owner);
-                        if (ksym == NULL) {
-                            if (mod->unresolved_count == 0)
-                                ldrv_strlcpy(mod->first_unresolved, sname,
-                                             sizeof(mod->first_unresolved));
-                            mod->unresolved_count++;
-                            continue;
-                        }
-                        if (ksym->is_gpl && !mod->modinfo.is_gpl_compatible) {
-                            rc = LINUXDRV_ERR_PERM;
-                            goto fail;
-                        }
-                        if ((prov_owner && prov_owner->required_machine &&
-                            prov_owner->required_machine != eh.e_machine) ||
-                            (ksym->required_machine &&
-                            ksym->required_machine != eh.e_machine)) {
-                            rc = LINUXDRV_ERR_NOEXEC;
-                            goto fail;
-                        }
-                        /* A versioned provider accesses Linux structures by a
-                         * measured ABI. Its genksyms CRC must match, even when
-                         * an unversioned prototype provider would accept the
-                         * symbol name. Never guess a PCI/ALSA object layout. */
-                        if (ksym->crc != 0) {
-                            const uint8_t *versions;
-                            size_t n, length;
-                            int found = 0;
-                            if (versions_sec < 0 ||
-                                (flags & LINUXDRV_INIT_IGNORE_MODVERSIONS) != 0) {
-                                rc = LINUXDRV_ERR_NOEXEC;
-                                goto fail;
-                            }
-                            length = (size_t)shdrs[versions_sec].sh_size;
-                            if (length % 64 != 0 ||
-                                shdrs[versions_sec].sh_type == LDRV_SHT_NOBITS) {
-                                rc = LINUXDRV_ERR_NOEXEC;
-                                goto fail;
-                            }
-                            versions = raw + shdrs[versions_sec].sh_offset;
-                            for (n = 0; n < length; n += 64) {
-                                uint64_t crc;
-                                const char *version_name = (const char *)versions + n + 8;
-                                if (memchr(version_name, 0, 56) == NULL) {
-                                    rc = LINUXDRV_ERR_NOEXEC;
-                                    goto fail;
-                                }
-                                if (strcmp(version_name, sname) != 0) continue;
-                                memcpy(&crc, versions + n, sizeof(crc));
-                                if (found || crc != ksym->crc) {
-                                    rc = LINUXDRV_ERR_NOEXEC;
-                                    goto fail;
-                                }
-                                found = 1;
-                            }
-                            if (!found) {
-                                rc = LINUXDRV_ERR_NOEXEC;
-                                goto fail;
-                            }
-                        }
-                        if (m_owner != NULL && m_owner != mod) {
-                            uint32_t d, seen = 0;
-                            for (d = 0; d < mod->dep_module_count; d++) {
-                                if (mod->dep_modules[d] == m_owner) {
-                                    seen = 1;
-                                    break;
-                                }
-                            }
-                            if (!seen && mod->dep_module_count < LINUXDRV_MAX_MOD_DEPS)
-                                mod->dep_modules[mod->dep_module_count++] = m_owner;
-                        }
-                        if (prov_owner != NULL) {
-                            uint32_t d, seen = 0;
-                            for (d = 0; d < mod->dep_provider_count; d++) {
-                                if (mod->dep_providers[d] == prov_owner) {
-                                    seen = 1;
-                                    break;
-                                }
-                            }
-                            if (!seen && mod->dep_provider_count < LINUXDRV_MAX_PROVIDERS)
-                                mod->dep_providers[mod->dep_provider_count++] = prov_owner;
-                        }
-                        if (!strcmp(sname,"boot_cpu_data") && ksym->data_size==2) {
-                            if(ksym->is_func || ksym->crc!=LDRV_ABI_CRC_boot_cpu_data ||
-                                ksym->required_machine!=LINUXDRV_EM_X86_64) {
-                                rc=LINUXDRV_ERR_NOEXEC;goto fail;
-                            }
-                            ext_slots[sym_idx].cpu_family_view=1;
-                        }
-                        ext_slots[sym_idx].is_func = ksym->is_func;
-                        if (ksym->is_func) {
-                            uint8_t *plt_slot = mod->exec_base + plt_area_off +
-                                                ((size_t)mod->plt_count * LDRV_PLT_SLOT_BYTES);
-                            uintptr_t v = ldrv_emit_plt_veneer(plt_slot, eh.e_machine, ksym->addr);
-                            int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
-                            mod->plt_count++;
-                            ext_slots[sym_idx].plt_addr = v;
-                            /*
-                             * If the external function is beyond +/-1.75 GiB (e.g., FreeBSD
-                             * arm64 KVA -> DMAP gap), point non-call function-address
-                             * relocations (ADRP+ADD, PREL32) at the in-arena BTI veneer too!
-                             */
-                            if (dist < -0x70000000LL || dist > 0x70000000LL)
-                                ext_slots[sym_idx].resolved_addr = v;
-                            else
-                                ext_slots[sym_idx].resolved_addr = ksym->addr;
-                        } else {
-                            int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
-                            if (dist < -0x70000000LL || dist > 0x70000000LL) {
-                                /* A truncated data object changes its ABI. Refuse
-                                 * large far imports before reading their source. */
-                                if (ksym->data_size > 512U) {
-                                    rc = LINUXDRV_ERR_NOEXEC;
-                                    goto fail;
-                                }
-                                uint8_t *mslot = mod->rw_base + mirror_area_off +
-                                                 ((size_t)mod->data_mirror_count * 528U) +
-                                                 (size_t)(ksym->addr & 0xfULL);
-                                size_t cpsz = ksym->data_size ? ksym->data_size : 64U;
-                                if (cpsz > 512U)
-                                    cpsz = 512U;
-                                if (ksym->addr != 0)
-                                    memcpy(mslot, (const void *)ksym->addr, cpsz);
-                                mod->data_mirror_count++;
-                                ext_slots[sym_idx].resolved_addr = (uintptr_t)mslot;
-                            } else {
-                                ext_slots[sym_idx].resolved_addr = ksym->addr;
-                            }
-                        }
-                        rc=ldrv_param_bind(param_bindings,ksym,ext_slots[sym_idx].resolved_addr);
-                        if(rc)goto fail;
-                        ext_slots[sym_idx].ready = 1;
-                    }
+                if (lc->ext_slots[sym_idx].cpu_family_view &&
+                    !ldrv_cpu_family_relocation(lc->eh.e_machine, rtype, addend,
+                        &lc->shdrs[target_sec], relas[r].r_offset, place)) {
+                    return LINUXDRV_ERR_NOEXEC;
                 }
-                if(ext_slots[sym_idx].cpu_family_view &&
-                    !ldrv_cpu_family_relocation(eh.e_machine,rtype,addend,
-                        &shdrs[target_sec],relas[r].r_offset,place)) {
-                    rc=LINUXDRV_ERR_NOEXEC;goto fail;
-                }
-                S = (uint64_t)ext_slots[sym_idx].resolved_addr;
-                plt_addr = ext_slots[sym_idx].plt_addr;
+                S = (uint64_t)lc->ext_slots[sym_idx].resolved_addr;
+                plt_addr = lc->ext_slots[sym_idx].plt_addr;
             } else if (sym->st_shndx == LDRV_SHN_ABS) {
                 S = sym->st_value;
-            } else if (sym->st_shndx < eh.e_shnum && sec_addrs[sym->st_shndx] != NULL) {
-                S = (uint64_t)(uintptr_t)sec_addrs[sym->st_shndx] + sym->st_value;
+            } else if (sym->st_shndx < lc->eh.e_shnum &&
+                       lc->sec_addrs[sym->st_shndx] != NULL) {
+                S = (uint64_t)(uintptr_t)lc->sec_addrs[sym->st_shndx] + sym->st_value;
             } else {
-                rc = LINUXDRV_ERR_NOEXEC;
-                goto fail;
+                return LINUXDRV_ERR_NOEXEC;
             }
 
-            if (eh.e_machine == LINUXDRV_EM_AARCH64)
+            if (lc->eh.e_machine == LINUXDRV_EM_AARCH64)
                 rc = ldrv_apply_aarch64_reloc(place, rtype, S, addend, plt_addr);
             else
                 rc = ldrv_apply_x86_64_reloc(place, rtype, S, addend, plt_addr);
             if (rc != LINUXDRV_OK)
-                goto fail;
-            mod->reloc_count++;
+                return rc;
+            lc->mod->reloc_count++;
         }
     }
 
-    if (mod->unresolved_count > 0) {
-        rc = LINUXDRV_ERR_NOENT;
-        goto fail;
-    }
+    if (lc->mod->unresolved_count > 0)
+        return LINUXDRV_ERR_NOENT;
 
     /* Recheck final code and the actual address, catching overlapping
      * relocations that alter the admitted comparison or its displacement. */
-    for(i=0;i<eh.e_shnum;i++) {
-        const struct ldrv_elf64_rela *entries;size_t count,j;uint32_t target;
-        if(shdrs[i].sh_type!=LDRV_SHT_RELA)continue;
-        target=shdrs[i].sh_info;
-        if(target>=eh.e_shnum || !sec_addrs[target])continue;
-        entries=(const struct ldrv_elf64_rela *)(raw+shdrs[i].sh_offset);
-        count=(size_t)shdrs[i].sh_size/sizeof(*entries);
-        for(j=0;j<count;j++) {
-            uint32_t index=(uint32_t)(entries[j].r_info>>32);uint8_t *p;int32_t displacement;
-            if(!ext_slots[index].cpu_family_view)continue;
-            p=sec_addrs[target]+entries[j].r_offset;
-            if(!ldrv_cpu_family_relocation(eh.e_machine,(uint32_t)entries[j].r_info,
-                entries[j].r_addend,&shdrs[target],entries[j].r_offset,p)) {
-                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+    for (i = 0; i < lc->eh.e_shnum; i++) {
+        const struct ldrv_elf64_rela *entries;
+        size_t count, j;
+        uint32_t target;
+
+        if (lc->shdrs[i].sh_type != LDRV_SHT_RELA)
+            continue;
+        target = lc->shdrs[i].sh_info;
+        if (target >= lc->eh.e_shnum || !lc->sec_addrs[target])
+            continue;
+        entries = (const struct ldrv_elf64_rela *)(lc->raw + lc->shdrs[i].sh_offset);
+        count = (size_t)lc->shdrs[i].sh_size / sizeof(*entries);
+        for (j = 0; j < count; j++) {
+            uint32_t index = (uint32_t)(entries[j].r_info >> 32);
+            uint8_t *p;
+            int32_t displacement;
+
+            if (!lc->ext_slots[index].cpu_family_view)
+                continue;
+            p = lc->sec_addrs[target] + entries[j].r_offset;
+            if (!ldrv_cpu_family_relocation(lc->eh.e_machine, (uint32_t)entries[j].r_info,
+                    entries[j].r_addend, &lc->shdrs[target], entries[j].r_offset, p)) {
+                return LINUXDRV_ERR_NOEXEC;
             }
-            memcpy(&displacement,p,sizeof(displacement));
-            if((uintptr_t)p+5+(uintptr_t)(intptr_t)displacement!=ext_slots[index].resolved_addr+1) {
-                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+            memcpy(&displacement, p, sizeof(displacement));
+            if ((uintptr_t)p + 5 + (uintptr_t)(intptr_t)displacement !=
+                lc->ext_slots[index].resolved_addr + 1) {
+                return LINUXDRV_ERR_NOEXEC;
             }
         }
     }
+    return LINUXDRV_OK;
+}
+
+static int
+ldrv_patch_and_harvest_exports(struct ldrv_load_ctx *lc)
+{
+    struct linuxdrv_loaded_module *mod = lc->mod;
+    uint16_t i;
 
     /* Patch AArch64 privileged system-register reads in executable sections. */
-    if (eh.e_machine == LINUXDRV_EM_AARCH64) {
-        for (i = 0; i < eh.e_shnum; i++) {
-            if (sec_seg[i] == 1 && sec_addrs[i] != NULL) {
-                rc = ldrv_patch_aarch64_sysregs(mod, sec_addrs[i],
-                                                (size_t)shdrs[i].sh_size);
+    if (lc->eh.e_machine == LINUXDRV_EM_AARCH64) {
+        for (i = 0; i < lc->eh.e_shnum; i++) {
+            if (lc->sec_seg[i] == 1 && lc->sec_addrs[i] != NULL) {
+                int rc = ldrv_patch_aarch64_sysregs(mod, lc->sec_addrs[i],
+                                                    (size_t)lc->shdrs[i].sh_size);
                 if (rc != LINUXDRV_OK)
-                    goto fail;
+                    return rc;
             }
         }
     }
 
     /* Locate init_module / cleanup_module entry points via .symtab. */
-    for (size_t si = 1; si < sym_count; si++) {
+    for (size_t si = 1; si < lc->sym_count; si++) {
         const char *sname;
-        uint8_t stype = syms[si].st_info & 0xfU;
-        if (syms[si].st_name >= strtab_len || syms[si].st_shndx >= eh.e_shnum ||
-            sec_addrs[syms[si].st_shndx] == NULL) {
+        uint8_t stype = lc->syms[si].st_info & 0xfU;
+        if (lc->syms[si].st_name >= lc->strtab_len ||
+            lc->syms[si].st_shndx >= lc->eh.e_shnum ||
+            lc->sec_addrs[lc->syms[si].st_shndx] == NULL) {
             continue;
         }
-        sname = strtab + syms[si].st_name;
+        sname = lc->strtab + lc->syms[si].st_name;
         if (strcmp(sname, "init_module") == 0 &&
             (stype == LDRV_STT_FUNC || stype == LDRV_STT_NOTYPE)) {
-            mod->init_fn = (int (*)(void))(uintptr_t)(sec_addrs[syms[si].st_shndx] + syms[si].st_value);
+            mod->init_fn = (int (*)(void))(uintptr_t)(
+                lc->sec_addrs[lc->syms[si].st_shndx] + lc->syms[si].st_value);
         } else if (strcmp(sname, "cleanup_module") == 0 &&
                    (stype == LDRV_STT_FUNC || stype == LDRV_STT_NOTYPE)) {
-            mod->exit_fn = (void (*)(void))(uintptr_t)(sec_addrs[syms[si].st_shndx] + syms[si].st_value);
+            mod->exit_fn = (void (*)(void))(uintptr_t)(
+                lc->sec_addrs[lc->syms[si].st_shndx] + lc->syms[si].st_value);
         }
     }
 
     /* Harvest inter-module __ksymtab / __ksymtab_gpl PREL32 exports. */
     for (int pass = 0; pass < 2; pass++) {
-        int sidx = (pass == 0) ? ksym_sec : ksym_gpl_sec;
-        int cidx = (pass == 0) ? kcrc_sec : kcrc_gpl_sec;
+        int sidx = (pass == 0) ? lc->ksym_sec : lc->ksym_gpl_sec;
+        int cidx = (pass == 0) ? lc->kcrc_sec : lc->kcrc_gpl_sec;
         size_t nents, e;
         const struct ldrv_kernel_symbol_prel32 *ents;
         const uint32_t *crcs = NULL;
 
-        if (sidx < 0 || sec_addrs[sidx] == NULL)
+        if (sidx < 0 || lc->sec_addrs[sidx] == NULL)
             continue;
-        if ((shdrs[sidx].sh_size % sizeof(struct ldrv_kernel_symbol_prel32)) != 0)
+        if ((lc->shdrs[sidx].sh_size % sizeof(struct ldrv_kernel_symbol_prel32)) != 0)
             continue;
-        ents = (const struct ldrv_kernel_symbol_prel32 *)(const void *)sec_addrs[sidx];
-        nents = (size_t)shdrs[sidx].sh_size / sizeof(struct ldrv_kernel_symbol_prel32);
-        if (cidx >= 0 && sec_addrs[cidx] != NULL &&
-            shdrs[cidx].sh_size >= nents * sizeof(uint32_t)) {
-            crcs = (const uint32_t *)(const void *)sec_addrs[cidx];
+        ents = (const struct ldrv_kernel_symbol_prel32 *)(const void *)lc->sec_addrs[sidx];
+        nents = (size_t)lc->shdrs[sidx].sh_size / sizeof(struct ldrv_kernel_symbol_prel32);
+        if (cidx >= 0 && lc->sec_addrs[cidx] != NULL &&
+            lc->shdrs[cidx].sh_size >= nents * sizeof(uint32_t)) {
+            crcs = (const uint32_t *)(const void *)lc->sec_addrs[cidx];
         }
         for (e = 0; e < nents && mod->export_count < LINUXDRV_MAX_EXPORTS; e++) {
             uintptr_t val_addr = (uintptr_t)((int64_t)(uintptr_t)&ents[e].value_offset +
@@ -2423,70 +2484,118 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             dst->data_size = 64U;
         }
     }
+    return LINUXDRV_OK;
+}
+
+static int
+ldrv_verify_and_finalize(struct ldrv_load_ctx *lc,
+                         const char *uargs,
+                         struct linuxdrv_loaded_module **out_mod)
+{
+    struct linuxdrv_loaded_module *mod = lc->mod;
+    uint32_t d;
+    int rc;
 
     /* Relocations must not overwrite a guard binding after it was checked. */
-    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
-        syms,sym_count,strtab,strtab_len,1);
-    if(rc)goto fail;
+    rc = ldrv_patch_x86_guard(lc->ctx, mod, lc->shdrs, lc->sec_addrs, lc->raw,
+                              lc->eh.e_shnum, lc->syms, lc->sym_count, lc->strtab,
+                              lc->strtab_len, 1);
+    if (rc != 0)
+        return rc;
 
-    rc=ldrv_irq_barrier_require(ctx,syms,sym_count,strtab,strtab_len);
-    if(rc)goto fail;
-    rc=ldrv_rawclock_require(syms,sym_count,strtab,strtab_len);
-    if(rc)goto fail;
-    rc=ldrv_ibrs_acquire(ctx,mod,syms,sym_count,strtab,strtab_len,&ibrs_ops);
-    if(rc)goto fail;
+    rc = ldrv_irq_barrier_require(lc->ctx, lc->syms, lc->sym_count, lc->strtab,
+                                  lc->strtab_len);
+    if (rc != 0)
+        return rc;
+    rc = ldrv_rawclock_require(lc->syms, lc->sym_count, lc->strtab, lc->strtab_len);
+    if (rc != 0)
+        return rc;
+    rc = ldrv_ibrs_acquire(lc->ctx, mod, lc->syms, lc->sym_count, lc->strtab,
+                           lc->strtab_len, &lc->ibrs_ops);
+    if (rc != 0)
+        return rc;
 
-    rc=ldrv_params_prepare(mod,parameter_sec<0 ? NULL : sec_addrs[parameter_sec],
-        parameter_sec<0 ? 0 : (size_t)shdrs[parameter_sec].sh_size,
-        uargs,param_bindings,&parameters);
-    if(rc)goto fail;
+    rc = ldrv_params_prepare(mod,
+                             lc->parameter_sec < 0 ? NULL : lc->sec_addrs[lc->parameter_sec],
+                             lc->parameter_sec < 0 ? 0 : (size_t)lc->shdrs[lc->parameter_sec].sh_size,
+                             uargs, lc->param_bindings, &lc->parameters);
+    if (rc != 0)
+        return rc;
 
     /* Enforce strict W^X page permissions and synchronize I-cache before execution. */
     rc = ldrv_arena_protect_wx(mod);
     if (rc != LINUXDRV_OK)
-        goto fail;
+        return rc;
 
-    LDRV_FREE(ext_slots);
-    ext_slots = NULL;
+    LDRV_FREE(lc->ext_slots);
+    lc->ext_slots = NULL;
 
-    if ((flags & LINUXDRV_LOAD_DRY_RUN) != 0) {
-        ldrv_params_destroy(parameters);
-        ldrv_ibrs_release(ibrs_ops);
-        ldrv_arena_free(mod->arena_base, mod->arena_size);
-        LDRV_FREE(mod);
+    if ((lc->flags & LINUXDRV_LOAD_DRY_RUN) != 0) {
+        ldrv_load_ctx_cleanup(lc);
         return LINUXDRV_OK;
     }
 
-    rc = callback_register(mod,ibrs_ops,parameters);
-    if (rc != 0) goto fail;
-    parameters=NULL;
-    ibrs_ops=NULL; /* callback registry owns the lease through final cleanup */
+    rc = callback_register(mod, lc->ibrs_ops, lc->parameters);
+    if (rc != 0)
+        return rc;
+    lc->parameters = NULL;
+    lc->ibrs_ops = NULL; /* callback registry owns the lease through final cleanup */
 
     /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
-    {
-        uint32_t d;
-        for (d = 0; d < mod->dep_module_count; d++)
-            mod->dep_modules[d]->refcount++;
-        for (d = 0; d < mod->dep_provider_count; d++)
-            mod->dep_providers[d]->active_modules++;
-    }
+    for (d = 0; d < mod->dep_module_count; d++)
+        mod->dep_modules[d]->refcount++;
+    for (d = 0; d < mod->dep_provider_count; d++)
+        mod->dep_providers[d]->active_modules++;
 
     mod->state = LINUXDRV_MOD_RELOCATED;
-    mod->next = ctx->modules;
-    ctx->modules = mod;
+    mod->next = lc->ctx->modules;
+    lc->ctx->modules = mod;
+    lc->mod = NULL;
     if (out_mod != NULL)
         *out_mod = mod;
     return LINUXDRV_OK;
+}
 
-fail:
-    ldrv_params_destroy(parameters);
-    ldrv_ibrs_release(ibrs_ops);
-    if (ext_slots != NULL)
-        LDRV_FREE(ext_slots);
-    if (mod != NULL) {
-        ldrv_arena_free(mod->arena_base, mod->arena_size);
-        LDRV_FREE(mod);
-    }
+int
+linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
+                         const void *elf_bytes,
+                         size_t elf_len,
+                         const char *uargs,
+                         uint32_t flags,
+                         struct linuxdrv_loaded_module **out_mod)
+{
+    struct ldrv_load_ctx lc;
+    int rc;
+
+    if (out_mod != NULL)
+        *out_mod = NULL;
+    if (ctx == NULL || elf_bytes == NULL || elf_len < sizeof(struct ldrv_elf64_ehdr))
+        return LINUXDRV_ERR_INVAL;
+
+    memset(&lc, 0, sizeof(lc));
+    lc.ctx = ctx;
+    lc.raw = (const uint8_t *)elf_bytes;
+    lc.elf_len = elf_len;
+    lc.flags = flags;
+    lc.this_mod_sec = -1;
+    lc.ksym_sec = -1;
+    lc.ksym_gpl_sec = -1;
+    lc.kcrc_sec = -1;
+    lc.kcrc_gpl_sec = -1;
+    lc.versions_sec = -1;
+    lc.parameter_sec = -1;
+
+    rc = ldrv_parse_and_validate_elf(&lc);
+    if (rc == LINUXDRV_OK)
+        rc = ldrv_layout_and_copy_sections(&lc);
+    if (rc == LINUXDRV_OK)
+        rc = ldrv_apply_relocations(&lc);
+    if (rc == LINUXDRV_OK)
+        rc = ldrv_patch_and_harvest_exports(&lc);
+    if (rc == LINUXDRV_OK)
+        rc = ldrv_verify_and_finalize(&lc, uargs, out_mod);
+    if (rc != LINUXDRV_OK)
+        ldrv_load_ctx_cleanup(&lc);
     return rc;
 }
 

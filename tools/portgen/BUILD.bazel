@@ -8,9 +8,16 @@ _LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_library(
     name = "portgen_lib",
-    srcs = ["portgen.cc"],
+    srcs = [
+        "json_util.cc",
+        "make_eval.cc",
+        "portgen.cc",
+        "portgen_internal.h",
+        "recipe.cc",
+    ],
     hdrs = ["portgen.h"],
     copts = ["-std=c++20", "-Wall"],
+    deps = ["//system/farmd-cpp:sha256"],
 )
 
 # Developer tool (not shipped): bazel run //tools/portgen -- plan | show ORIGIN | gen ORIGIN...
