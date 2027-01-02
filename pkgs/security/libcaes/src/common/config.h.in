@@ -4,11 +4,14 @@
    language is requested. */
 #undef ENABLE_NLS
 
-/* Define to 1 if you have the `AES_cbc_encrypt' function". */
+/* Define to 1 if you have the `AES_cbc_encrypt' function. */
 #undef HAVE_AES_CBC_ENCRYPT
 
-/* Define to 1 if you have the `AES_ecb_encrypt' function". */
+/* Define to 1 if you have the `AES_ecb_encrypt' function. */
 #undef HAVE_AES_ECB_ENCRYPT
+
+/* Define to 1 whether file system is case-insensitive. */
+#undef HAVE_CASE_INSENSITIVE_FILE_SYSTEM
 
 /* Define to 1 if you have the Mac OS X function
    CFLocaleCopyPreferredLanguages in the CoreFoundation framework. */
@@ -36,25 +39,25 @@
 /* Define to 1 to enable the DllMain function. */
 #undef HAVE_DLLMAIN
 
-/* Define to 1 if you have the `EVP_CipherInit_ex2' function". */
+/* Define to 1 if you have the `EVP_CipherInit_ex2' function. */
 #undef HAVE_EVP_CIPHERINIT_EX2
 
-/* Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function". */
+/* Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function. */
 #undef HAVE_EVP_CIPHER_CTX_CLEANUP
 
-/* Define to 1 if you have the `EVP_CIPHER_CTX_init' function". */
+/* Define to 1 if you have the `EVP_CIPHER_CTX_init' function. */
 #undef HAVE_EVP_CIPHER_CTX_INIT
 
 /* Define to 1 if you have the `EVP_aes_128_cbc', `EVP_aes_192_cbc' and
-   `EVP_aes_256_cbc' functions". */
+   `EVP_aes_256_cbc' functions. */
 #undef HAVE_EVP_CRYPTO_AES_CBC
 
 /* Define to 1 if you have the `EVP_aes_128_ecb', `EVP_aes_192_ecb' and
-   `EVP_aes_256_ecb' functions". */
+   `EVP_aes_256_ecb' functions. */
 #undef HAVE_EVP_CRYPTO_AES_ECB
 
 /* Define to 1 if you have the `EVP_aes_128_xts' and `EVP_aes_256_xts'
-   functions". */
+   functions. */
 #undef HAVE_EVP_CRYPTO_AES_XTS
 
 /* Define to 1 if you have the 'fclose' function. */
@@ -68,9 +71,6 @@
 
 /* Define to 1 if you have the 'fgetws' function. */
 #undef HAVE_FGETWS
-
-/* Define to 1 if you have the 'fmemopen' function. */
-#undef HAVE_FMEMOPEN
 
 /* Define to 1 if you have the 'fopen' function. */
 #undef HAVE_FOPEN
@@ -147,6 +147,9 @@
 /* Define to 1 if you have the 'mkstemp' function. */
 #undef HAVE_MKSTEMP
 
+/* Define to 1 if the compiler supports -fno-builtin-memcpy. */
+#undef HAVE_NO_BUILTIN_MEMCPY
+
 /* Define to 1 if you have the <openssl/aes.h> header file. */
 #undef HAVE_OPENSSL_AES_H
 
@@ -161,6 +164,9 @@
 
 /* Define to 1 whether printf supports the conversion specifier "%zd". */
 #undef HAVE_PRINTF_ZD
+
+/* Define to 1 whether pthread_rwlock_unlock can be hooked for testing. */
+#undef HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK
 
 /* Define to 1 if you have the <Python.h> header file. */
 #undef HAVE_PYTHON_H
@@ -236,6 +242,9 @@
 
 /* Define to 1 if you have the <sys/types.h> header file. */
 #undef HAVE_SYS_TYPES_H
+
+/* Define to 1 if you have the 'tmpfile' function. */
+#undef HAVE_TMPFILE
 
 /* Define to 1 if you have the 'towlower' function. */
 #undef HAVE_TOWLOWER

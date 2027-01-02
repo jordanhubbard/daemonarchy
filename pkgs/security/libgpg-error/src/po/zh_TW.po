@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libgpg-error 1.39\n"
 "Report-Msgid-Bugs-To: translations@gnupg.org\n"
-"POT-Creation-Date: 2026-05-07 10:24+0200\n"
+"POT-Creation-Date: 2026-11-30 14:03+0100\n"
 "PO-Revision-Date: 2021-03-22 10:45+0100\n"
 "Last-Translator: bobwxc <bobwxc@yeah.net>\n"
 "Language-Team: None\n"
@@ -2029,7 +2029,7 @@ msgstr "注意： 由於整體設定，選項 \"--%s\" 被忽視\n"
 msgid "Please report bugs to <https://bugs.gnupg.org>.\n"
 msgstr "請向  <https://bugs.gnupg.org> 報告錯誤。\n"
 
-#: src/gpg-error.c:892
+#: src/gpg-error.c:908
 #, c-format
 msgid "warning: could not recognize %s\n"
 msgstr "警告: 無法辨識  %s\n"

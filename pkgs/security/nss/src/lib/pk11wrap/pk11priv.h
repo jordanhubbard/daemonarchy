@@ -57,6 +57,7 @@ PK11SlotInfo *PK11_NewSlotInfo(SECMODModule *mod);
 void PK11_EnterSlotMonitor(PK11SlotInfo *);
 void PK11_ExitSlotMonitor(PK11SlotInfo *);
 void PK11_CleanKeyList(PK11SlotInfo *slot);
+void pk11_CopyTokenInfo(PK11SlotInfo *slot, CK_TOKEN_INFO *info);
 
 /************************************************************
  *  Slot Password Management
@@ -78,7 +79,7 @@ void PK11_ClearSlotList(PK11SlotInfo *slot);
 /******************************************************************
  *           Slot initialization
  ******************************************************************/
-SECStatus PK11_InitToken(PK11SlotInfo *slot, PRBool loadCerts);
+SECStatus PK11_InitToken(PK11SlotInfo *slot);
 void PK11_InitSlot(SECMODModule *mod, CK_SLOT_ID slotID, PK11SlotInfo *slot);
 PRBool PK11_NeedPWInitForSlot(PK11SlotInfo *slot);
 SECStatus PK11_ReadSlotCerts(PK11SlotInfo *slot);
@@ -120,11 +121,6 @@ CK_BBOOL pk11_HasAttributeSet_Lock(PK11SlotInfo *slot,
                                    PRBool haslock);
 CK_RV PK11_GetAttributes(PLArenaPool *arena, PK11SlotInfo *slot,
                          CK_OBJECT_HANDLE obj, CK_ATTRIBUTE *attr, int count);
-int PK11_NumberCertsForCertSubject(CERTCertificate *cert);
-SECStatus PK11_TraverseCertsForSubject(CERTCertificate *cert,
-                                       SECStatus (*callback)(CERTCertificate *, void *), void *arg);
-SECStatus PK11_GetKEAMatchedCerts(PK11SlotInfo *slot1,
-                                  PK11SlotInfo *slot2, CERTCertificate **cert1, CERTCertificate **cert2);
 SECStatus PK11_TraverseCertsInSlot(PK11SlotInfo *slot,
                                    SECStatus (*callback)(CERTCertificate *, void *), void *arg);
 SECStatus PK11_LookupCrls(CERTCrlHeadNode *nodes, int type, void *wincx);

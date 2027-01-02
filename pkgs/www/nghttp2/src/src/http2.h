@@ -34,6 +34,7 @@
 #include <array>
 #include <compare>
 #include <expected>
+#include <format>
 
 #include <nghttp2/nghttp2.h>
 
@@ -222,6 +223,9 @@ enum HeaderBuildOp {
   // Transfer-Encoding header field must be stripped.  If this flag is
   // not set, all Transfer-Encoding header fields are added.
   HDOP_STRIP_TRANSFER_ENCODING = 1 << 7,
+  // Cookie header field should be added as is.  Only works with
+  // copy_headers_to_nva family functions.
+  HDOP_ADD_COOKIE = 1 << 8,
 };
 
 // Appends headers in |headers| to |nv|.  |headers| must be indexed
@@ -231,12 +235,13 @@ enum HeaderBuildOp {
 // is one or more of HeaderBuildOp flags.  They tell function that
 // certain header fields should not be added.
 void copy_headers_to_nva(std::vector<nghttp2_nv> &nva,
-                         const HeaderRefs &headers, uint32_t flags);
+                         std::span<const HeaderRef> headers, uint32_t flags);
 
 // Just like copy_headers_to_nva(), but this adds
 // NGHTTP2_NV_FLAG_NO_COPY_NAME and NGHTTP2_NV_FLAG_NO_COPY_VALUE.
 void copy_headers_to_nva_nocopy(std::vector<nghttp2_nv> &nva,
-                                const HeaderRefs &headers, uint32_t flags);
+                                std::span<const HeaderRef> headers,
+                                uint32_t flags);
 
 // Appends HTTP/1.1 style header lines to |buf| from headers in
 // |headers|.  |headers| must be indexed before this call (its
@@ -245,7 +250,7 @@ void copy_headers_to_nva_nocopy(std::vector<nghttp2_nv> &nva,
 // |flags| is one or more of HeaderBuildOp flags.  They tell function
 // that certain header fields should not be added.
 void build_http1_headers_from_headers(DefaultMemchunks *buf,
-                                      const HeaderRefs &headers,
+                                      std::span<const HeaderRef> headers,
                                       uint32_t flags);
 
 // Return positive window_size_increment if WINDOW_UPDATE should be
@@ -334,7 +339,7 @@ enum {
   HD_MAXIDX,
 };
 
-using HeaderIndex = std::array<int16_t, HD_MAXIDX>;
+using HeaderIndex = std::array<int32_t, HD_MAXIDX>;
 
 // Looks up header token for header name |name|.  Only headers we are
 // interested in are tokenized.  If header name cannot be tokenized,
@@ -350,13 +355,9 @@ void index_header(HeaderIndex &hdidx, int32_t token, size_t idx);
 struct LinkHeader {
   // The region of URI.  This might not be NULL-terminated.
   std::string_view uri;
-};
 
-// Returns next URI-reference in Link header field value |src|.  If no
-// URI-reference found after searching all input, returned uri field
-// is empty.  This imply that empty URI-reference is ignored during
-// parsing.
-std::vector<LinkHeader> parse_link_header(std::string_view src);
+  auto operator<=>(const LinkHeader &) const = default;
+};
 
 // Constructs path by combining base path |base_path| with another
 // path |rel_path|.  The base path and another path can have optional
@@ -386,42 +387,21 @@ int lookup_method_token(std::string_view name);
 
 // Returns string representation of |method_token|.  This is wrapper
 // around llhttp_method_name from llhttp.  If |method_token| is
-// unknown, program aborts.  The returned std::string_view is guaranteed to
-// be NULL-terminated.
+// unknown, it returns an empty string.  The returned std::string_view
+// is guaranteed to be NULL-terminated.
 std::string_view to_method_string(int method_token);
 
 std::string_view normalize_path(BlockAllocator &balloc, std::string_view path,
                                 std::string_view query);
-
-// normalize_path_colon is like normalize_path, but it additionally
-// does percent-decoding %3A in order to workaround the issue that ':'
-// cannot be included in backend pattern.
-std::string_view normalize_path_colon(BlockAllocator &balloc,
-                                      std::string_view path,
-                                      std::string_view query);
 
 std::string normalize_path(std::string_view path, std::string_view query);
 
 std::string_view rewrite_clean_path(BlockAllocator &balloc,
                                     std::string_view src);
 
-// Returns path component of |uri|.  The returned path does not
-// include query component.  This function returns empty string if it
-// fails.
-std::string_view get_pure_path_component(std::string_view uri);
-
-struct PushComponent {
-  std::string_view scheme;
-  std::string_view authority;
-  std::string_view path;
-};
-
-// Deduces scheme, authority and path from given |uri|.  If |uri| is
-// relative path, path resolution takes place using path given in
-// |base|.
-std::expected<PushComponent, Error>
-construct_push_component(BlockAllocator &balloc, std::string_view base,
-                         std::string_view uri);
+// Returns true if comma separated list |s| contains |token|.  The
+// comparison is case-insensitive.
+bool contains_token(std::string_view s, std::string_view token);
 
 // Returns true if te header field value |s| contains "trailers".
 bool contains_trailers(std::string_view s);
@@ -450,5 +430,35 @@ std::string encode_extpri(const nghttp2_extpri &extpri);
 } // namespace http2
 
 } // namespace nghttp2
+
+template <>
+struct std::formatter<nghttp2::Header> : public std::formatter<std::string> {
+  auto format(const nghttp2::Header &h, auto &ctx) const {
+    auto s = std::format("Header{{name={} value={} token={} no_index={}}}",
+                         h.name, h.value, h.token, h.no_index);
+
+    return std::formatter<std::string>::format(s, ctx);
+  }
+};
+
+template <>
+struct std::formatter<nghttp2::HeaderRef> : public std::formatter<std::string> {
+  auto format(const nghttp2::HeaderRef &h, auto &ctx) const {
+    auto s = std::format("HeaderRef{{name={} value={} token={} no_index={}}}",
+                         h.name, h.value, h.token, h.no_index);
+
+    return std::formatter<std::string>::format(s, ctx);
+  }
+};
+
+template <>
+struct std::formatter<nghttp2::http2::LinkHeader>
+  : public std::formatter<std::string> {
+  auto format(const nghttp2::http2::LinkHeader &h, auto &ctx) const {
+    auto s = std::format("LinkHeader{{uri={}}}", h.uri);
+
+    return std::formatter<std::string>::format(s, ctx);
+  }
+};
 
 #endif // !defined(HTTP2_H)

@@ -1,5 +1,5 @@
 Name: libcaes
-Version: 20251121
+Version: 20261028
 Release: 1
 Summary: Library to support cross-platform AES encryption
 Group: System Environment/Libraries
@@ -80,6 +80,6 @@ rm -rf %{buildroot}
 %{_libdir}/python3*/site-packages/*.so
 
 %changelog
-* Fri Nov 21 2025 Joachim Metz <joachim.metz@gmail.com> 20251121-1
+* Wed Oct 28 2026 Joachim Metz <joachim.metz@gmail.com> 20261028-1
 - Auto-generated
 

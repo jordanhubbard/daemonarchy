@@ -1,0 +1,5 @@
+m4_define([AT_PACKAGE_NAME], [libcaes])
+m4_define([AT_PACKAGE_TARNAME], [libcaes])
+m4_define([AT_PACKAGE_VERSION], [20260911])
+m4_define([AT_PACKAGE_STRING], [libcaes 20260911])
+m4_define([AT_PACKAGE_BUGREPORT], [https://github.com/libyal/libcaes/issues])

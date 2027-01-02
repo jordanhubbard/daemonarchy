@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/libtatsu-1.0.5.tar.bz2",
- "sha256": "536fa228b14f156258e801a7f4d25a3a9dd91bb936bf6344e23171403c57e440",
- "strip_prefix": "libtatsu-1.0.5",
- "version": "1.0.5",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libtatsu-1.2.0.tar.bz2",
+ "sha256": "db7aa8129d942ab176391eb8e175f7bf514fedf738adf7a757e85025bbf28796",
+ "strip_prefix": "libtatsu-1.2.0",
+ "version": "1.2.0",
  "license": "LGPL21+",
  "origin": "security/libtatsu",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "27cbbc0ab428fcee5f0ec1f62b1dd768757454b67b7a6e389b8737e2ed5efd94"
+ "result_digest": "02d52079beb9b72c5beb9a3c119ee366887fa6bca9f65ccf77adb1ef454a5f9b"
 }

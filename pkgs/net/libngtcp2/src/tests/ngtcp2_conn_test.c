@@ -63,6 +63,7 @@ static const MunitTest tests[] = {
   munit_void_test(test_ngtcp2_conn_recv_stateless_reset),
   munit_void_test(test_ngtcp2_conn_recv_retry),
   munit_void_test(test_ngtcp2_conn_recv_delayed_handshake_pkt),
+  munit_void_test(test_ngtcp2_conn_recv_decryption_failure),
   munit_void_test(test_ngtcp2_conn_recv_max_streams),
   munit_void_test(test_ngtcp2_conn_handshake),
   munit_void_test(test_ngtcp2_conn_handshake_error),
@@ -83,6 +84,9 @@ static const MunitTest tests[] = {
   munit_void_test(test_ngtcp2_conn_recv_new_connection_id),
   munit_void_test(test_ngtcp2_conn_recv_retire_connection_id),
   munit_void_test(test_ngtcp2_conn_server_path_validation),
+  munit_void_test(test_ngtcp2_conn_server_peer_ip_change_pmtu),
+  munit_void_test(test_ngtcp2_conn_server_peer_ip_change_in_flight),
+  munit_void_test(test_ngtcp2_conn_server_migrate_after_nat_rebinding),
   munit_void_test(test_ngtcp2_conn_client_connection_migration),
   munit_void_test(test_ngtcp2_conn_recv_path_challenge),
   munit_void_test(test_ngtcp2_conn_disable_active_migration),
@@ -272,12 +276,6 @@ void init_static_path(void) {
   path_init(&new_nat_path, 0, 0, 0, 1);
 }
 
-static ngtcp2_vec *null_datav(ngtcp2_vec *datav, size_t len) {
-  datav->base = null_data;
-  datav->len = len;
-  return datav;
-}
-
 static const ngtcp2_crypto_ctx fake_crypto_ctx = {
   .aead.max_overhead = NGTCP2_FAKE_AEAD_OVERHEAD,
   .max_encryption = 9999,
@@ -306,6 +304,9 @@ typedef struct {
     size_t datalen;
     uint64_t dgram_id;
   } datagram;
+  struct {
+    uint64_t dgram_id;
+  } lost_datagram;
   struct {
     uint32_t flags;
     int64_t stream_id;
@@ -336,6 +337,15 @@ typedef struct {
     uint64_t app_error_code;
     size_t ncalled;
   } stop_sending;
+  struct {
+    int64_t shutdown_stream_id;
+    size_t ncalled;
+  } stream_stop_sending;
+  struct {
+    ngtcp2_connection_id_status_type type;
+    uint64_t seq;
+    size_t ncalled;
+  } dcid_status;
 } my_user_data;
 
 static int client_initial(ngtcp2_conn *conn, void *user_data) {
@@ -350,6 +360,17 @@ static int client_initial(ngtcp2_conn *conn, void *user_data) {
 static int client_initial_null(ngtcp2_conn *conn, void *user_data) {
   (void)conn;
   (void)user_data;
+
+  return 0;
+}
+
+static int client_initial_large_crypto(ngtcp2_conn *conn, void *user_data) {
+  (void)user_data;
+
+  /* Initial CRYPTO data which is larger than a couple of typical
+     datagrams. */
+  ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                 null_data, 3000);
 
   return 0;
 }
@@ -370,6 +391,14 @@ static int client_initial_early_data(ngtcp2_conn *conn, void *user_data) {
 static int client_initial_null_early_data(ngtcp2_conn *conn, void *user_data) {
   (void)conn;
   (void)user_data;
+
+  return 0;
+}
+
+static int tls_early_data_rejected(ngtcp2_conn *conn, void *user_data) {
+  (void)user_data;
+
+  assert_null(conn->early.ckm);
 
   return 0;
 }
@@ -439,6 +468,20 @@ static int recv_client_initial_early(ngtcp2_conn *conn, const ngtcp2_cid *dcid,
   return 0;
 }
 
+static int recv_client_initial_install_initial_key(ngtcp2_conn *conn,
+                                                   const ngtcp2_cid *dcid,
+                                                   void *user_data) {
+  (void)dcid;
+  (void)user_data;
+
+  ngtcp2_conn_set_initial_crypto_ctx(conn, &fake_initial_crypto_ctx);
+  ngtcp2_conn_install_initial_key(conn, &null_aead_ctx, null_iv, &null_hp_ctx,
+                                  &null_aead_ctx, null_iv, &null_hp_ctx,
+                                  sizeof(null_iv));
+
+  return 0;
+}
+
 static int recv_crypto_data(ngtcp2_conn *conn,
                             ngtcp2_encryption_level encryption_level,
                             uint64_t offset, const uint8_t *data,
@@ -471,6 +514,54 @@ static int recv_crypto_data_server_early_data(
                              &null_hp_ctx);
 
   conn->callbacks.recv_crypto_data = recv_crypto_data;
+
+  return 0;
+}
+
+static int recv_crypto_data_install_early_key(
+  ngtcp2_conn *conn, ngtcp2_encryption_level encryption_level, uint64_t offset,
+  const uint8_t *data, size_t datalen, void *user_data) {
+  ngtcp2_transport_params params;
+  int rv;
+  (void)encryption_level;
+  (void)offset;
+  (void)data;
+  (void)datalen;
+  (void)user_data;
+
+  ngtcp2_transport_params_default(&params);
+  params.initial_scid = conn->dcid.current.cid;
+  params.initial_scid_present = 1;
+
+  rv = ngtcp2_conn_set_remote_transport_params(conn, &params);
+
+  assert_int(0, ==, rv);
+
+  ngtcp2_conn_set_0rtt_crypto_ctx(conn, &fake_crypto_ctx);
+  ngtcp2_conn_install_0rtt_key(conn, &null_aead_ctx, null_iv, sizeof(null_iv),
+                               &null_hp_ctx);
+
+  ngtcp2_conn_set_crypto_ctx(conn, &fake_crypto_ctx);
+  rv = ngtcp2_conn_install_rx_handshake_key(conn, &null_aead_ctx, null_iv,
+                                            sizeof(null_iv), &null_hp_ctx);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_install_tx_handshake_key(conn, &null_aead_ctx, null_iv,
+                                            sizeof(null_iv), &null_hp_ctx);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_install_rx_key(conn, null_secret, sizeof(null_secret),
+                                  &null_aead_ctx, null_iv, sizeof(null_iv),
+                                  &null_hp_ctx);
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_install_tx_key(conn, null_secret, sizeof(null_secret),
+                                  &null_aead_ctx, null_iv, sizeof(null_iv),
+                                  &null_hp_ctx);
+
+  assert_int(0, ==, rv);
 
   return 0;
 }
@@ -720,6 +811,49 @@ static int recv_stop_sending(ngtcp2_conn *conn, int64_t stream_id,
   return 0;
 }
 
+static int stream_stop_sending_shutdown_stream(ngtcp2_conn *conn,
+                                               int64_t stream_id,
+                                               uint64_t app_error_code,
+                                               void *user_data,
+                                               void *stream_user_data) {
+  my_user_data *ud = user_data;
+  int rv;
+  (void)stream_user_data;
+
+  ++ud->stream_stop_sending.ncalled;
+
+  if (stream_id != 4) {
+    return 0;
+  }
+
+  rv = ngtcp2_conn_shutdown_stream(
+    conn, 0, ud->stream_stop_sending.shutdown_stream_id, app_error_code);
+  if (rv != 0) {
+    return NGTCP2_ERR_CALLBACK_FAILURE;
+  }
+
+  return 0;
+}
+
+static int dcid_status2(ngtcp2_conn *conn,
+                        ngtcp2_connection_id_status_type type, uint64_t seq,
+                        const ngtcp2_cid *cid,
+                        const ngtcp2_stateless_reset_token *token,
+                        void *user_data) {
+  my_user_data *ud = user_data;
+  (void)conn;
+  (void)cid;
+  (void)token;
+
+  if (ud) {
+    ud->dcid_status.type = type;
+    ud->dcid_status.seq = seq;
+    ++ud->dcid_status.ncalled;
+  }
+
+  return 0;
+}
+
 static int recv_retry(ngtcp2_conn *conn, const ngtcp2_pkt_hd *hd,
                       void *user_data) {
   (void)conn;
@@ -786,9 +920,12 @@ static int version_negotiation(ngtcp2_conn *conn, uint32_t version,
 
 static int lost_datagram(ngtcp2_conn *conn, uint64_t dgram_id,
                          void *user_data) {
+  my_user_data *ud = user_data;
   (void)conn;
-  (void)dgram_id;
-  (void)user_data;
+
+  if (ud) {
+    ud->lost_datagram.dgram_id = dgram_id;
+  }
 
   return 0;
 }
@@ -969,6 +1106,20 @@ client_default_remote_transport_params(ngtcp2_transport_params *params) {
   };
 }
 
+static int select_preferred_addr_ipv4(ngtcp2_conn *conn, ngtcp2_path *dest,
+                                      const ngtcp2_preferred_addr *paddr,
+                                      void *user_data) {
+  (void)conn;
+  (void)user_data;
+
+  assert(paddr->ipv4_present);
+
+  ngtcp2_addr_copy_byte(&dest->remote, (const ngtcp2_sockaddr *)&paddr->ipv4,
+                        sizeof(paddr->ipv4));
+
+  return 0;
+}
+
 static void client_default_callbacks(ngtcp2_callbacks *cb) {
   *cb = (ngtcp2_callbacks){
     .client_initial = client_initial,
@@ -1138,7 +1289,8 @@ static void setup_default_server_with_options(ngtcp2_conn **pconn,
   (*pconn)->flags |= NGTCP2_CONN_FLAG_INITIAL_PKT_PROCESSED |
                      NGTCP2_CONN_FLAG_TLS_HANDSHAKE_COMPLETED |
                      NGTCP2_CONN_FLAG_HANDSHAKE_COMPLETED |
-                     NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED;
+                     NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED |
+                     NGTCP2_CONN_FLAG_DCID_STATUS_STARTED;
   (*pconn)->dcid.current.flags |= NGTCP2_DCID_FLAG_PATH_VALIDATED;
   conn_set_scid_used(*pconn);
 
@@ -1152,6 +1304,10 @@ static void setup_default_server_with_options(ngtcp2_conn **pconn,
   assert_int(0, ==, rv);
 
   (*pconn)->handshake_confirmed_ts = 0;
+
+  rv = ngtcp2_conn_start_dcid_status(*pconn);
+
+  assert_int(0, ==, rv);
 }
 
 static void setup_default_server(ngtcp2_conn **pconn) {
@@ -1231,7 +1387,8 @@ static void setup_default_client_with_options(ngtcp2_conn **pconn,
   (*pconn)->flags |= NGTCP2_CONN_FLAG_INITIAL_PKT_PROCESSED |
                      NGTCP2_CONN_FLAG_TLS_HANDSHAKE_COMPLETED |
                      NGTCP2_CONN_FLAG_HANDSHAKE_COMPLETED |
-                     NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED;
+                     NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED |
+                     NGTCP2_CONN_FLAG_DCID_STATUS_STARTED;
   (*pconn)->dcid.current.flags |= NGTCP2_DCID_FLAG_PATH_VALIDATED;
   conn_set_scid_used(*pconn);
 
@@ -1250,6 +1407,10 @@ static void setup_default_client_with_options(ngtcp2_conn **pconn,
   (*pconn)->dcid.current.token =
     (ngtcp2_stateless_reset_token)make_client_stateless_reset_token();
   (*pconn)->handshake_confirmed_ts = 0;
+
+  rv = ngtcp2_conn_start_dcid_status(*pconn);
+
+  assert_int(0, ==, rv);
 }
 
 static void setup_default_client(ngtcp2_conn **pconn) {
@@ -1381,7 +1542,6 @@ void test_ngtcp2_conn_stream_open_close(void) {
   size_t pktlen;
   ngtcp2_ssize spktlen;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_strm *strm;
   int64_t stream_id;
@@ -1395,11 +1555,11 @@ void test_ngtcp2_conn_stream_open_close(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 17,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 17,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1424,7 +1584,8 @@ void test_ngtcp2_conn_stream_open_close(void) {
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 2);
 
   assert_int(0, ==, rv);
-  assert_uint32(NGTCP2_STRM_FLAG_SHUT_RD, ==, strm->flags);
+  assert_uint32((NGTCP2_STRM_FLAG_SHUT_RD | NGTCP2_STRM_FLAG_RX_FIN_DELIVERED),
+                ==, strm->flags);
   assert_uint64(fr.stream.offset, ==, strm->rx.last_offset);
   assert_uint64(fr.stream.offset, ==, ngtcp2_strm_rx_offset(strm));
 
@@ -1443,11 +1604,11 @@ void test_ngtcp2_conn_stream_open_close(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 2,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 19,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 19,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1487,7 +1648,6 @@ void test_ngtcp2_conn_stream_rx_flow_control(void) {
   size_t pktlen;
   ngtcp2_ssize spktlen;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_strm *strm;
   size_t i;
@@ -1512,11 +1672,11 @@ void test_ngtcp2_conn_stream_rx_flow_control(void) {
       .type = NGTCP2_FRAME_STREAM,
       .stream_id = stream_id,
       .datacnt = 1,
-      .data = &datav,
-    };
-    datav = (ngtcp2_vec){
-      .len = 1024,
-      .base = null_data,
+      .data =
+        &(ngtcp2_vec){
+          .base = null_data,
+          .len = 1024,
+        },
     };
 
     pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1568,7 +1728,6 @@ void test_ngtcp2_conn_stream_rx_flow_control_error(void) {
   uint8_t buf[2048];
   size_t pktlen;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tpe tpe;
   ngtcp2_transport_params params;
@@ -1588,11 +1747,11 @@ void test_ngtcp2_conn_stream_rx_flow_control_error(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1024,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1024,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1615,7 +1774,9 @@ void test_ngtcp2_conn_stream_tx_flow_control(void) {
   int64_t stream_id;
   ngtcp2_tpe tpe;
   ngtcp2_transport_params remote_params;
+  ngtcp2_settings settings;
   conn_options opts;
+  ngtcp2_tstamp t = 0;
 
   client_default_remote_transport_params(&remote_params);
   remote_params.initial_max_stream_data_bidi_remote = 2047;
@@ -1704,6 +1865,157 @@ void test_ngtcp2_conn_stream_tx_flow_control(void) {
   assert_ptrdiff(1024, ==, nwrite);
 
   ngtcp2_conn_del(conn);
+
+  /* write_stream_data_thresh prevents small STREAM frame write */
+  client_default_settings(&settings);
+  settings.write_stream_data_thresh = 255;
+
+  client_default_remote_transport_params(&remote_params);
+  remote_params.initial_max_stream_data_bidi_remote = 1024;
+
+  opts = (conn_options){
+    .settings = &settings,
+    .remote_params = &remote_params,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 1024 - 255, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_uint64(255, ==, ngtcp2_conn_get_max_stream_data_left(conn, stream_id));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 256, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.max_stream_data = (ngtcp2_max_stream_data){
+    .type = NGTCP2_FRAME_MAX_STREAM_DATA,
+    .stream_id = stream_id,
+    .max_stream_data = 1025,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_not_null(strm);
+  assert_uint64(1025, ==, strm->tx.max_offset);
+  assert_uint64(1025 - 256, ==, strm->tx.offset);
+  assert_uint64(256, ==, ngtcp2_conn_get_max_stream_data_left(conn, stream_id));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 256, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(256, ==, nwrite);
+  assert_uint64(1025, ==, strm->tx.offset);
+  assert_uint64(0, ==, ngtcp2_conn_get_max_stream_data_left(conn, stream_id));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* write_stream_data_thresh does not prevent small STREAM frame
+     write if the given data is smaller than or equal to the
+     threshold */
+  client_default_settings(&settings);
+  settings.write_stream_data_thresh = 255;
+
+  client_default_remote_transport_params(&remote_params);
+  remote_params.initial_max_stream_data_bidi_remote = 1024;
+
+  opts = (conn_options){
+    .settings = &settings,
+    .remote_params = &remote_params,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 1024 - 255, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(1024 - 255, ==, nwrite);
+  assert_uint64(255, ==, ngtcp2_conn_get_max_stream_data_left(conn, stream_id));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 255, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(255, ==, nwrite);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_not_null(strm);
+  assert_uint64(1024, ==, strm->tx.offset);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* write_stream_data_thresh makes
+     ngtcp2_conn_get_max_data_left_write_thresh return 0 if the
+     remaining conneciton flow credit is less than or equal to
+     write_stream_data_thresh */
+  client_default_settings(&settings);
+  settings.write_stream_data_thresh = 255;
+
+  client_default_remote_transport_params(&remote_params);
+  remote_params.initial_max_data = 1024;
+
+  opts = (conn_options){
+    .settings = &settings,
+    .remote_params = &remote_params,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+  assert_uint64(1024, ==, ngtcp2_conn_get_max_data_left_write_thresh(conn));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 1024 - 255, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(1024 - 255, ==, nwrite);
+  assert_uint64(0, ==, ngtcp2_conn_get_max_data_left_write_thresh(conn));
+  assert_uint64(255, ==, ngtcp2_conn_get_max_data_left(conn));
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_rx_flow_control(void) {
@@ -1712,7 +2024,6 @@ void test_ngtcp2_conn_rx_flow_control(void) {
   size_t pktlen;
   ngtcp2_ssize spktlen;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tpe tpe;
   ngtcp2_transport_params params;
@@ -1732,11 +2043,11 @@ void test_ngtcp2_conn_rx_flow_control(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1023,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1023,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1754,11 +2065,11 @@ void test_ngtcp2_conn_rx_flow_control(void) {
     .stream_id = 4,
     .offset = 1023,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -1784,7 +2095,6 @@ void test_ngtcp2_conn_rx_flow_control_error(void) {
   uint8_t buf[2048];
   size_t pktlen;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tpe tpe;
   ngtcp2_transport_params params;
@@ -1804,11 +2114,11 @@ void test_ngtcp2_conn_rx_flow_control_error(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1025,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1025,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2080,9 +2390,7 @@ void test_ngtcp2_conn_shutdown_stream_write(void) {
 
   assert_false(strm->flags & NGTCP2_STRM_FLAG_RESET_STREAM);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_FIN, -1, NULL, 0, 11);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), 11);
 
   assert_ptrdiff(0, ==, spktlen);
 
@@ -2099,11 +2407,16 @@ void test_ngtcp2_conn_shutdown_stream_read(void) {
   ngtcp2_ksl_it it;
   ngtcp2_rtb_entry *ent;
   ngtcp2_frame_chain *frc;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
+  ngtcp2_frame frs[2];
   ngtcp2_tstamp t = 0;
   size_t pktlen;
   ngtcp2_tpe tpe;
+  ngtcp2_callbacks callbacks;
+  conn_options opts;
+  my_user_data ud;
+  ngtcp2_ssize nwrite;
+  size_t i;
 
   /* Stream not found */
   setup_default_server(&conn);
@@ -2217,11 +2530,11 @@ void test_ngtcp2_conn_shutdown_stream_read(void) {
     .stream_id = stream_id,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 77,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 77,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2241,13 +2554,274 @@ void test_ngtcp2_conn_shutdown_stream_read(void) {
   assert_false(strm->flags & NGTCP2_STRM_FLAG_SEND_STOP_SENDING);
 
   ngtcp2_conn_del(conn);
+
+  /* Shutdown the stream that has the smaller stream ID inside
+     stream_stop_sending callback while the stream has data to
+     retransmit. */
+  server_default_callbacks(&callbacks);
+  callbacks.stream_stop_sending = stream_stop_sending_shutdown_stream;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  frs[0].stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 11,
+      },
+  };
+  frs[1].stream = frs[0].stream;
+  frs[1].stream.stream_id = 4;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  for (i = 0; i < 5; ++i) {
+    spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                       &nwrite, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                       4, null_data, 1500, ++t);
+
+    assert_ptrdiff(0, <, spktlen);
+    assert_ptrdiff(1500, ==, nwrite);
+  }
+
+  /* The first 2 packets are declared lost. */
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, 4);
+
+  assert_size(2, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+  assert_size(1, ==, ngtcp2_pq_size(&conn->tx.strmq));
+
+  rv = ngtcp2_conn_shutdown_stream_read(conn, 0, 4, NGTCP2_APP_ERR01);
+
+  assert_int(0, ==, rv);
+
+  ud = (my_user_data){0};
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(2, ==, ud.stream_stop_sending.ncalled);
+  assert_size(1, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+  assert_size(1, ==, ngtcp2_pq_size(&conn->tx.strmq));
+  assert_ptr_equal(strm, ngtcp2_conn_tx_strmq_top(conn));
+  assert_false(ngtcp2_strm_is_tx_queued(ngtcp2_conn_find_stream(conn, 0)));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+  frc = ent->frc;
+
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, frc->fr.hd.type);
+  assert_int64(4, ==, frc->fr.stop_sending.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_RESET_STREAM, ==, frc->fr.hd.type);
+  assert_int64(0, ==, frc->fr.reset_stream.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, frc->fr.hd.type);
+  assert_int64(0, ==, frc->fr.stop_sending.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_STREAM, ==, frc->fr.hd.type);
+  assert_int64(4, ==, frc->fr.stream.stream_id);
+  assert_null(frc->next);
+
+  /* Stream 4 is still queued once.  Send the rest. */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(2, ==, ud.stream_stop_sending.ncalled);
+  assert_true(ngtcp2_pq_empty(&conn->tx.strmq));
+
+  ngtcp2_conn_del(conn);
+
+  /* Shutdown the same stream inside stream_stop_sending callback */
+  server_default_callbacks(&callbacks);
+  callbacks.stream_stop_sending = stream_stop_sending_shutdown_stream;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  frs[0].stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 11,
+      },
+  };
+  frs[1].stream = frs[0].stream;
+  frs[1].stream.stream_id = 4;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_shutdown_stream_read(conn, 0, 4, NGTCP2_APP_ERR01);
+
+  assert_int(0, ==, rv);
+
+  ud = (my_user_data){
+    .stream_stop_sending.shutdown_stream_id = 4,
+  };
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, ==, ud.stream_stop_sending.ncalled);
+  assert_true(ngtcp2_pq_empty(&conn->tx.strmq));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+  frc = ent->frc;
+
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, frc->fr.hd.type);
+  assert_int64(4, ==, frc->fr.stop_sending.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_RESET_STREAM, ==, frc->fr.hd.type);
+  assert_int64(4, ==, frc->fr.reset_stream.stream_id);
+  assert_null(frc->next);
+
+  ngtcp2_conn_del(conn);
+
+  /* Shutdown the stream that an application is writing to inside
+     stream_stop_sending callback */
+  server_default_callbacks(&callbacks);
+  callbacks.stream_stop_sending = stream_stop_sending_shutdown_stream;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  frs[0].stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 11,
+      },
+  };
+  frs[1].stream = frs[0].stream;
+  frs[1].stream.stream_id = 4;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_shutdown_stream_read(conn, 0, 4, NGTCP2_APP_ERR01);
+
+  assert_int(0, ==, rv);
+
+  ud = (my_user_data){0};
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_MORE, 0,
+                                     null_data, 100, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_SHUT_WR, ==, spktlen);
+  assert_ptrdiff(-1, ==, nwrite);
+  assert_size(2, ==, ud.stream_stop_sending.ncalled);
+  assert_true(ngtcp2_pq_empty(&conn->tx.strmq));
+
+  strm = ngtcp2_conn_find_stream(conn, 0);
+
+  assert_uint64(0, ==, strm->tx.offset);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(2, ==, ud.stream_stop_sending.ncalled);
+  assert_true(ngtcp2_pq_empty(&conn->tx.strmq));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+  frc = ent->frc;
+
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, frc->fr.hd.type);
+  assert_int64(4, ==, frc->fr.stop_sending.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_RESET_STREAM, ==, frc->fr.hd.type);
+  assert_int64(0, ==, frc->fr.reset_stream.stream_id);
+  assert_uint64(0, ==, frc->fr.reset_stream.final_size);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, frc->fr.hd.type);
+  assert_int64(0, ==, frc->fr.stop_sending.stream_id);
+  assert_null(frc->next);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_recv_reset_stream(void) {
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_ssize spktlen;
@@ -2265,11 +2839,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2307,11 +2881,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2347,11 +2921,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2398,11 +2972,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2463,11 +3037,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2499,11 +3073,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2562,7 +3136,7 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
 
   assert_uint64(1999, ==, strm->rx.last_offset);
   assert_true(strm->flags & NGTCP2_STRM_FLAG_RESET_STREAM_RECVED);
-  assert_uint64(3, ==, conn->remote.bidi.unsent_max_streams);
+  assert_uint64(3, ==, conn->rx.bidi.unsent_max_streams);
 
   ngtcp2_conn_del(conn);
 
@@ -2587,7 +3161,7 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
 
   /* strm was created and then deleted. */
   assert_null(strm);
-  assert_uint64(2, ==, conn->remote.uni.unsent_max_streams);
+  assert_uint64(2, ==, conn->rx.uni.unsent_max_streams);
 
   ngtcp2_conn_del(conn);
 
@@ -2624,8 +3198,7 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 1);
 
   assert_int(0, ==, rv);
-  assert_true(
-    ngtcp2_idtr_is_open(&conn->remote.bidi.idtr, fr.reset_stream.stream_id));
+  assert_true(ngtcp2_idtr_is_open(&conn->bidi.idtr, fr.reset_stream.stream_id));
 
   ngtcp2_conn_del(conn);
 
@@ -2699,11 +3272,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2740,11 +3313,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2784,7 +3357,7 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 1);
 
-  assert_int(NGTCP2_ERR_PROTO, ==, rv);
+  assert_int(NGTCP2_ERR_STREAM_STATE, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -2797,11 +3370,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .stream_id = 4,
     .offset = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2830,6 +3403,25 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
   assert_uint64(1024, ==, conn->rx.offset);
   assert_uint64(128 * 1024 + 1024, ==, conn->rx.unsent_max_offset);
 
+  rv = ngtcp2_conn_shutdown_stream_write(conn, 0x00, 4, 0xAE);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), 4);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 5);
+
+  assert_int(0, ==, rv);
+  assert_uint64(128 * 1024 + 1024, ==, conn->rx.unsent_max_offset);
+
   ngtcp2_conn_del(conn);
 
   /* Verify that connection window is properly updated when
@@ -2842,11 +3434,11 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
     .stream_id = 4,
     .offset = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 955,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 955,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -2873,7 +3465,26 @@ void test_ngtcp2_conn_recv_reset_stream(void) {
 
   assert_int(0, ==, rv);
   assert_not_null(ngtcp2_conn_find_stream(conn, 4));
-  assert_uint64(128 * 1024 + 956 + 1, ==, conn->rx.unsent_max_offset);
+  assert_uint64(128 * 1024 + 957, ==, conn->rx.unsent_max_offset);
+
+  rv = ngtcp2_conn_shutdown_stream_write(conn, 0x00, 4, 0xAE);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), 5);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 6);
+
+  assert_int(0, ==, rv);
+  assert_uint64(128 * 1024 + 957, ==, conn->rx.unsent_max_offset);
 
   ngtcp2_conn_del(conn);
 }
@@ -3034,6 +3645,7 @@ void test_ngtcp2_conn_recv_stop_sending(void) {
   assert_uint64(NGTCP2_FRAME_RESET_STREAM, ==, frc->fr.hd.type);
   assert_uint64(NGTCP2_APP_ERR01, ==, frc->fr.reset_stream.app_error_code);
   assert_uint64(333, ==, frc->fr.reset_stream.final_size);
+  assert_not_null(ngtcp2_conn_find_stream(conn, stream_id));
 
   fr.ack = (ngtcp2_ack){
     .type = NGTCP2_FRAME_ACK,
@@ -3204,7 +3816,6 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_strm *strm;
@@ -3223,7 +3834,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 65535,
+    .max_stream_data = 65535,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3245,7 +3856,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
 
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
-    .offset = 65535,
+    .max_stream_data = 65535,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3262,7 +3873,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
 
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
-    .offset = 65535,
+    .max_stream_data = 65535,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3285,7 +3896,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = 1,
-    .offset = 65535,
+    .max_stream_data = 65535,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3304,7 +3915,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 65536,
+    .max_stream_data = 65536,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3331,7 +3942,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 128 * 1024 + 1,
+    .max_stream_data = 128 * 1024 + 1,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3368,7 +3979,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 11999,
+    .max_stream_data = 11999,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3409,7 +4020,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 12000,
+    .max_stream_data = 12000,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3437,7 +4048,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 7777,
+    .max_stream_data = 7777,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3455,11 +4066,11 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
     .stream_id = stream_id,
     .offset = 7755,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 23,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 23,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3482,7 +4093,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 999,
+    .max_stream_data = 999,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3500,7 +4111,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 998,
+    .max_stream_data = 998,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3523,7 +4134,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = stream_id,
-    .offset = 1,
+    .max_stream_data = 1,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3541,7 +4152,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = 3,
-    .offset = 719,
+    .max_stream_data = 719,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3567,7 +4178,7 @@ void test_ngtcp2_conn_recv_stream_data_blocked(void) {
   fr.stream_data_blocked = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = 11,
-    .offset = 719,
+    .max_stream_data = 719,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3583,7 +4194,6 @@ void test_ngtcp2_conn_recv_conn_id_omitted(void) {
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tpe tpe;
@@ -3594,11 +4204,11 @@ void test_ngtcp2_conn_recv_conn_id_omitted(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 100,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 100,
+      },
   };
 
   /* Receiving packet which has no connection ID while SCID of server
@@ -3830,7 +4440,7 @@ void test_ngtcp2_conn_recv_data_blocked(void) {
 
   fr.data_blocked = (ngtcp2_data_blocked){
     .type = NGTCP2_FRAME_DATA_BLOCKED,
-    .offset = 128 * 1024,
+    .max_data = 128 * 1024,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3846,7 +4456,7 @@ void test_ngtcp2_conn_recv_data_blocked(void) {
 
   fr.data_blocked = (ngtcp2_data_blocked){
     .type = NGTCP2_FRAME_DATA_BLOCKED,
-    .offset = 128 * 1024 + 1,
+    .max_data = 128 * 1024 + 1,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3872,7 +4482,7 @@ void test_ngtcp2_conn_recv_streams_blocked(void) {
 
   fr.streams_blocked = (ngtcp2_streams_blocked){
     .type = NGTCP2_FRAME_STREAMS_BLOCKED_BIDI,
-    .max_streams = conn->remote.bidi.max_streams,
+    .max_streams = conn->rx.bidi.max_streams,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3888,13 +4498,13 @@ void test_ngtcp2_conn_recv_streams_blocked(void) {
 
   fr.streams_blocked = (ngtcp2_streams_blocked){
     .type = NGTCP2_FRAME_STREAMS_BLOCKED_BIDI,
-    .max_streams = conn->remote.bidi.max_streams + 1,
+    .max_streams = conn->rx.bidi.max_streams + 1,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_FRAME_ENCODING, ==, rv);
+  assert_int(NGTCP2_ERR_STREAM_LIMIT, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -3904,7 +4514,7 @@ void test_ngtcp2_conn_recv_streams_blocked(void) {
 
   fr.streams_blocked = (ngtcp2_streams_blocked){
     .type = NGTCP2_FRAME_STREAMS_BLOCKED_UNI,
-    .max_streams = conn->remote.uni.max_streams,
+    .max_streams = conn->rx.uni.max_streams,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -3920,13 +4530,13 @@ void test_ngtcp2_conn_recv_streams_blocked(void) {
 
   fr.streams_blocked = (ngtcp2_streams_blocked){
     .type = NGTCP2_FRAME_STREAMS_BLOCKED_UNI,
-    .max_streams = conn->remote.uni.max_streams + 1,
+    .max_streams = conn->rx.uni.max_streams + 1,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_FRAME_ENCODING, ==, rv);
+  assert_int(NGTCP2_ERR_STREAM_LIMIT, ==, rv);
 
   ngtcp2_conn_del(conn);
 }
@@ -4188,7 +4798,6 @@ void test_ngtcp2_conn_recv_retry(void) {
   ngtcp2_ssize datalen;
   int rv;
   int accepted;
-  ngtcp2_vec datav;
   ngtcp2_strm *strm;
   ngtcp2_frame_chain *frc;
   ngtcp2_ksl_it it;
@@ -4288,16 +4897,16 @@ void test_ngtcp2_conn_recv_retry(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 219), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 219, ++t);
 
   assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
   assert_ptrdiff(219, ==, datalen);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 119), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 119, ++t);
 
   assert_ptrdiff(0, <, spktlen);
   assert_ptrdiff(119, ==, datalen);
@@ -4352,16 +4961,16 @@ void test_ngtcp2_conn_recv_retry(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 1200), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 1200, ++t);
 
   assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
   assert_ptrdiff(846, ==, datalen);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 1200), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 1200, ++t);
 
   assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
   assert_ptrdiff(1130, ==, datalen);
@@ -4548,6 +5157,49 @@ void test_ngtcp2_conn_recv_retry(void) {
 
   ngtcp2_conn_del(conn);
 
+  /* Do not retransmit STREAM frame if the stream has been reset. */
+  client_early_callbacks(&callbacks);
+  callbacks.recv_retry = recv_retry;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(
+    conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 219, ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
+  assert_ptrdiff(219, ==, datalen);
+
+  rv = ngtcp2_conn_shutdown_stream_write(conn, 0, stream_id, NGTCP2_APP_ERR01);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_pkt_write_retry(
+    buf, sizeof(buf), NGTCP2_PROTO_VER_V1, &conn->oscid, &dcid,
+    ngtcp2_conn_get_dcid2(conn), token, ngtcp2_strlen_lit(token), null_encrypt,
+    &fake_aead, &null_aead_ctx);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, (size_t)spktlen,
+                            ++t);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_true(ngtcp2_strm_streamfrq_empty(strm));
+
+  ngtcp2_conn_del(conn);
+
   /* client_initial does not produce any CRYPTO data */
   client_early_callbacks(&callbacks);
   callbacks.recv_retry = recv_retry;
@@ -4590,16 +5242,16 @@ void test_ngtcp2_conn_recv_retry(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 219), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 219, ++t);
 
   assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
   assert_ptrdiff(-1, ==, datalen);
 
-  spktlen = ngtcp2_conn_writev_stream(
+  spktlen = ngtcp2_conn_write_stream(
     conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
-    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_datav(&datav, 219), 1, ++t);
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 219, ++t);
 
   assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
   assert_ptrdiff(219, ==, datalen);
@@ -4633,13 +5285,212 @@ void test_ngtcp2_conn_recv_retry(void) {
   assert_true(ngtcp2_strm_streamfrq_empty(&conn->in_pktns->crypto.strm));
 
   ngtcp2_conn_del(conn);
+
+  /* Make sure that 0 length STREAM frame followed by non-empty STREAM
+     frame in the same 0RTT packet does not prevent retransmission
+     after Retry. */
+  client_early_callbacks(&callbacks);
+  callbacks.recv_retry = recv_retry;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_writev_stream(
+    conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_MORE, stream_id, NULL, 0, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(0, ==, datalen);
+
+  spktlen = ngtcp2_conn_write_stream(
+    conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id, null_data, 219, t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
+  assert_ptrdiff(219, ==, datalen);
+
+  spktlen = ngtcp2_pkt_write_retry(
+    buf, sizeof(buf), NGTCP2_PROTO_VER_V1, &conn->oscid, &dcid,
+    ngtcp2_conn_get_dcid2(conn), token, ngtcp2_strlen_lit(token), null_encrypt,
+    &fake_aead, &null_aead_ctx);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, (size_t)spktlen,
+                            ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, ==, conn->cstat.pkt_discarded);
+  assert_size(ngtcp2_strlen_lit(token), ==, conn->local.settings.tokenlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+
+  assert_true(ngtcp2_ksl_it_end(&it));
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_size(1, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf,
+                                  NGTCP2_MAX_UDP_PAYLOAD_SIZE, ++t);
+
+  /* Make sure that resent 0RTT packet is padded */
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
+  assert_int64(1, ==, conn->pktns.tx.last_pkt_num);
+  assert_size(0, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+
+  assert_false(ngtcp2_ksl_it_end(&it));
+
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_uint64(NGTCP2_FRAME_STREAM, ==, ent->frc->fr.hd.type);
+  assert_uint64(0, ==, ent->frc->fr.stream.offset);
+  assert_uint64(
+    219, ==,
+    ngtcp2_vec_len(ent->frc->fr.stream.data, ent->frc->fr.stream.datacnt));
+  assert_int64(stream_id, ==, ent->frc->fr.stream.stream_id);
+  assert_false(ent->frc->fr.stream.fin);
+  assert_null(ent->frc->next);
+
+  ngtcp2_conn_del(conn);
+
+  /* Make sure that 0 length STREAM frame followed by STREAM frame
+     with fin in the same 0RTT packet does not prevent retransmission
+     after Retry. */
+  client_early_callbacks(&callbacks);
+  callbacks.recv_retry = recv_retry;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_writev_stream(
+    conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_MORE, stream_id, NULL, 0, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(0, ==, datalen);
+
+  spktlen = ngtcp2_conn_writev_stream(
+    conn, NULL, NULL, buf, NGTCP2_MAX_UDP_PAYLOAD_SIZE, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_FIN, stream_id, NULL, 0, t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
+  assert_ptrdiff(0, ==, datalen);
+
+  spktlen = ngtcp2_pkt_write_retry(
+    buf, sizeof(buf), NGTCP2_PROTO_VER_V1, &conn->oscid, &dcid,
+    ngtcp2_conn_get_dcid2(conn), token, ngtcp2_strlen_lit(token), null_encrypt,
+    &fake_aead, &null_aead_ctx);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, (size_t)spktlen,
+                            ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, ==, conn->cstat.pkt_discarded);
+  assert_size(ngtcp2_strlen_lit(token), ==, conn->local.settings.tokenlen);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_size(1, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf,
+                                  NGTCP2_MAX_UDP_PAYLOAD_SIZE, ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==, spktlen);
+  assert_int64(1, ==, conn->pktns.tx.last_pkt_num);
+  assert_size(0, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+
+  assert_false(ngtcp2_ksl_it_end(&it));
+
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_uint64(NGTCP2_FRAME_STREAM, ==, ent->frc->fr.hd.type);
+  assert_uint64(0, ==, ent->frc->fr.stream.offset);
+  assert_uint64(
+    0, ==,
+    ngtcp2_vec_len(ent->frc->fr.stream.data, ent->frc->fr.stream.datacnt));
+  assert_int64(stream_id, ==, ent->frc->fr.stream.stream_id);
+  assert_true(ent->frc->fr.stream.fin);
+  assert_null(ent->frc->next);
+
+  ngtcp2_conn_del(conn);
+
+  /* Initial keys for the other version installed before Retry are
+     derived from the original DCID.  They must be discarded when
+     Retry is received so that they are derived from Retry SCID. */
+  client_default_callbacks(&callbacks);
+  callbacks.recv_retry = recv_retry;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  /* QUIC v2 Initial packet header with empty DCID, SCID, and token,
+     and zero length. */
+  buf[0] = NGTCP2_HEADER_FORM_BIT | NGTCP2_FIXED_BIT_MASK |
+           (NGTCP2_PKT_TYPE_INITIAL_V2 << 4);
+  ngtcp2_put_uint32be(&buf[1], NGTCP2_PROTO_VER_V2);
+  buf[5] = 0;
+  buf[6] = 0;
+  buf[7] = 0;
+  buf[8] = 0;
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, 9, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint32(NGTCP2_PROTO_VER_V2, ==, conn->vneg.version);
+  assert_not_null(conn->vneg.rx.ckm);
+  assert_not_null(conn->vneg.tx.ckm);
+
+  spktlen = ngtcp2_pkt_write_retry(
+    buf, sizeof(buf), NGTCP2_PROTO_VER_V1, &conn->oscid, &dcid,
+    ngtcp2_conn_get_dcid2(conn), token, ngtcp2_strlen_lit(token), null_encrypt,
+    &fake_aead, &null_aead_ctx);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, (size_t)spktlen,
+                            ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_RECV_RETRY);
+  assert_uint32(NGTCP2_PROTO_VER_V2, ==, conn->vneg.version);
+  assert_not_null(conn->vneg.rx.ckm);
+  assert_not_null(conn->vneg.tx.ckm);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_recv_delayed_handshake_pkt(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
   size_t pktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int rv;
   ngtcp2_tpe tpe;
@@ -4650,11 +5501,11 @@ void test_ngtcp2_conn_recv_delayed_handshake_pkt(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 567,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 567,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4662,6 +5513,177 @@ void test_ngtcp2_conn_recv_delayed_handshake_pkt(void) {
 
   assert_int(0, ==, rv);
   assert_size(1, ==, ngtcp2_ksl_len(&conn->hs_pktns->acktr.ents));
+
+  ngtcp2_conn_del(conn);
+}
+
+void test_ngtcp2_conn_recv_decryption_failure(void) {
+  ngtcp2_conn *conn;
+  uint8_t buf[2048];
+  size_t pktlen;
+  ngtcp2_frame fr;
+  ngtcp2_tstamp t = 0;
+  int rv;
+  ngtcp2_tpe tpe;
+  ngtcp2_callbacks callbacks;
+  conn_options opts;
+
+  /* 1-RTT packet */
+  server_default_callbacks(&callbacks);
+  callbacks.decrypt = fail_decrypt;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  conn->crypto.decryption_failure_count =
+    fake_crypto_ctx.max_decryption_failure - 2;
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(fake_crypto_ctx.max_decryption_failure - 1, ==,
+                conn->crypto.decryption_failure_count);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_AEAD_LIMIT_REACHED, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* Handshake packet after handshake completion */
+  client_default_callbacks(&callbacks);
+  callbacks.decrypt = fail_decrypt;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  conn->crypto.decryption_failure_count =
+    fake_crypto_ctx.max_decryption_failure - 2;
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(fake_crypto_ctx.max_decryption_failure - 1, ==,
+                conn->crypto.decryption_failure_count);
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_AEAD_LIMIT_REACHED, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* Handshake packet during handshake.  Initial packet is not
+     counted. */
+  setup_handshake_server(&conn);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  conn->callbacks.decrypt = fail_decrypt;
+  conn->crypto.decryption_failure_count =
+    fake_crypto_ctx.max_decryption_failure - 2;
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(fake_crypto_ctx.max_decryption_failure - 2, ==,
+                conn->crypto.decryption_failure_count);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(fake_crypto_ctx.max_decryption_failure - 1, ==,
+                conn->crypto.decryption_failure_count);
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_AEAD_LIMIT_REACHED, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* 0-RTT packet */
+  setup_early_server(&conn);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  conn->callbacks.decrypt = fail_decrypt;
+  conn->crypto.decryption_failure_count =
+    fake_crypto_ctx.max_decryption_failure - 2;
+
+  tpe.early.ckm = conn->early.ckm;
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(fake_crypto_ctx.max_decryption_failure - 1, ==,
+                conn->crypto.decryption_failure_count);
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_AEAD_LIMIT_REACHED, ==, rv);
 
   ngtcp2_conn_del(conn);
 }
@@ -4686,7 +5708,7 @@ void test_ngtcp2_conn_recv_max_streams(void) {
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 1);
 
   assert_int(0, ==, rv);
-  assert_uint64(999, ==, conn->local.uni.max_streams);
+  assert_uint64(999, ==, conn->tx.uni.max_streams);
 
   fr.max_streams = (ngtcp2_max_streams){
     .type = NGTCP2_FRAME_MAX_STREAMS_BIDI,
@@ -4697,7 +5719,7 @@ void test_ngtcp2_conn_recv_max_streams(void) {
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, 2);
 
   assert_int(0, ==, rv);
-  assert_uint64(997, ==, conn->local.bidi.max_streams);
+  assert_uint64(997, ==, conn->tx.bidi.max_streams);
 
   ngtcp2_conn_del(conn);
 }
@@ -4707,7 +5729,6 @@ void test_ngtcp2_conn_handshake(void) {
   uint8_t buf[2048];
   size_t pktlen;
   ngtcp2_ssize spktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int64_t pkt_num = 12345689;
   ngtcp2_tstamp t = 0;
@@ -4728,11 +5749,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4756,11 +5777,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4830,11 +5851,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4884,11 +5905,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4938,11 +5959,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -4981,11 +6002,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5111,11 +6132,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5142,7 +6163,7 @@ void test_ngtcp2_conn_handshake(void) {
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
+  assert_int(NGTCP2_ERR_EXCESSIVE_LOAD, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -5154,11 +6175,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5173,11 +6194,11 @@ void test_ngtcp2_conn_handshake(void) {
     .type = NGTCP2_FRAME_CRYPTO,
     .offset = 100,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 397,
+    .data =
+      &(ngtcp2_vec){
+        .len = 397,
+        .base = null_data,
+      },
   };
 
   /* The first CRYPTO does not consume glitch tokens. */
@@ -5193,7 +6214,7 @@ void test_ngtcp2_conn_handshake(void) {
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
+  assert_int(NGTCP2_ERR_EXCESSIVE_LOAD, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -5205,11 +6226,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5223,11 +6244,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 651,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 651,
+      },
   };
 
   /* The first CRYPTO does not consume glitch tokens. */
@@ -5243,7 +6264,7 @@ void test_ngtcp2_conn_handshake(void) {
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
+  assert_int(NGTCP2_ERR_EXCESSIVE_LOAD, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -5265,11 +6286,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5289,6 +6310,10 @@ void test_ngtcp2_conn_handshake(void) {
   ngtcp2_conn_tls_handshake_completed(conn);
   tpe.app.ckm = conn->pktns.crypto.rx.ckm;
 
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
   fr.handshake_done = (ngtcp2_handshake_done){
     .type = NGTCP2_FRAME_HANDSHAKE_DONE,
   };
@@ -5299,6 +6324,125 @@ void test_ngtcp2_conn_handshake(void) {
 
   assert_int(0, ==, rv);
   assert_true(conn->flags & NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED);
+  assert_null(conn->hs_pktns);
+
+  ngtcp2_conn_del(conn);
+
+  /* Receive HANDSHAKE_DONE before sending Finished */
+  client_default_callbacks(&callbacks);
+  callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+
+  fr.handshake_done = (ngtcp2_handshake_done){
+    .type = NGTCP2_FRAME_HANDSHAKE_DONE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_PROTO, ==, rv);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED);
+  assert_not_null(conn->hs_pktns);
+
+  ngtcp2_conn_del(conn);
+
+  /* Receive HANDSHAKE_DONE in post-handshake state, but client has
+     been sending Initial packets only. */
+  client_default_callbacks(&callbacks);
+  callbacks.client_initial = client_initial_large_crypto;
+  callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
+
+  assert_ptrdiff(1200, ==, spktlen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
+
+  assert_ptrdiff(1200, ==, spktlen);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_POST_HANDSHAKE, ==, conn->state);
+  assert_not_null(conn->in_pktns);
+
+  fr.handshake_done = (ngtcp2_handshake_done){
+    .type = NGTCP2_FRAME_HANDSHAKE_DONE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_PROTO, ==, rv);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED);
+  assert_not_null(conn->hs_pktns);
 
   ngtcp2_conn_del(conn);
 
@@ -5309,11 +6453,11 @@ void test_ngtcp2_conn_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5338,6 +6482,26 @@ void test_ngtcp2_conn_handshake(void) {
   assert_ptrdiff(1200, ==, spktlen);
 
   ngtcp2_conn_del(conn);
+
+  /* Make sure that client_initial is called only once */
+  setup_handshake_client(&conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 16, ++t);
+
+  assert_ptrdiff(0, ==, spktlen);
+  assert_uint64(217, ==, conn->in_pktns->crypto.strm.tx.offset);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 16, ++t);
+
+  assert_ptrdiff(0, ==, spktlen);
+  assert_uint64(217, ==, conn->in_pktns->crypto.strm.tx.offset);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+  assert_uint64(217, ==, conn->in_pktns->crypto.strm.tx.offset);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_handshake_error(void) {
@@ -5345,7 +6509,6 @@ void test_ngtcp2_conn_handshake_error(void) {
   uint8_t buf[2048];
   size_t pktlen;
   ngtcp2_ssize spktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int64_t pkt_num = 107;
   ngtcp2_tstamp t = 0;
@@ -5372,11 +6535,11 @@ void test_ngtcp2_conn_handshake_error(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 333,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 333,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5402,11 +6565,11 @@ void test_ngtcp2_conn_handshake_error(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5433,11 +6596,11 @@ void test_ngtcp2_conn_handshake_error(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1201,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1201,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5453,7 +6616,6 @@ void test_ngtcp2_conn_continue_handshake(void) {
   ngtcp2_conn *conn;
   uint8_t buf[1200];
   ngtcp2_tpe tpe;
-  ngtcp2_vec datav;
   size_t pktlen;
   ngtcp2_frame fr;
   ngtcp2_tstamp t = 0;
@@ -5466,11 +6628,11 @@ void test_ngtcp2_conn_continue_handshake(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 33,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 33,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial_padding(&tpe, buf, sizeof(buf), &fr, 1);
@@ -5490,6 +6652,7 @@ void test_ngtcp2_conn_continue_handshake(void) {
 }
 
 void test_ngtcp2_conn_retransmit_protected(void) {
+  static const uint8_t token[] = "token";
   ngtcp2_conn *conn;
   uint8_t buf[1200];
   ngtcp2_ssize spktlen;
@@ -5512,6 +6675,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   conn_options opts;
   size_t i;
   ngtcp2_ssize datalen;
+  my_user_data ud;
 
   /* Retransmit a packet completely */
   setup_default_client(&conn);
@@ -5590,10 +6754,12 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   remote_params.max_datagram_frame_size = 65535;
 
   client_default_callbacks(&callbacks);
-  callbacks.ack_datagram = ack_datagram;
+  callbacks.lost_datagram = lost_datagram;
 
   opts = (conn_options){
+    .callbacks = &callbacks,
     .remote_params = &remote_params,
+    .user_data = &ud,
   };
 
   setup_default_client_with_options(&conn, opts);
@@ -5628,8 +6794,11 @@ void test_ngtcp2_conn_retransmit_protected(void) {
 
   conn->pktns.tx.last_pkt_num = 1000000009;
   conn->pktns.rtb.largest_acked_tx_pkt_num = 1000000007;
-  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ud = (my_user_data){0};
   ngtcp2_conn_detect_lost_pkt(conn, &conn->pktns, &conn->cstat, ++t);
+
+  assert_uint64(1000000009, ==, ud.lost_datagram.dgram_id);
+
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, ==, spktlen);
@@ -5638,6 +6807,70 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   it = ngtcp2_rtb_head(&conn->pktns.rtb);
 
   assert_false(ngtcp2_ksl_it_end(&it));
+
+  ngtcp2_conn_del(conn);
+
+  /* Loss of DATAGRAM frame is notified even if the packet has been
+     reclaimed on PTO */
+  client_default_remote_transport_params(&remote_params);
+  remote_params.max_datagram_frame_size = 65535;
+
+  client_default_callbacks(&callbacks);
+  callbacks.lost_datagram = lost_datagram;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .remote_params = &remote_params,
+    .user_data = &ud,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+
+  ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_MORE,
+                                     stream_id, null_data, 126, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_WRITE_MORE, ==, spktlen);
+  assert_ptrdiff(126, ==, datalen);
+
+  datav.base = null_data;
+  datav.len = 99;
+
+  spktlen = ngtcp2_conn_writev_datagram(
+    conn, NULL, NULL, buf, sizeof(buf), &accepted,
+    NGTCP2_WRITE_DATAGRAM_FLAG_NONE, 1000000009, &datav, 1, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_true(accepted);
+
+  /* PTO fires and the packet is reclaimed. */
+  t = ngtcp2_conn_get_expiry2(conn);
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ngtcp2_ksl_it_next(&it);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_int64(0, ==, ent->hd.pkt_num);
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_DATAGRAM);
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_PTO_RECLAIMED);
+
+  /* Kick delayed ACK timer */
+  t += NGTCP2_SECONDS;
+
+  conn->pktns.tx.last_pkt_num = 1000000009;
+  conn->pktns.rtb.largest_acked_tx_pkt_num = 1000000007;
+  ud = (my_user_data){0};
+  ngtcp2_conn_detect_lost_pkt(conn, &conn->pktns, &conn->cstat, ++t);
+
+  assert_uint64(1000000009, ==, ud.lost_datagram.dgram_id);
 
   ngtcp2_conn_del(conn);
 
@@ -5763,9 +6996,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -5796,9 +7027,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -5823,9 +7052,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   conn->pktns.rtb.largest_acked_tx_pkt_num = 1000;
   ngtcp2_conn_detect_lost_pkt(conn, &conn->pktns, &conn->cstat, ++t);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -5857,9 +7084,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -5884,9 +7109,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   conn->pktns.rtb.largest_acked_tx_pkt_num = 1000;
   ngtcp2_conn_detect_lost_pkt(conn, &conn->pktns, &conn->cstat, ++t);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -5917,9 +7140,7 @@ void test_ngtcp2_conn_retransmit_protected(void) {
 
   ngtcp2_conn_open_bidi_stream(conn, &stream_id_a, NULL);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
   assert_ptrdiff(0, <, spktlen);
 
   fr.ack = (ngtcp2_ack){
@@ -6114,14 +7335,70 @@ void test_ngtcp2_conn_retransmit_protected(void) {
   assert_size(0, ==, conn->pktns.rtb.num_lost_ignore_pkts);
 
   ngtcp2_conn_del(conn);
+
+  /* Retransmit NEW_TOKEN */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_submit_new_token(conn, token, ngtcp2_strlen_lit(token));
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  t += NGTCP2_SECONDS;
+
+  conn->pktns.rtb.largest_acked_tx_pkt_num = 1000;
+  ngtcp2_conn_detect_lost_pkt(conn, &conn->pktns, &conn->cstat, ++t);
+
+  assert_not_null(conn->pktns.tx.frq);
+
+  frc = conn->pktns.tx.frq;
+
+  assert_uint64(NGTCP2_FRAME_NEW_TOKEN, ==, frc->fr.hd.type);
+  assert_memn_equal(token, ngtcp2_strlen_lit(token), frc->fr.new_token.token,
+                    frc->fr.new_token.tokenlen);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+
+  assert_false(ngtcp2_ksl_it_end(&it));
+
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_uint64(NGTCP2_FRAME_NEW_TOKEN, ==, ent->frc->fr.hd.type);
+  assert_memn_equal(token, ngtcp2_strlen_lit(token),
+                    ent->frc->fr.new_token.token,
+                    ent->frc->fr.new_token.tokenlen);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_cancel_retransmission(void) {
   ngtcp2_conn *conn;
   ngtcp2_ssize spktlen;
+  ngtcp2_ssize ndatalen;
   ngtcp2_tstamp t = 0;
   ngtcp2_tpe tpe;
-  ngtcp2_vec datav;
   ngtcp2_ack_range ack_ranges[NGTCP2_MAX_ACK_RANGES];
   ngtcp2_frame fr[2];
   ngtcp2_frame_chain *frc;
@@ -6134,6 +7411,7 @@ void test_ngtcp2_conn_cancel_retransmission(void) {
   conn_options opts;
   uint8_t buf[2048];
   int64_t stream_id;
+  int64_t stream_id2;
   size_t pktlen;
   int rv;
 
@@ -6244,11 +7522,11 @@ void test_ngtcp2_conn_cancel_retransmission(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = stream_id,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 100,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 100,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
@@ -6403,8 +7681,8 @@ void test_ngtcp2_conn_cancel_retransmission(void) {
   strm = ngtcp2_conn_find_stream(conn, stream_id);
   strm->flags |= NGTCP2_STRM_FLAG_FIN_ACKED | NGTCP2_STRM_FLAG_SHUT_RD;
 
-  conn->remote.bidi.max_streams += 100;
-  conn->remote.uni.max_streams += 100;
+  conn->rx.bidi.max_streams += 100;
+  conn->rx.uni.max_streams += 100;
 
   ngtcp2_conn_extend_max_offset(conn, 100);
 
@@ -6447,11 +7725,12 @@ void test_ngtcp2_conn_cancel_retransmission(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                                     NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
-                                     null_data, 100, t);
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 101, t);
 
   assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
 
   it = ngtcp2_rtb_head(&conn->pktns.rtb);
   ent = ngtcp2_ksl_it_get(&it);
@@ -6775,6 +8054,180 @@ void test_ngtcp2_conn_cancel_retransmission(void) {
   assert_true(ngtcp2_strm_streamfrq_empty(&conn->in_pktns->crypto.strm));
 
   ngtcp2_conn_del(conn);
+
+  /* 0 length STREAM frame with fin is queued for retransmission, and
+     then acknowledged by late ACK.  It must not block the other
+     stream. */
+  client_default_remote_transport_params(&remote_params);
+  remote_params.initial_max_streams_bidi = 2;
+
+  opts = (conn_options){
+    .remote_params = &remote_params,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  t = 0;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id2, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 100, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_FIN,
+                                     stream_id, NULL, 0, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(0, ==, ndatalen);
+
+  t += 4 * NGTCP2_MILLISECONDS;
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id2, null_data, 100, t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
+
+  fr[0].ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  t += 30 * NGTCP2_MILLISECONDS;
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, t);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_size(2, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+  assert_true(ngtcp2_strm_is_tx_queued(strm));
+
+  fr[0].ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+    .first_ack_range = 2,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, t);
+
+  assert_int(0, ==, rv);
+  assert_true(strm->flags & NGTCP2_STRM_FLAG_FIN_ACKED);
+  assert_uint64((uint64_t)-1, ==, ngtcp2_strm_streamfrq_unacked_offset(strm));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id2, null_data, 100, t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
+  assert_true(ngtcp2_strm_streamfrq_empty(strm));
+  assert_false(ngtcp2_strm_is_tx_queued(strm));
+
+  ngtcp2_conn_del(conn);
+
+  /* 0 length STREAM frame without fin is queued for retransmission,
+     and then acknowledged by late ACK.  It must not block the other
+     stream. */
+  client_default_remote_transport_params(&remote_params);
+  remote_params.initial_max_streams_bidi = 2;
+
+  opts = (conn_options){
+    .remote_params = &remote_params,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  t = 0;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id2, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, NULL, 0, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(0, ==, ndatalen);
+
+  t += 4 * NGTCP2_MILLISECONDS;
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id2, null_data, 100, t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
+
+  fr[0].ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  t += 30 * NGTCP2_MILLISECONDS;
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, t);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_size(1, ==, ngtcp2_ksl_len(strm->tx.streamfrq));
+  assert_true(ngtcp2_strm_is_tx_queued(strm));
+  assert_uint64(0, ==, ngtcp2_strm_streamfrq_unacked_offset(strm));
+
+  fr[0].ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+    .first_ack_range = 1,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, t);
+
+  assert_int(0, ==, rv);
+  assert_true(strm->flags & NGTCP2_STRM_FLAG_ANY_ACKED);
+  assert_uint64((uint64_t)-1, ==, ngtcp2_strm_streamfrq_unacked_offset(strm));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &ndatalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id2, null_data, 100, t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(100, ==, ndatalen);
+  assert_true(ngtcp2_strm_streamfrq_empty(strm));
+  assert_false(ngtcp2_strm_is_tx_queued(strm));
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_send_max_stream_data(void) {
@@ -6784,7 +8237,6 @@ void test_ngtcp2_conn_send_max_stream_data(void) {
   ngtcp2_strm *strm;
   int64_t pkt_num = 890;
   ngtcp2_tstamp t = 0;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int rv;
   const uint32_t datalen = 1024;
@@ -6810,11 +8262,11 @@ void test_ngtcp2_conn_send_max_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = datalen,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = datalen,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -6850,11 +8302,11 @@ void test_ngtcp2_conn_send_max_stream_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = datalen,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = datalen,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -6890,11 +8342,11 @@ void test_ngtcp2_conn_send_max_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = datalen,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = datalen,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -6938,11 +8390,11 @@ void test_ngtcp2_conn_send_max_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = datalen,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = datalen,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -6978,7 +8430,6 @@ void test_ngtcp2_conn_recv_stream_data(void) {
   my_user_data ud;
   int64_t pkt_num = 612;
   ngtcp2_tstamp t = 0;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_frame frs[2];
   size_t pktlen;
@@ -7009,11 +8460,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 111,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7033,11 +8484,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .fin = 1,
     .offset = 111,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 99,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 99,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7070,11 +8521,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 111,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7126,11 +8577,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 111,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7188,11 +8639,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 599,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 599,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7242,11 +8693,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 599,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 599,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7278,11 +8729,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 3,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 911,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 911,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7324,11 +8775,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 2,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 911,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 911,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7354,11 +8805,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = stream_id,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 9,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 9,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7384,11 +8835,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 139,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 139,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7454,20 +8905,20 @@ void test_ngtcp2_conn_recv_stream_data(void) {
       .stream_id = 4,
       .fin = 1,
       .datacnt = 1,
-      .data = &datav,
-    };
-    datav = (ngtcp2_vec){
-      .base = null_data,
-      .len = 19,
+      .data =
+        &(ngtcp2_vec){
+          .base = null_data,
+          .len = 19,
+        },
     };
 
     pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
 
-    ud.stream_data.stream_id = 0;
+    ud.stream_data.stream_id = -1;
     rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
     assert_int(0, ==, rv);
-    assert_int64(0, ==, ud.stream_data.stream_id);
+    assert_int64(-1, ==, ud.stream_data.stream_id);
     assert_uint64(19, ==, conn->rx.offset);
     assert_uint64(19, ==,
                   conn->rx.unsent_max_offset -
@@ -7520,11 +8971,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_STREAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 198,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 198,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7542,11 +8993,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .fin = 1,
     .offset = 198,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7555,6 +9006,27 @@ void test_ngtcp2_conn_recv_stream_data(void) {
 
   assert_int(0, ==, rv);
   assert_int64(-1, ==, ud.stream_data.stream_id);
+  assert_uint64(199, ==,
+                conn->rx.unsent_max_offset -
+                  conn->local.transport_params.initial_max_data);
+
+  rv = ngtcp2_conn_shutdown_stream_write(conn, 0, 0, 0xAE);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
   assert_uint64(199, ==,
                 conn->rx.unsent_max_offset -
                   conn->local.transport_params.initial_max_data);
@@ -7581,11 +9053,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .stream_id = 4,
     .offset = 599,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7600,11 +9072,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 599,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 599,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7616,6 +9088,69 @@ void test_ngtcp2_conn_recv_stream_data(void) {
   assert_int64(4, ==, ud.stream_data.stream_id);
   assert_false(ud.stream_data.flags & NGTCP2_STREAM_DATA_FLAG_FIN);
   assert_size(599, ==, ud.stream_data.datalen);
+
+  ngtcp2_conn_del(conn);
+
+  /* ngtcp2_conn_shutdown_stream_read is called in recv_stream_data
+     callback after all stream data including fin has been received.
+     Further recv_stream_data callback must not be called. */
+  server_default_callbacks(&callbacks);
+  callbacks.recv_stream_data = recv_stream_data_shutdown_stream_read;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  tpe.app.last_pkt_num = pkt_num;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .fin = 1,
+    .stream_id = 4,
+    .offset = 599,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  ud = (my_user_data){0};
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_int64(0, ==, ud.stream_data.stream_id);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .stream_id = 4,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 599,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  ud = (my_user_data){0};
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_int64(4, ==, ud.stream_data.stream_id);
+  assert_false(ud.stream_data.flags & NGTCP2_STREAM_DATA_FLAG_FIN);
+  assert_uint64(0, ==, ud.stream_data.offset);
+  assert_size(599, ==, ud.stream_data.datalen);
+  assert_uint64(1, ==,
+                conn->rx.unsent_max_offset -
+                  conn->local.transport_params.initial_max_data);
 
   ngtcp2_conn_del(conn);
 
@@ -7638,11 +9173,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .stream_id = 4,
     .offset = 599,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7657,11 +9192,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 599,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 599,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7730,7 +9265,7 @@ void test_ngtcp2_conn_recv_stream_data(void) {
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
+  assert_int(NGTCP2_ERR_EXCESSIVE_LOAD, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -7790,74 +9325,7 @@ void test_ngtcp2_conn_recv_stream_data(void) {
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
-
-  ngtcp2_conn_del(conn);
-
-  /* Received too many overlapping STREAM frames (0 length). */
-  setup_default_server(&conn);
-  ngtcp2_tpe_init_conn(&tpe, conn);
-
-  fr.stream = (ngtcp2_stream){
-    .type = NGTCP2_FRAME_STREAM,
-  };
-
-  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-  assert_int(0, ==, rv);
-
-  for (i = 0; i < NGTCP2_DEFAULT_GLITCH_RATELIM_BURST; ++i) {
-    pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-    rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-    assert_int(0, ==, rv);
-  }
-
-  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
-
-  ngtcp2_conn_del(conn);
-
-  /* Received too many overlapping STREAM frames (nonzero length). */
-  setup_default_server(&conn);
-  ngtcp2_tpe_init_conn(&tpe, conn);
-
-  fr.stream = (ngtcp2_stream){
-    .type = NGTCP2_FRAME_STREAM,
-    .offset = 10,
-    .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 10,
-  };
-
-  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-  assert_int(0, ==, rv);
-
-  for (i = 0; i < NGTCP2_DEFAULT_GLITCH_RATELIM_BURST; ++i) {
-    pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-    rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-    assert_int(0, ==, rv);
-  }
-
-  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
-
-  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
-
-  assert_int(NGTCP2_ERR_INTERNAL, ==, rv);
+  assert_int(NGTCP2_ERR_EXCESSIVE_LOAD, ==, rv);
 
   ngtcp2_conn_del(conn);
 
@@ -7903,22 +9371,26 @@ void test_ngtcp2_conn_recv_stream_data(void) {
 
   assert_not_null(strm);
 
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1,
-  };
   frs[0].stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_STREAM,
     .offset = 1,
     .datacnt = 1,
-    .data = &datav,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
   frs[1].stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_STREAM,
     .fin = 1,
     .offset = 3,
     .datacnt = 1,
-    .data = &datav,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
@@ -7935,11 +9407,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_STREAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -7958,11 +9430,11 @@ void test_ngtcp2_conn_recv_stream_data(void) {
     .type = NGTCP2_FRAME_STREAM,
     .offset = 2,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8148,10 +9620,18 @@ void test_ngtcp2_conn_send_early_data(void) {
   ngtcp2_ssize spktlen;
   ngtcp2_ssize datalen;
   uint8_t buf[1024];
-  int64_t stream_id;
+  int64_t stream_id, uni_stream_id;
   int rv;
   ngtcp2_tstamp t = 0;
-  ngtcp2_vec datav;
+  ngtcp2_strm *strm;
+  ngtcp2_ksl_it it;
+  ngtcp2_rtb_entry *ent;
+  ngtcp2_frame_chain *frc;
+  ngtcp2_frame fr;
+  size_t pktlen;
+  ngtcp2_tpe tpe;
+  ngtcp2_callbacks callbacks;
+  conn_options opts;
 
   setup_early_client(&conn);
 
@@ -8176,9 +9656,9 @@ void test_ngtcp2_conn_send_early_data(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen = ngtcp2_conn_writev_stream(
-    conn, NULL, NULL, buf, sizeof(buf), &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
-    stream_id, null_datav(&datav, 199), 1, ++t);
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 199, ++t);
 
   assert_ptrdiff(sizeof(buf), ==, spktlen);
   assert_ptrdiff(199, ==, datalen);
@@ -8215,9 +9695,7 @@ void test_ngtcp2_conn_send_early_data(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, sizeof(buf), &datalen,
-                              NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -8257,6 +9735,136 @@ void test_ngtcp2_conn_send_early_data(void) {
   assert_ptrdiff(-1, ==, datalen);
 
   ngtcp2_conn_del(conn);
+
+  /* RESET_STREAM and STOP_SENDING submitted during handshake are sent
+     in 0-RTT packet. */
+  setup_early_client(&conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 199, ++t);
+
+  assert_ptrdiff(sizeof(buf), ==, spktlen);
+  assert_ptrdiff(199, ==, datalen);
+
+  rv = ngtcp2_conn_shutdown_stream(conn, 0, stream_id, NGTCP2_APP_ERR01);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  assert_true(ngtcp2_strm_is_tx_queued(strm));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_false(ngtcp2_strm_is_tx_queued(strm));
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_uint8(NGTCP2_PKT_0RTT, ==, ent->hd.type);
+  assert_uint64(NGTCP2_FRAME_RESET_STREAM, ==, ent->frc->fr.hd.type);
+  assert_uint64(NGTCP2_FRAME_STOP_SENDING, ==, ent->frc->next->fr.hd.type);
+  assert_null(ent->frc->next->next);
+
+  ngtcp2_conn_del(conn);
+
+  /* MAX_STREAM_DATA submitted before client gets in post-handshake
+     state is sent even if stream data is given in the next write. */
+  client_early_callbacks(&callbacks);
+  callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &uni_stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_FIN,
+                                     stream_id, null_data, 199, ++t);
+
+  assert_ptrdiff(sizeof(buf), ==, spktlen);
+  assert_ptrdiff(199, ==, datalen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 198,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_conn_get_handshake_completed2(conn));
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_CLIENT_WAIT_HANDSHAKE, ==,
+              conn->state);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+
+  rv = ngtcp2_conn_extend_max_stream_offset(conn, stream_id, strm->rx.window);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_strm_is_tx_queued(strm));
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     uni_stream_id, null_data, 199, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(199, ==, datalen);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_POST_HANDSHAKE, ==, conn->state);
+  assert_false(ngtcp2_strm_is_tx_queued(strm));
+  assert_uint64(strm->rx.unsent_max_offset, ==, strm->rx.max_offset);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_uint8(NGTCP2_PKT_1RTT, ==, ent->hd.type);
+
+  /* Skip NEW_CONNECTION_ID frames */
+  for (frc = ent->frc; frc->fr.hd.type == NGTCP2_FRAME_NEW_CONNECTION_ID;
+       frc = frc->next)
+    ;
+
+  assert_uint64(NGTCP2_FRAME_MAX_STREAM_DATA, ==, frc->fr.hd.type);
+  assert_int64(stream_id, ==, frc->fr.max_stream_data.stream_id);
+
+  frc = frc->next;
+
+  assert_uint64(NGTCP2_FRAME_STREAM, ==, frc->fr.hd.type);
+  assert_int64(uni_stream_id, ==, frc->fr.stream.stream_id);
+  assert_null(frc->next);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_recv_early_data(void) {
@@ -8264,7 +9872,6 @@ void test_ngtcp2_conn_recv_early_data(void) {
   uint8_t buf[2048];
   size_t pktlen;
   ngtcp2_ssize spktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int64_t pkt_num = 1;
   ngtcp2_tstamp t = 0;
@@ -8290,11 +9897,11 @@ void test_ngtcp2_conn_recv_early_data(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1221,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1221,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8313,11 +9920,11 @@ void test_ngtcp2_conn_recv_early_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 911,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 911,
+      },
   };
 
   tpe.app.last_pkt_num = pkt_num;
@@ -8352,11 +9959,11 @@ void test_ngtcp2_conn_recv_early_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 119,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 119,
+      },
   };
 
   tpe.app.last_pkt_num = pkt_num;
@@ -8378,11 +9985,11 @@ void test_ngtcp2_conn_recv_early_data(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 111,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8392,11 +9999,11 @@ void test_ngtcp2_conn_recv_early_data(void) {
     .stream_id = 4,
     .fin = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 999,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 999,
+      },
   };
 
   tpe.app.last_pkt_num = pkt_num;
@@ -8419,6 +10026,71 @@ void test_ngtcp2_conn_recv_early_data(void) {
   assert_uint64(999, ==, strm->rx.last_offset);
 
   ngtcp2_conn_del(conn);
+
+  /* 0-RTT packet is not processed until 1-RTT tx key is installed
+     (e.g., TLS stack gives 0-RTT key, and then sends
+     HelloRetryRequest) */
+  server_early_callbacks(&callbacks);
+  callbacks.recv_crypto_data = recv_crypto_data_server;
+  callbacks.recv_stream_data = recv_stream_data;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_early_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+  tpe.initial.last_pkt_num = pkt_num;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1221,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->early.ckm);
+  assert_null(conn->pktns.crypto.tx.ckm);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .stream_id = 4,
+    .fin = 1,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 911,
+      },
+  };
+
+  tpe.app.last_pkt_num = pkt_num;
+  tpe.early.ckm = &null_ckm;
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  ud = (my_user_data){0};
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_int64(0, ==, ud.stream_data.stream_id);
+  assert_null(ngtcp2_conn_find_stream(conn, 4));
+  assert_int64(-1, ==, conn->pktns.acktr.max_pkt_num);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_recv_compound_pkt(void) {
@@ -8426,7 +10098,6 @@ void test_ngtcp2_conn_recv_compound_pkt(void) {
   uint8_t buf[2048];
   size_t pktlen;
   ngtcp2_ssize spktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int64_t pkt_num = 1;
   ngtcp2_tstamp t = 0;
@@ -8443,11 +10114,11 @@ void test_ngtcp2_conn_recv_compound_pkt(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 611,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 611,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8492,11 +10163,11 @@ void test_ngtcp2_conn_recv_compound_pkt(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 426,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 426,
+      },
   };
 
   pktlen +=
@@ -8522,7 +10193,6 @@ void test_ngtcp2_conn_pkt_payloadlen(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
   size_t pktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tstamp t = 0;
   uint64_t payloadlen;
@@ -8537,11 +10207,11 @@ void test_ngtcp2_conn_pkt_payloadlen(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1231,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1231,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8568,11 +10238,11 @@ void test_ngtcp2_conn_pkt_payloadlen(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1000,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1000,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8588,7 +10258,7 @@ void test_ngtcp2_conn_pkt_payloadlen(void) {
 void test_ngtcp2_conn_writev_stream(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
-  ngtcp2_ssize spktlen;
+  ngtcp2_ssize spktlen, hs_spktlen;
   ngtcp2_tstamp t = 0;
   int rv;
   int64_t stream_id;
@@ -8604,7 +10274,6 @@ void test_ngtcp2_conn_writev_stream(void) {
   ngtcp2_ssize datalen;
   size_t left;
   ngtcp2_strm *strm;
-  ngtcp2_vec frdatav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tpe tpe;
@@ -8778,9 +10447,7 @@ void test_ngtcp2_conn_writev_stream(void) {
   /* 0RTT: Stream data blocked */
   setup_early_client(&conn);
 
-  spktlen =
-    ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, NULL,
-                              NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(1200, <=, spktlen);
 
@@ -8818,9 +10485,7 @@ void test_ngtcp2_conn_writev_stream(void) {
   strm = ngtcp2_conn_find_stream(conn, stream_id);
   strm->tx.max_offset = 0;
 
-  spktlen =
-    ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, NULL,
-                              NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -8881,11 +10546,11 @@ void test_ngtcp2_conn_writev_stream(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &frdatav,
-  };
-  frdatav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8904,7 +10569,7 @@ void test_ngtcp2_conn_writev_stream(void) {
                              &null_aead_ctx, null_iv, sizeof(null_iv),
                              &null_hp_ctx);
 
-  conn->local.uni.max_streams = 1;
+  conn->tx.uni.max_streams = 1;
   conn->tx.max_offset = 1000;
 
   rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
@@ -8952,11 +10617,11 @@ void test_ngtcp2_conn_writev_stream(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &frdatav,
-  };
-  frdatav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -8975,7 +10640,7 @@ void test_ngtcp2_conn_writev_stream(void) {
                              &null_aead_ctx, null_iv, sizeof(null_iv),
                              &null_hp_ctx);
 
-  conn->local.uni.max_streams = 1;
+  conn->tx.uni.max_streams = 1;
   conn->tx.max_offset = 1000;
 
   rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
@@ -9018,6 +10683,163 @@ void test_ngtcp2_conn_writev_stream(void) {
                               NGTCP2_WRITE_STREAM_FLAG_MORE, -1, NULL, 0, ++t);
 
   assert_ptrdiff(1200, <=, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+
+  ngtcp2_conn_del(conn);
+
+  /* 0RTT: Stream data blocked without NGTCP2_WRITE_STREAM_FLAG_MORE
+     after an empty packet is left open */
+  setup_early_client(&conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+  strm->tx.max_offset = 0;
+
+  /* This will send STREAM_DATA_BLOCKED */
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_MORE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+
+  ngtcp2_conn_del(conn);
+
+  /* 1RTT: Stream data blocked without NGTCP2_WRITE_STREAM_FLAG_MORE
+     after an empty packet is left open */
+  setup_default_client(&conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  strm = ngtcp2_conn_find_stream(conn, stream_id);
+  strm->tx.max_offset = 0;
+
+  /* This will send STREAM_DATA_BLOCKED */
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_MORE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+
+  ngtcp2_conn_del(conn);
+
+  /* 1RTT: Stream data blocked without NGTCP2_WRITE_STREAM_FLAG_MORE
+     after an empty packet is left open behind Handshake packet */
+  setup_handshake_server(&conn);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_HANDSHAKE,
+                                 null_data, 111);
+
+  ngtcp2_conn_install_rx_key(conn, null_secret, sizeof(null_secret),
+                             &null_aead_ctx, null_iv, sizeof(null_iv),
+                             &null_hp_ctx);
+  ngtcp2_conn_install_tx_key(conn, null_secret, sizeof(null_secret),
+                             &null_aead_ctx, null_iv, sizeof(null_iv),
+                             &null_hp_ctx);
+
+  conn->tx.uni.max_streams = 1;
+  conn->tx.max_offset = 1000;
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  /* This will send STREAM_DATA_BLOCKED */
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+
+  /* The next datagram starts with Handshake packet. */
+  ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_HANDSHAKE,
+                                 null_data, 111);
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_MORE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+  assert_ptrdiff(0, <, conn->pkt.hs_spktlen);
+
+  hs_spktlen = conn->pkt.hs_spktlen;
+
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(hs_spktlen, ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_PPE_PENDING);
+
+  /* Handshake packet must not be reported again. */
+  spktlen = ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
+                                      NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                      &datav, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_STREAM_DATA_BLOCKED, ==, spktlen);
   assert_ptrdiff(-1, ==, datalen);
 
   ngtcp2_conn_del(conn);
@@ -9167,6 +10989,7 @@ void test_ngtcp2_conn_writev_stream(void) {
     ngtcp2_conn_writev_stream(conn, NULL, NULL, buf, 1200, &datalen,
                               NGTCP2_WRITE_STREAM_FLAG_MORE, -1, NULL, 0, ++t);
 
+  assert_ptrdiff(0, <, spktlen);
   assert_ptrdiff(1200, >, spktlen);
 
   ngtcp2_conn_del(conn);
@@ -9202,9 +11025,7 @@ void test_ngtcp2_conn_writev_stream(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, 1200, &datalen,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -9231,9 +11052,7 @@ void test_ngtcp2_conn_writev_stream(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, 1200, &datalen,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -9254,9 +11073,7 @@ void test_ngtcp2_conn_writev_stream(void) {
   assert_int(0, ==, rv);
 
   /* UDP datagram containing Initial packet is always padded. */
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, 1200, &datalen,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(1200, ==, spktlen);
 
@@ -9266,9 +11083,7 @@ void test_ngtcp2_conn_writev_stream(void) {
 
   assert_ptrdiff(1200, ==, spktlen);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, 1200, &datalen,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, 1200, ++t);
 
   assert_ptrdiff(0, ==, spktlen);
 
@@ -9295,6 +11110,38 @@ void test_ngtcp2_conn_writev_stream(void) {
                                       -1, NULL, 0, ++t);
 
   assert_ptrdiff(900, ==, spktlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* With NGTCP2_WRITE_STREAM_FLAG_ALLOW_TAIL_SPLIT_MERGE */
+  setup_default_client(&conn);
+
+  /* This will sends NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_writev_stream(
+    conn, NULL, NULL, buf, 1200, &datalen,
+    NGTCP2_WRITE_STREAM_FLAG_ALLOW_TAIL_SPLIT_MERGE, stream_id,
+    (&(ngtcp2_vec){
+      .base = null_data,
+      .len = sizeof(null_data),
+    }),
+    1, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(1160, ==, datalen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_true(ent->frc->flags & NGTCP2_FRAME_CHAIN_FLAG_VEC_TAIL_SPLIT);
+  assert_uint64(NGTCP2_FRAME_STREAM, ==, ent->frc->fr.hd.type);
 
   ngtcp2_conn_del(conn);
 }
@@ -9617,7 +11464,6 @@ void test_ngtcp2_conn_writev_datagram(void) {
 void test_ngtcp2_conn_recv_datagram(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tstamp t = 0;
@@ -9646,11 +11492,11 @@ void test_ngtcp2_conn_recv_datagram(void) {
   fr.datagram = (ngtcp2_datagram){
     .type = NGTCP2_FRAME_DATAGRAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1111,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -9679,11 +11525,11 @@ void test_ngtcp2_conn_recv_datagram(void) {
   fr.datagram = (ngtcp2_datagram){
     .type = NGTCP2_FRAME_DATAGRAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1111,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1111,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -9713,11 +11559,11 @@ void test_ngtcp2_conn_recv_datagram(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1199,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1199,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -9729,11 +11575,11 @@ void test_ngtcp2_conn_recv_datagram(void) {
   fr.datagram = (ngtcp2_datagram){
     .type = NGTCP2_FRAME_DATAGRAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1111,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1111,
+      },
   };
 
   tpe.early.ckm = conn->early.ckm;
@@ -9779,15 +11625,24 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   static const ngtcp2_stateless_reset_token token3 = {
     .data = {0xFD},
   };
+  static const ngtcp2_cid cid4 = {
+    .datalen = 4,
+    .data = {0xF0, 0xF1, 0xF2, 0xF6},
+  };
+  static const ngtcp2_stateless_reset_token token4 = {
+    .data = {0xFC},
+  };
   ngtcp2_dcid *dcid;
   int rv;
   ngtcp2_frame_chain *frc;
   size_t i;
-  ngtcp2_vec datav;
   ngtcp2_tpe tpe;
   ngtcp2_transport_params params;
   ngtcp2_callbacks callbacks;
   conn_options opts;
+  ngtcp2_path_storage ps;
+  my_user_data ud;
+  ngtcp2_dcid validated_dcid;
 
   setup_default_client(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
@@ -9832,6 +11687,8 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   assert_int(0, ==, rv);
   assert_size(0, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
   assert_size(0, ==, ngtcp2_dcidtr_unused_len(&conn->dcid.dtr));
+  assert_size(1, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_size(2, ==, conn->dcid.dtr.retire_unacked.len);
   assert_uint64(2, ==, conn->dcid.current.seq);
   assert_not_null(conn->pktns.tx.frq);
   assert_uint64(2, ==, conn->dcid.retire_prior_to);
@@ -9839,16 +11696,32 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   frc = conn->pktns.tx.frq;
 
   assert_uint64(NGTCP2_FRAME_RETIRE_CONNECTION_ID, ==, frc->fr.hd.type);
+  assert_uint64(0, ==, frc->fr.retire_connection_id.seq);
 
   frc = frc->next;
 
   assert_uint64(NGTCP2_FRAME_RETIRE_CONNECTION_ID, ==, frc->fr.hd.type);
+  assert_uint64(1, ==, frc->fr.retire_connection_id.seq);
   assert_null(frc->next);
 
   /* This will send RETIRE_CONNECTION_ID frames */
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+    .first_ack_range = (uint64_t)conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_size(0, ==, conn->dcid.dtr.retire_unacked.len);
 
   ngtcp2_conn_del(conn);
 
@@ -9973,10 +11846,10 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
 
   fr.new_connection_id = (ngtcp2_new_connection_id){
     .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
-    .seq = 3,
+    .seq = 4,
     .retire_prior_to = 2,
-    .cid = cid3,
-    .token = token3,
+    .cid = cid4,
+    .token = token4,
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -9984,7 +11857,8 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
 
   assert_int(0, ==, rv);
-  assert_size(0, ==, ngtcp2_dcidtr_unused_len(&conn->dcid.dtr));
+  assert_size(1, ==, ngtcp2_dcidtr_unused_len(&conn->dcid.dtr));
+  assert_size(2, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
   assert_true(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
   assert_uint64(2, ==, conn->pv->dcid.seq);
   assert_uint64(3, ==, conn->pv->fallback_dcid.seq);
@@ -9998,6 +11872,21 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   assert_uint64(NGTCP2_FRAME_RETIRE_CONNECTION_ID, ==, frc->fr.hd.type);
   assert_uint64(1, ==, frc->fr.retire_connection_id.seq);
   assert_null(frc->next);
+
+  /* Receiving the retired Connection ID is ignored, and not added to
+     the retired list. */
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(2, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
 
   ngtcp2_conn_del(conn);
 
@@ -10327,6 +12216,210 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
 
   ngtcp2_conn_del(conn);
 
+  /* Migrating back to the original path does not cause
+     NGTCP2_ERR_CONNECTION_ID_LIMIT due to reuse. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid = cid2,
+    .token = token2,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  for (i = 0; i < ngtcp2_arraylen(conn->dcid.dtr.retire_unacked.seqs); ++i) {
+    rv = ngtcp2_dcidtr_track_retired_seq(&conn->dcid.dtr, 1000 + i);
+
+    assert_int(0, ==, rv);
+  }
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
+
+  ngtcp2_conn_del(conn);
+
+  /* Exceeding the limit for the number of unacknowledged
+     RETIRE_CONNECTION_ID by migrating to yet another path leads to
+     NGTCP2_ERR_CONNECTION_ID_LIMIT. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid = cid2,
+    .token = token2,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  for (i = 0; i < ngtcp2_arraylen(conn->dcid.dtr.retire_unacked.seqs); ++i) {
+    rv = ngtcp2_dcidtr_track_retired_seq(&conn->dcid.dtr, 1000 + i);
+
+    assert_int(0, ==, rv);
+  }
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  path_init(&ps, 2, 0, 3, 0);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &ps.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  t += 5 * NGTCP2_SECONDS;
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(NGTCP2_ERR_CONNECTION_ID_LIMIT, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* Migrating to the path that has been validated before activates
+     new Destination Connection ID. */
+  server_default_callbacks(&callbacks);
+  callbacks.dcid_status2 = dcid_status2;
+
+  ud = (my_user_data){0};
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ud.dcid_status.ncalled);
+
+  ngtcp2_dcid_copy(&validated_dcid, &conn->dcid.current);
+  ngtcp2_dcid_set_path(&validated_dcid, &new_path.path);
+  ngtcp2_conn_add_path_history(conn, &validated_dcid, t);
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_size(2, ==, ud.dcid_status.ncalled);
+  assert_enum(ngtcp2_connection_id_status_type,
+              NGTCP2_CONNECTION_ID_STATUS_TYPE_ACTIVATE, ==,
+              ud.dcid_status.type);
+  assert_uint64(1, ==, ud.dcid_status.seq);
+
+  ngtcp2_conn_del(conn);
+
+  /* If the current Destination Connection ID cannot be retired
+     because of the limit for the number of unacknowledged
+     RETIRE_CONNECTION_ID, new Destination Connection ID is not
+     activated because nothing refers to it. */
+  ud = (my_user_data){0};
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  ngtcp2_dcid_copy(&validated_dcid, &conn->dcid.current);
+  ngtcp2_dcid_set_path(&validated_dcid, &new_path.path);
+  ngtcp2_conn_add_path_history(conn, &validated_dcid, t);
+
+  for (i = 0; i < ngtcp2_arraylen(conn->dcid.dtr.retire_unacked.seqs); ++i) {
+    rv = ngtcp2_dcidtr_track_retired_seq(&conn->dcid.dtr, 1000 + i);
+
+    assert_int(0, ==, rv);
+  }
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_uint64(0, ==, conn->pv->fallback_dcid.seq);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(2, ==, ud.dcid_status.ncalled);
+
+  ngtcp2_conn_del(conn);
+
   /* Retiring seq=0 Connection ID in 0.5 RTT data */
   client_default_callbacks(&callbacks);
   callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
@@ -10345,11 +12438,11 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -10385,6 +12478,302 @@ void test_ngtcp2_conn_recv_new_connection_id(void) {
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* Server changes the current Destination Connection ID in response
+     to NEW_CONNECTION_ID in 0-RTT packet.  It is not activated until
+     handshake completes. */
+  server_early_callbacks(&callbacks);
+  callbacks.dcid_status2 = dcid_status2;
+
+  ud = (my_user_data){0};
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_early_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1199,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .retire_prior_to = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  tpe.early.ckm = conn->early.ckm;
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(1, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_size(0, ==, ud.dcid_status.ncalled);
+  assert_size(0, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(0, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  ngtcp2_conn_install_rx_key(conn, null_secret, sizeof(null_secret),
+                             &null_aead_ctx, null_iv, sizeof(null_iv),
+                             &null_hp_ctx);
+  ngtcp2_conn_tls_handshake_completed(conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 57,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_POST_HANDSHAKE, ==, conn->state);
+  assert_size(1, ==, ud.dcid_status.ncalled);
+  assert_enum(ngtcp2_connection_id_status_type,
+              NGTCP2_CONNECTION_ID_STATUS_TYPE_ACTIVATE, ==,
+              ud.dcid_status.type);
+  assert_uint64(1, ==, ud.dcid_status.seq);
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+
+  /* The Destination Connection ID retired before handshake completes
+     has never been activated, and is not deactivated. */
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  t += 3 * ngtcp2_conn_get_pto2(conn);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ud.dcid_status.ncalled);
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+
+  ngtcp2_conn_del(conn);
+
+  /* Client changes the current Destination Connection ID in response
+     to NEW_CONNECTION_ID in 0.5-RTT packet.  It is activated just
+     once. */
+  client_default_callbacks(&callbacks);
+  callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
+  callbacks.dcid_status2 = dcid_status2;
+
+  ud = (my_user_data){0};
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+    .user_data = &ud,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .retire_prior_to = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_CLIENT_WAIT_HANDSHAKE, ==,
+              conn->state);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(0, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+  assert_size(0, ==, ud.dcid_status.ncalled);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_POST_HANDSHAKE, ==, conn->state);
+  assert_size(1, ==, ud.dcid_status.ncalled);
+  assert_enum(ngtcp2_connection_id_status_type,
+              NGTCP2_CONNECTION_ID_STATUS_TYPE_ACTIVATE, ==,
+              ud.dcid_status.type);
+  assert_uint64(1, ==, ud.dcid_status.seq);
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+
+  /* The Destination Connection ID retired before handshake completes
+     has never been activated, and is not deactivated. */
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  t += 3 * ngtcp2_conn_get_pto2(conn);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ud.dcid_status.ncalled);
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+
+  ngtcp2_conn_del(conn);
+
+  /* Connection ID in preferred_address is taken into account when
+     NEW_CONNECTION_ID is received in 0.5 RTT data */
+  client_default_transport_params(&params);
+  params.active_connection_id_limit = 2;
+
+  client_default_callbacks(&callbacks);
+  callbacks.recv_crypto_data = recv_crypto_data_client_handshake;
+
+  opts = (conn_options){
+    .params = &params,
+    .callbacks = &callbacks,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  /* recv_crypto_data_client_handshake does not override these
+     transport parameters. */
+  params = (ngtcp2_transport_params){
+    .active_connection_id_limit = NGTCP2_DEFAULT_ACTIVE_CONNECTION_ID_LIMIT,
+    .max_udp_payload_size = 1200,
+    .initial_scid = conn->dcid.current.cid,
+    .initial_scid_present = 1,
+    .original_dcid = conn->rcid,
+    .original_dcid_present = 1,
+    .preferred_addr =
+      {
+        .cid = cid,
+      },
+    .preferred_addr_present = 1,
+  };
+
+  rv = ngtcp2_conn_set_remote_transport_params(conn, &params);
+
+  assert_int(0, ==, rv);
+
+  tpe.handshake.ckm = conn->hs_pktns->crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_handshake(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid2,
+    .token = token2,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ngtcp2_dcidtr_unused_len(&conn->dcid.dtr));
+
+  dcid = ngtcp2_ringbuf_get(&conn->dcid.dtr.unused.rb, 0);
+
+  assert_uint64(1, ==, dcid->seq);
+  assert_true(ngtcp2_cid_eq(&cid, &dcid->cid));
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid = cid3,
+    .token = token3,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_CONNECTION_ID_LIMIT, ==, rv);
 
   ngtcp2_conn_del(conn);
 }
@@ -10510,6 +12899,8 @@ void test_ngtcp2_conn_server_path_validation(void) {
   ngtcp2_tpe tpe;
   ngtcp2_transport_params params, remote_params;
   conn_options opts;
+  int64_t stream_id;
+  ngtcp2_tstamp timeout_ts;
 
   path_init(&new_path1, 0, 0, 2, 0);
   path_init(&new_path2, 0, 0, 3, 0);
@@ -10634,7 +13025,7 @@ void test_ngtcp2_conn_server_path_validation(void) {
   rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
 
   assert_int(0, ==, rv);
-  assert_null(conn->pv);
+  assert_not_null(conn->pv);
   assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
   assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
 
@@ -10884,17 +13275,204 @@ void test_ngtcp2_conn_server_path_validation(void) {
   assert_true(ngtcp2_path_eq(&new_path3.path, &conn->dcid.current.ps.path));
   assert_uint64(1, ==, conn->dcid.current.seq);
   assert_int64(tpe.app.last_pkt_num, ==, conn->pktns.acktr.max_pkt_num);
-  assert_int64(tpe.app.last_pkt_num, ==, conn->rx.preferred_addr.pkt_num);
 
-  /* A packet from old path is discarded. */
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates to the preferred address while server is
+     validating the new path with a fallback.  Server goes back to the
+     fallback path, and retires DCID of the abandoned path. */
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid =
+      {
+        .datalen = 4,
+        .data = {0x1F, 0x00, 0x00, 0x00},
+      },
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
   fr.ping.type = NGTCP2_FRAME_PING;
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path3.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_false(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_true(ngtcp2_path_eq(&new_path3.path, &conn->pv->dcid.ps.path));
+  assert_uint64(2, ==, conn->pv->dcid.seq);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 1));
+
+  /* Path validation against the preferred address fails.  Server
+     stays on the original path. */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  t += conn->pv->timeout;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <=, spktlen);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 1));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 2));
+
+  t += 5 * NGTCP2_SECONDS;
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_true(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 1));
+  assert_true(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 2));
+
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates back to the validated path with a new DCID while
+     no path validation is in progress.  The DCID of the previous
+     path is retired. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+    .data =
+      ((ngtcp2_pv_entry *)ngtcp2_ringbuf_get(&conn->pv->ents.rb, 0))->data,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+
+  /* Server starts path validation against old path.  Let it time
+     out. */
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_DONT_CARE);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  t += conn->pv->timeout;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <=, spktlen);
+  assert_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 0));
+
+  /* Client migrates back to the original path, which has been
+     validated, with a new DCID.  Path validation is skipped. */
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  ngtcp2_ksl_it_next(&it);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
 
   rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
 
   assert_int(0, ==, rv);
-  assert_int64(tpe.app.last_pkt_num - 1, ==, conn->pktns.acktr.max_pkt_num);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_uint64(0, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 1));
 
   ngtcp2_conn_del(conn);
 
@@ -10951,6 +13529,135 @@ void test_ngtcp2_conn_server_path_validation(void) {
   assert_true(ngtcp2_path_eq(&null_path.path, &conn->pv->dcid.ps.path));
   assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
   assert_true(ngtcp2_cid_eq(&zerolen_cid, &conn->dcid.current.cid));
+
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates back to the validated path with a new DCID while
+     no path validation is in progress.  The DCID of the previous
+     path is retired. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid =
+      {
+        .datalen = 4,
+        .data = {0x1F, 0x00, 0x00, 0x00},
+      },
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+    .data =
+      ((ngtcp2_pv_entry *)ngtcp2_ringbuf_get(&conn->pv->ents.rb, 0))->data,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+
+  /* Server starts path validation against old path.  Let it time
+     out. */
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_DONT_CARE);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  t += conn->pv->timeout;
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <=, spktlen);
+  assert_null(conn->pv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 0));
+
+  t += ngtcp2_conn_get_pto2(conn) * 3;
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
+
+  /* Client migrates back to the original path, which has been
+     validated, with a new DCID.  Path validation is skipped. */
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  ngtcp2_ksl_it_next(&it);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_true(conn->pv->dcid.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_uint64(2, ==, conn->dcid.current.seq);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_false(ngtcp2_dcidtr_check_retired_seq_tracked(&conn->dcid.dtr, 1));
 
   ngtcp2_conn_del(conn);
 
@@ -11032,12 +13739,445 @@ void test_ngtcp2_conn_server_path_validation(void) {
   assert_not_null(conn->pv);
   assert_true(ngtcp2_path_eq(&null_path.path, &conn->pv->dcid.ps.path));
   assert_true(conn->pv->flags & NGTCP2_PV_FLAG_DONT_CARE);
+  assert_false(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
 
   /* A remote endpoint migrates back to the old path.  Path validation
      is skipped because old path is considered to be validated. */
   fr.ping.type = NGTCP2_FRAME_PING;
 
-  ngtcp2_ksl_it_next(&it);
+  tpe.dcid = conn->oscid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates back to the original path while server is doing
+     path validation to the new path. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, <, ngtcp2_ksl_len(&conn->scid.set));
+
+  /* A remote endpoint did not change DCID */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+
+  ngtcp2_path_storage_zero(&dst_path);
+  spktlen =
+    ngtcp2_conn_write_pkt(conn, &dst_path.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, <=, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+  assert_true(ngtcp2_path_eq(&new_path1.path, &dst_path.path));
+
+  /* Client migrates back to the original path. */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  tpe.dcid = conn->oscid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_true(ngtcp2_cid_eq(&(ngtcp2_cid)make_dcid(), &conn->dcid.current.cid));
+  assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  ngtcp2_conn_del(conn);
+
+  /* DCID is not retired if it is used as fallback in new path
+     validation */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, <, ngtcp2_ksl_len(&conn->scid.set));
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid =
+      {
+        .datalen = 4,
+        .data = {0x1F, 0x00, 0x00, 0x00},
+      },
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  /* A remote endpoint did not change DCID */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+
+  ngtcp2_path_storage_zero(&dst_path);
+  spktlen =
+    ngtcp2_conn_write_pkt(conn, &dst_path.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, <=, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+  assert_true(ngtcp2_path_eq(&new_path1.path, &dst_path.path));
+
+  /* Client migrates to new path with new DCID */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path2.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  ngtcp2_path_storage_zero(&dst_path);
+  spktlen =
+    ngtcp2_conn_write_pkt(conn, &dst_path.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, <=, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+  assert_true(ngtcp2_path_eq(&new_path2.path, &dst_path.path));
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path2.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_path2.path, &conn->dcid.current.ps.path));
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->pv->dcid.ps.path));
+  assert_false(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_false(conn->pv->flags & NGTCP2_PV_FLAG_DONT_RETIRE_FALLBACK);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_DONT_CARE);
+
+  ngtcp2_conn_del(conn);
+
+  /* Path validation times out while server is blocked by
+     anti-amplification limit, and is unable to send another
+     PATH_CHALLENGE. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+
+  ++t;
+
+  for (;;) {
+    spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
+                                       NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                       null_data, sizeof(null_data), t);
+
+    assert_ptrdiff(0, <=, spktlen);
+
+    if (spktlen == 0) {
+      break;
+    }
+  }
+
+  assert_uint64(3 * conn->dcid.current.bytes_recv, ==,
+                conn->dcid.current.bytes_sent);
+  assert_size(NGTCP2_PV_NUM_PROBE_PKT, ==,
+              ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  timeout_ts = conn->pv->started_ts + conn->pv->timeout;
+
+  for (;;) {
+    t = ngtcp2_conn_get_expiry2(conn);
+
+    assert_uint64(timeout_ts, >=, t);
+
+    rv = ngtcp2_conn_handle_expiry(conn, t);
+
+    assert_int(0, ==, rv);
+
+    if (t == timeout_ts) {
+      break;
+    }
+
+    spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
+
+    assert_ptrdiff(0, ==, spktlen);
+    assert_not_null(conn->pv);
+    assert_size(NGTCP2_PV_NUM_PROBE_PKT, ==,
+                ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+  }
+
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates to the new path with DCID that has been used to
+     probe the path.  Server must not reuse the current DCID even if
+     DCID bound to the path has already been retired. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, <, ngtcp2_ksl_len(&conn->scid.set));
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid =
+      {
+        .datalen = 4,
+        .data = {0x1F, 0x00, 0x00, 0x00},
+      },
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  frs[0].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data =
+      {
+        .data = {0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE},
+      },
+  };
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_size(1, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  t += 3 * ngtcp2_conn_get_pto2(conn);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+  assert_uint64(2, ==, conn->dcid.current.seq);
+
+  ngtcp2_conn_del(conn);
+
+  /* Client migrates back to the original path with DCID that has been
+     used on that path.  Server must not reuse the current DCID. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, <, ngtcp2_ksl_len(&conn->scid.set));
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 2,
+    .cid =
+      {
+        .datalen = 4,
+        .data = {0x1F, 0x00, 0x00, 0x00},
+      },
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
+
+  assert(!ngtcp2_ksl_it_end(&it));
+
+  new_cid = &(((ngtcp2_scid *)ngtcp2_ksl_it_get(&it))->cid);
+  tpe.dcid = *new_cid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, <=, spktlen);
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_path1.path, &conn->dcid.current.ps.path));
+  assert_uint64(1, ==, conn->dcid.current.seq);
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  tpe.dcid = conn->oscid;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->dcid.current.seq);
+
+  ngtcp2_conn_del(conn);
+
+  /* Server does not migrate to the new path while no unused DCID is
+     available if client changes DCID. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(1, <, ngtcp2_ksl_len(&conn->scid.set));
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  it = ngtcp2_ksl_begin(&conn->scid.set);
 
   assert(!ngtcp2_ksl_it_end(&it));
 
@@ -11046,12 +14186,476 @@ void test_ngtcp2_conn_server_path_validation(void) {
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
 
-  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
 
   assert_int(0, ==, rv);
   assert_null(conn->pv);
   assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path1.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+
+  ngtcp2_conn_del(conn);
+
+  /* Loss detection timer is armed when path validation times out,
+     and server falls back to the original path while packets are
+     still in flight. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, <, conn->rst.delivered);
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
+                                     NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                     null_data, 1024, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+
+  /* Congestion state is kept because only remote port changes. */
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_nat_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_true(ngtcp2_path_eq(&new_nat_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, <, conn->rst.delivered);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  t += conn->pv->timeout;
+
+  rv = ngtcp2_conn_handle_expiry(conn, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->rst.delivered);
+  assert_size(0, <, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+
+  ngtcp2_conn_del(conn);
+}
+
+void test_ngtcp2_conn_server_peer_ip_change_pmtu(void) {
+  ngtcp2_conn *conn;
+  uint8_t buf[2048];
+  size_t pktlen;
+  ngtcp2_ssize spktlen;
+  ngtcp2_tstamp t = 900;
+  ngtcp2_frame fr;
+  ngtcp2_frame frs[2];
+  int rv;
+  ngtcp2_path_storage new_ip_path, new_port_path;
+  ngtcp2_tpe tpe;
+  ngtcp2_dcid dcid;
+  ngtcp2_settings settings;
+  conn_options opts;
+
+  path_init(&new_ip_path, 0, 0, 2, 0);
+  path_init(&new_port_path, 0, 0, 0, 2);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  /* The client's IP address changes but it keeps its DCID, as when a
+     client's network changes under a socket bound to the wildcard
+     address.  The new path must not inherit the old path's maximum
+     UDP payload size. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* As if PMTUD had confirmed 1400 bytes on the original path. */
+  ngtcp2_conn_stop_pmtud(conn);
+  conn->dcid.current.max_udp_payload_size = 1400;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_ip_path.path, &conn->dcid.current.ps.path));
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->dcid.current.max_udp_payload_size);
+
+  /* PMTUD runs again once the new path is validated. */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_not_null(conn->pv);
+  assert_null(conn->pmtud);
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pmtud);
+
+  ngtcp2_conn_del(conn);
+
+  /* If validating the new path fails, the original path comes back
+     with its own maximum UDP payload size. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  ngtcp2_conn_stop_pmtud(conn);
+  conn->dcid.current.max_udp_payload_size = 1400;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->dcid.current.max_udp_payload_size);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_not_null(conn->pv);
+
+  t += conn->pv->timeout;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_size(1400, ==, conn->dcid.current.max_udp_payload_size);
+
+  ngtcp2_conn_del(conn);
+
+  /* A port-only change (e.g. NAT rebinding) keeps the maximum UDP
+     payload size. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  ngtcp2_conn_stop_pmtud(conn);
+  conn->dcid.current.max_udp_payload_size = 1400;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_port_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_port_path.path, &conn->dcid.current.ps.path));
+  assert_size(1400, ==, conn->dcid.current.max_udp_payload_size);
+
+  ngtcp2_conn_del(conn);
+
+  /* If the client migrates back to the validated path, congestion
+     state follows the restored maximum UDP payload size. */
+  server_default_settings(&settings);
+  settings.no_tx_udp_payload_size_shaping = 0;
+
+  opts = (conn_options){
+    .settings = &settings,
+  };
+
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  ngtcp2_conn_stop_pmtud(conn);
+  conn->dcid.current.max_udp_payload_size = 1400;
+  conn->cstat.max_tx_udp_payload_size = 1400;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->dcid.current.max_udp_payload_size);
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->cstat.max_tx_udp_payload_size);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
   assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_size(1400, ==, conn->dcid.current.max_udp_payload_size);
+  assert_size(1400, ==, conn->cstat.max_tx_udp_payload_size);
+
+  ngtcp2_conn_del(conn);
+
+  /* The same applies to a port-only change which keeps congestion
+     state. */
+  setup_default_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  ngtcp2_dcid_copy(&dcid, &conn->dcid.current);
+  ngtcp2_dcid_set_path(&dcid, &new_port_path.path);
+  dcid.max_udp_payload_size = 1400;
+
+  ngtcp2_conn_add_path_history(conn, &dcid, t);
+
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->cstat.max_tx_udp_payload_size);
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_port_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&new_port_path.path, &conn->dcid.current.ps.path));
+  assert_size(1400, ==, conn->dcid.current.max_udp_payload_size);
+  assert_size(1400, ==, conn->cstat.max_tx_udp_payload_size);
+
+  ngtcp2_conn_del(conn);
+}
+
+void test_ngtcp2_conn_server_peer_ip_change_in_flight(void) {
+  ngtcp2_conn *conn;
+  uint8_t buf[2048];
+  size_t pktlen;
+  ngtcp2_ssize spktlen;
+  ngtcp2_tstamp t = 900;
+  ngtcp2_frame frs[2];
+  int rv;
+  ngtcp2_path_storage new_ip_path;
+  ngtcp2_tpe tpe;
+  uint64_t bytes_in_flight;
+  int64_t cc_pkt_num;
+  int64_t stream_id;
+
+  path_init(&new_ip_path, 0, 0, 2, 0);
+
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_uint64(0, <, conn->cstat.bytes_in_flight);
+
+  /* The in-flight packets are forgotten if a client that has
+     acknowledged a packet changes its IP address. */
+  frs[0].ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, <, conn->rst.delivered);
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
+                                     NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                     null_data, 1024, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_uint64(0, <, conn->cstat.bytes_in_flight);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_ip_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_ip_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->cstat.bytes_in_flight);
+  assert_uint64(0, ==, conn->pktns.rtb.cc_bytes_in_flight);
+  assert_int64(conn->pktns.tx.last_pkt_num + 1, ==, conn->pktns.rtb.cc_pkt_num);
+  assert_uint64(0, ==, conn->rst.delivered);
+
+  /* They are kept if the client changes its IP address again without
+     acknowledging any packet sent since then. */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_uint64(0, <, conn->cstat.bytes_in_flight);
+
+  bytes_in_flight = conn->cstat.bytes_in_flight;
+  cc_pkt_num = conn->pktns.rtb.cc_pkt_num;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(bytes_in_flight, ==, conn->cstat.bytes_in_flight);
+  assert_uint64(bytes_in_flight, ==, conn->pktns.rtb.cc_bytes_in_flight);
+  assert_int64(cc_pkt_num, ==, conn->pktns.rtb.cc_pkt_num);
+  assert_uint64(UINT64_MAX, !=, conn->cstat.loss_detection_timer);
+
+  ngtcp2_conn_del(conn);
+}
+
+void test_ngtcp2_conn_server_migrate_after_nat_rebinding(void) {
+  ngtcp2_conn *conn;
+  uint8_t buf[2048];
+  size_t pktlen;
+  ngtcp2_ssize spktlen;
+  ngtcp2_tstamp t = 900;
+  ngtcp2_frame frs[2];
+  int rv;
+  static const ngtcp2_cid cid = {
+    .datalen = 4,
+    .data = {0x0F, 0x00, 0x00, 0x00},
+  };
+  static const ngtcp2_stateless_reset_token token = {
+    .data = {0xFF},
+  };
+  ngtcp2_path_storage rebound_path, new_local_path;
+  ngtcp2_tpe tpe;
+
+  path_init(&rebound_path, 0, 0, 2, 0);
+  path_init(&new_local_path, 1, 0, 2, 0);
+
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  frs[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  /* NAT rebinding.  Server keeps using the current DCID because
+     client does not change its DCID. */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &rebound_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_uint64(0, ==, conn->dcid.current.seq);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->pv->ents.rb));
+
+  frs[0].path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &rebound_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&rebound_path.path, &conn->dcid.current.ps.path));
+
+  /* Server is now probing the old path with the same DCID. */
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_DONT_CARE);
+  assert_false(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_true(ngtcp2_path_eq(&null_path.path, &conn->pv->dcid.ps.path));
+  assert_uint64(0, ==, conn->pv->dcid.seq);
+
+  /* Server receives a packet on the different local address, which
+     requires new DCID.  DCID of the aborted path validation must not
+     be retired because it is a fallback DCID of the new one. */
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_local_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(1, ==, conn->dcid.current.seq);
+  assert_not_null(conn->pv);
+  assert_uint64(1, ==, conn->pv->dcid.seq);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_FALLBACK_PRESENT);
+  assert_uint64(0, ==, conn->pv->fallback_dcid.seq);
+  assert_size(0, ==, conn->dcid.dtr.retire_unacked.len);
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->dcid.dtr.retired.rb));
+
+  /* Client comes back to the fallback path. */
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &rebound_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&rebound_path.path, &conn->dcid.current.ps.path));
+  assert_uint64(0, ==, conn->dcid.current.seq);
+  assert_size(0, ==, conn->dcid.dtr.retire_unacked.len);
 
   ngtcp2_conn_del(conn);
 }
@@ -11075,6 +14679,13 @@ void test_ngtcp2_conn_client_connection_migration(void) {
   ngtcp2_path_storage to_path;
   ngtcp2_tpe tpe;
   ngtcp2_path_history_entry *ph_ent;
+  ngtcp2_settings settings;
+  conn_options opts;
+  ngtcp2_dcid dcid;
+  ngtcp2_transport_params remote_params;
+  ngtcp2_callbacks callbacks;
+  ngtcp2_path_storage paddr_path;
+  ngtcp2_path_storage unknown_path;
 
   /* immediate migration */
   setup_default_client(&conn);
@@ -11199,6 +14810,160 @@ void test_ngtcp2_conn_client_connection_migration(void) {
   assert_true(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
 
   ngtcp2_conn_del(conn);
+
+  /* Congestion state follows the maximum UDP payload size restored by
+     migrating to the validated path. */
+  client_default_settings(&settings);
+  settings.no_tx_udp_payload_size_shaping = 0;
+
+  opts = (conn_options){
+    .settings = &settings,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr[0].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  ngtcp2_dcid_copy(&dcid, &conn->dcid.current);
+  ngtcp2_dcid_set_path(&dcid, &new_path.path);
+  dcid.max_udp_payload_size = 1400;
+
+  ngtcp2_conn_add_path_history(conn, &dcid, t);
+
+  assert_size(NGTCP2_MAX_UDP_PAYLOAD_SIZE, ==,
+              conn->cstat.max_tx_udp_payload_size);
+
+  rv = ngtcp2_conn_initiate_immediate_migration(conn, &new_path.path, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&new_path.path, &conn->dcid.current.ps.path));
+  assert_size(1400, ==, conn->dcid.current.max_udp_payload_size);
+  assert_size(1400, ==, conn->cstat.max_tx_udp_payload_size);
+
+  ngtcp2_conn_del(conn);
+
+  /* After client migrates to server's preferred address, a packet
+     from the server address used during handshake is still accepted
+     because server keeps sending non-probing packets from its
+     original address until it validates the new path. */
+  path_init(&paddr_path, 0, 0, 2, 0);
+  path_init(&unknown_path, 0, 0, 3, 0);
+
+  client_default_remote_transport_params(&remote_params);
+  remote_params.preferred_addr_present = 1;
+  remote_params.preferred_addr.cid = cid;
+  remote_params.preferred_addr.ipv4_present = 1;
+
+  assert_size(sizeof(remote_params.preferred_addr.ipv4), ==,
+              (size_t)paddr_path.path.remote.addrlen);
+
+  memcpy(&remote_params.preferred_addr.ipv4, paddr_path.path.remote.addr,
+         sizeof(remote_params.preferred_addr.ipv4));
+
+  client_default_callbacks(&callbacks);
+  callbacks.select_preferred_addr = select_preferred_addr_ipv4;
+
+  opts = (conn_options){
+    .remote_params = &remote_params,
+    .callbacks = &callbacks,
+  };
+
+  setup_default_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  /* Rewind the state to the one before handshake is confirmed so
+     that HANDSHAKE_DONE triggers preferred address selection. */
+  ngtcp2_conn_install_initial_key(conn, &null_aead_ctx, null_iv, &null_hp_ctx,
+                                  &null_aead_ctx, null_iv, &null_hp_ctx,
+                                  sizeof(null_iv));
+  ngtcp2_conn_discard_initial_state(conn, t);
+
+  conn->flags &= (uint32_t)~NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED;
+
+  fr[0].handshake_done = (ngtcp2_handshake_done){
+    .type = NGTCP2_FRAME_HANDSHAKE_DONE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+  assert_true(conn->pv->flags & NGTCP2_PV_FLAG_PREFERRED_ADDR);
+  assert_true(ngtcp2_path_eq(&paddr_path.path, &conn->pv->dcid.ps.path));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr[0].path_response = (ngtcp2_path_response){
+    .type = NGTCP2_FRAME_PATH_RESPONSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &paddr_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->pv);
+  assert_true(ngtcp2_path_eq(&paddr_path.path, &conn->dcid.current.ps.path));
+  assert_true(ngtcp2_cid_eq(&cid, &conn->dcid.current.cid));
+  assert_size(1, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  /* Retired Destination Connection ID which is bound to the path
+     used during handshake is removed after PTO. */
+  t += ngtcp2_conn_compute_pto(conn, &conn->pktns);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_dcidtr_retired_len(&conn->dcid.dtr));
+
+  fr[0].ping = (ngtcp2_ping){
+    .type = NGTCP2_FRAME_PING,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, ==, conn->cstat.pkt_discarded);
+  assert_int64(tpe.app.last_pkt_num, ==, conn->pktns.acktr.max_pkt_num);
+
+  /* The local address does not matter. */
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(0, ==, conn->cstat.pkt_discarded);
+  assert_int64(tpe.app.last_pkt_num, ==, conn->pktns.acktr.max_pkt_num);
+
+  /* A packet from unknown server address is still ignored. */
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &unknown_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_uint64(1, ==, conn->cstat.pkt_discarded);
+  assert_int64(tpe.app.last_pkt_num - 1, ==, conn->pktns.acktr.max_pkt_num);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_recv_path_challenge(void) {
@@ -11231,6 +14996,7 @@ void test_ngtcp2_conn_recv_path_challenge(void) {
   ngtcp2_transport_params params;
   ngtcp2_tpe tpe;
   conn_options opts;
+  size_t i;
 
   setup_default_server(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
@@ -11308,6 +15074,112 @@ void test_ngtcp2_conn_recv_path_challenge(void) {
 
   assert_ptrdiff(0, <, shdlen);
   assert_true(ngtcp2_cid_eq(&cid, &hd.dcid));
+
+  ngtcp2_conn_del(conn);
+
+  /* PATH_CHALLENGE which cannot be answered because no Destination
+     Connection ID is available is dropped, and does not block the
+     others. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  frs[0].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data,
+  };
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_dcidtr_unused_empty(&conn->dcid.dtr));
+
+  path_init(&ps, 0, 0, 3, 0);
+
+  frs[0].path_challenge.data = data2;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &ps.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(2, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_null(ngtcp2_dcidtr_find_bound_dcid(&conn->dcid.dtr, &ps.path));
+
+  ngtcp2_path_storage_zero(&ps);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+  assert_true(ngtcp2_path_eq(&new_path.path, &ps.path));
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_size(1, ==, ngtcp2_dcidtr_bound_len(&conn->dcid.dtr));
+  assert_size(0, ==, ngtcp2_dcidtr_unused_len(&conn->dcid.dtr));
+
+  ngtcp2_conn_del(conn);
+
+  /* PATH_CHALLENGE which cannot be answered due to the
+     anti-amplification limit is dropped. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  fr.path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+
+  dcid = ngtcp2_dcidtr_find_bound_dcid(&conn->dcid.dtr, &new_path.path);
+
+  assert_not_null(dcid);
+
+  dcid->bytes_sent = 3 * dcid->bytes_recv;
+
+  ngtcp2_path_storage_zero(&ps);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_true(ngtcp2_path_eq(&null_path.path, &ps.path));
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64(3 * dcid->bytes_recv, ==, dcid->bytes_sent);
 
   ngtcp2_conn_del(conn);
 
@@ -11507,6 +15379,184 @@ void test_ngtcp2_conn_recv_path_challenge(void) {
   assert_size(0, <, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
 
   ngtcp2_conn_del(conn);
+
+  /* Client responding to PATH_CHALLENGE from the path it is
+     validating is subject to the anti-amplification limit. */
+  setup_default_client(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_initiate_migration(conn, &new_path.path, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+
+  /* PATH_CHALLENGE sent by client is not limited, and not charged to
+     the limit. */
+  for (i = 0; i < NGTCP2_PV_NUM_PROBE_PKT; ++i) {
+    ngtcp2_path_storage_zero(&ps);
+
+    spktlen =
+      ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+    assert_ptrdiff(1200, <=, spktlen);
+    assert_true(ngtcp2_path_eq(&new_path.path, &ps.path));
+  }
+
+  assert_uint64(0, ==, conn->pv->dcid.bytes_sent);
+
+  frs[0].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data,
+  };
+  frs[1].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data2,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(2, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64(pktlen, ==, conn->pv->dcid.bytes_recv);
+
+  ngtcp2_path_storage_zero(&ps);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(3 * (ngtcp2_ssize)pktlen, ==, spktlen);
+  assert_true(ngtcp2_path_eq(&new_path.path, &ps.path));
+  assert_size(1, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64((uint64_t)spktlen, ==, conn->pv->dcid.bytes_sent);
+
+  /* The limit has been reached.  The second PATH_RESPONSE is not
+     sent. */
+  ngtcp2_path_storage_zero(&ps);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <=, spktlen);
+  assert_false(ngtcp2_path_eq(&new_path.path, &ps.path));
+  assert_size(1, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64(3 * pktlen, ==, conn->pv->dcid.bytes_sent);
+
+  ngtcp2_conn_del(conn);
+
+  /* Client expands PATH_RESPONSE if PATH_CHALLENGE from the path it
+     is validating is expanded. */
+  setup_default_client(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid = cid,
+    .token = token,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_initiate_migration(conn, &new_path.path, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->pv);
+
+  frs[0].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data,
+  };
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1200,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+
+  ngtcp2_path_storage_zero(&ps);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, &ps.path, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+  assert_true(ngtcp2_path_eq(&new_path.path, &ps.path));
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64((uint64_t)spktlen, ==, conn->pv->dcid.bytes_sent);
+
+  ngtcp2_conn_del(conn);
+
+  /* PATH_RESPONSE sent to the current path arms loss detection timer
+     so that it does not occupy congestion window forever when it is
+     lost. */
+  setup_default_client(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, ==, ngtcp2_ksl_len(&conn->pktns.rtb.ents));
+  assert_uint64(UINT64_MAX, ==, ngtcp2_conn_loss_detection_expiry(conn));
+
+  fr.path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data = data,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_size(0, <, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_uint64((uint64_t)spktlen, ==, conn->cstat.bytes_in_flight);
+  assert_size(1, ==, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+
+  t = ngtcp2_conn_loss_detection_expiry(conn);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(2, ==, conn->pktns.rtb.probe_pkt_left);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_disable_active_migration(void) {
@@ -11565,6 +15615,7 @@ void test_ngtcp2_conn_key_update(void) {
   int64_t stream_id;
   ngtcp2_ssize nwrite;
   ngtcp2_tpe tpe;
+  ngtcp2_ccerr ccerr;
 
   setup_default_server(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
@@ -11602,8 +15653,29 @@ void test_ngtcp2_conn_key_update(void) {
   assert_not_null(conn->crypto.key_update.new_tx_ckm);
   assert_not_null(conn->crypto.key_update.new_rx_ckm);
 
-  /* The local endpoint initiates key update */
+  /* The local endpoint cannot initiate key update until a packet
+     encrypted with the current key is acknowledged. */
   t += ngtcp2_conn_get_pto2(conn) * 2;
+
+  rv = ngtcp2_conn_initiate_key_update(conn, t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+    .largest_ack = conn->pktns.tx.last_pkt_num,
+  };
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  /* The local endpoint initiates key update */
+  t += ngtcp2_conn_get_pto2(conn) * 3;
 
   rv = ngtcp2_conn_initiate_key_update(conn, t);
 
@@ -11642,6 +15714,208 @@ void test_ngtcp2_conn_key_update(void) {
   assert_false(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_INITIATOR);
 
   ngtcp2_conn_del(conn);
+
+  /* The remote endpoint sends the maximum packet number with the old
+     key after the local endpoint initiates key update */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->crypto.key_update.old_rx_ckm);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_INITIATOR);
+
+  conn->pktns.acktr.max_pkt_num = NGTCP2_MAX_PKT_NUM - 1;
+  tpe.app.last_pkt_num = NGTCP2_MAX_PKT_NUM - 1;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_int64(NGTCP2_MAX_PKT_NUM, ==, conn->pktns.acktr.max_pkt_num);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_NOT_CONFIRMED);
+
+  ngtcp2_conn_del(conn);
+
+  /* Initiating key update during handshake is an error (server) */
+  setup_handshake_server(&conn);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* Initiating key update during handshake is an error (client) */
+  setup_handshake_client(&conn);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+
+  ngtcp2_conn_del(conn);
+
+  /* Initiating key update in the closing period is an error */
+  setup_default_server(&conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  ngtcp2_ccerr_default(&ccerr);
+
+  spktlen = ngtcp2_conn_write_connection_close(conn, NULL, NULL, buf,
+                                               sizeof(buf), &ccerr, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_CLOSING, ==, conn->state);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  ngtcp2_conn_del(conn);
+
+  /* Initiating key update in the draining period is an error */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  fr.connection_close = (ngtcp2_connection_close){
+    .type = NGTCP2_FRAME_CONNECTION_CLOSE,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(NGTCP2_ERR_DRAINING, ==, rv);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_DRAINING, ==, conn->state);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  ngtcp2_conn_del(conn);
+
+  /* The local endpoint initiates key update, and then receives a
+     packet that is encrypted with the new key, but never receives an
+     acknowledgement for the packet that it sent.  The remote endpoint
+     initiates the next key update. */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  rv = ngtcp2_conn_initiate_key_update(conn, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_NOT_CONFIRMED);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_INITIATOR);
+
+  tpe.app.ckm = conn->pktns.crypto.rx.ckm;
+  tpe.flags = NGTCP2_PKT_FLAG_KEY_PHASE;
+
+  fr.ping.type = NGTCP2_FRAME_PING;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->crypto.key_update.old_rx_ckm);
+  assert_null(conn->crypto.key_update.new_tx_ckm);
+  assert_null(conn->crypto.key_update.new_rx_ckm);
+  assert_uint64(t, ==, conn->crypto.key_update.confirmed_ts);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_NOT_CONFIRMED);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_INITIATOR);
+
+  t += ngtcp2_conn_get_pto2(conn) + 1;
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_null(conn->crypto.key_update.old_rx_ckm);
+  assert_not_null(conn->crypto.key_update.new_tx_ckm);
+  assert_not_null(conn->crypto.key_update.new_rx_ckm);
+
+  /* The local endpoint still cannot initiate the next key update
+     because no packet encrypted with the current key has been
+     acknowledged. */
+  t += ngtcp2_conn_get_pto2(conn) * 2;
+
+  rv = ngtcp2_conn_initiate_key_update(conn, t);
+
+  assert_int(NGTCP2_ERR_INVALID_STATE, ==, rv);
+
+  tpe.app.ckm = conn->crypto.key_update.new_rx_ckm;
+  tpe.flags = NGTCP2_PKT_FLAG_NONE;
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_ptr_equal(tpe.app.ckm, conn->pktns.crypto.rx.ckm);
+  assert_uint64(0, ==, conn->crypto.decryption_failure_count);
+  assert_true(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_NOT_CONFIRMED);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_KEY_UPDATE_INITIATOR);
+
+  ngtcp2_conn_del(conn);
+
+  /* AEAD encryption limit is enforced even if client has not
+     confirmed handshake, and therefore cannot initiate key update. */
+  setup_default_client(&conn);
+  conn->flags &= (uint32_t)~NGTCP2_CONN_FLAG_HANDSHAKE_CONFIRMED;
+  conn->pktns.crypto.tx.ckm->use_count = fake_crypto_ctx.max_encryption - 1;
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 1, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_uint64(fake_crypto_ctx.max_encryption, ==,
+                conn->pktns.crypto.tx.ckm->use_count);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 1, ++t);
+
+  assert_ptrdiff(NGTCP2_ERR_AEAD_LIMIT_REACHED, ==, spktlen);
+  assert_uint64(fake_crypto_ctx.max_encryption, ==,
+                conn->pktns.crypto.tx.ckm->use_count);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_crypto_buffer_exceeded(void) {
@@ -11649,7 +15923,6 @@ void test_ngtcp2_conn_crypto_buffer_exceeded(void) {
   uint8_t buf[2048];
   size_t pktlen;
   ngtcp2_tstamp t = 11111;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int rv;
   ngtcp2_tpe tpe;
@@ -11661,11 +15934,11 @@ void test_ngtcp2_conn_crypto_buffer_exceeded(void) {
     .type = NGTCP2_FRAME_CRYPTO,
     .offset = 1000000,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -11780,7 +16053,6 @@ void test_ngtcp2_conn_handshake_loss(void) {
   size_t i;
   size_t pktlen;
   uint8_t buf[1252];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_frame frs[2];
   int rv;
@@ -11807,11 +16079,11 @@ void test_ngtcp2_conn_handshake_loss(void) {
   frs[0].stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 123,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 123,
+      },
   };
 
   frs[1].padding = (ngtcp2_padding){
@@ -11972,11 +16244,11 @@ void test_ngtcp2_conn_handshake_loss(void) {
   frs[0].stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 123,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 123,
+      },
   };
 
   frs[1].padding = (ngtcp2_padding){
@@ -12157,11 +16429,11 @@ void test_ngtcp2_conn_handshake_loss(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 117,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 117,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -12326,11 +16598,53 @@ void test_ngtcp2_conn_handshake_loss(void) {
   assert_uint64(conn->cstat.bytes_in_flight, >, conn->cstat.cwnd);
   assert_false(ngtcp2_strm_streamfrq_empty(&conn->in_pktns->crypto.strm));
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
-  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(1200, <=, spktlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* Client can send PTO Initial packet even if reduced CWND is less
+     than in-flight bytes which are mostly occupied by 0-RTT packets,
+     and keep sending 0-RTT. */
+  client_early_callbacks(&callbacks);
+  callbacks.client_initial = client_initial_early_data;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  for (i = 0; i < 14; ++i) {
+    spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                       &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                       stream_id, null_data, 1024, ++t);
+
+    assert_ptrdiff(0, <, spktlen);
+  }
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 1024, ++t);
+
+  assert_ptrdiff(0, ==, spktlen);
+  assert_uint64(conn->cstat.bytes_in_flight, >=, conn->cstat.cwnd);
+
+  ngtcp2_conn_on_loss_detection_timer(conn, t);
+
+  assert_size(1, ==, conn->in_pktns->rtb.probe_pkt_left);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_NONE,
+                                     stream_id, null_data, 1024, ++t);
+
+  assert_ptrdiff(1200, <=, spktlen);
 
   ngtcp2_conn_del(conn);
 }
@@ -12440,9 +16754,7 @@ void test_ngtcp2_conn_probe(void) {
 
   ngtcp2_conn_shutdown_stream_write(conn, 0, stream_id, NGTCP2_APP_ERR01);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t++);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t++);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -12483,7 +16795,6 @@ void test_ngtcp2_conn_recv_client_initial_retry(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
   size_t pktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tstamp t = 0;
   int rv;
@@ -12496,11 +16807,11 @@ void test_ngtcp2_conn_recv_client_initial_retry(void) {
     .type = NGTCP2_FRAME_CRYPTO,
     .offset = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1245,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1245,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -12516,7 +16827,6 @@ void test_ngtcp2_conn_recv_client_initial_token(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
   size_t pktlen;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tstamp t = 0;
   int rv;
@@ -12539,11 +16849,11 @@ void test_ngtcp2_conn_recv_client_initial_token(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1181,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1181,
+      },
   };
 
   tpe.token = raw_token;
@@ -12573,11 +16883,11 @@ void test_ngtcp2_conn_recv_client_initial_token(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1179,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1179,
+      },
   };
 
   tpe.token = raw_token;
@@ -12596,6 +16906,7 @@ void test_ngtcp2_conn_recv_client_initial_token(void) {
 void test_ngtcp2_conn_get_active_dcid(void) {
   ngtcp2_conn *conn;
   ngtcp2_cid_token2 cid_token[2];
+  ngtcp2_cid_token3 cid_token3[2];
   ngtcp2_cid dcid;
   static const ngtcp2_cid new_dcid = {
     .datalen = 4,
@@ -12643,6 +16954,13 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_true(cid_token[0].token_present);
   assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token[0].token));
 
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, cid_token3));
+  assert_uint64(0, ==, cid_token3[0].seq);
+  assert_true(ngtcp2_cid_eq(&dcid, &cid_token3[0].cid));
+  assert_true(cid_token3[0].token_present);
+  assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token3[0].token));
+
   ngtcp2_conn_del(conn);
 
   /* zero-length Destination Connection ID */
@@ -12660,6 +16978,7 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   ngtcp2_tpe_init_conn(&tpe, conn);
 
   assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
 
   fr.path_challenge = (ngtcp2_path_challenge){
     .type = NGTCP2_FRAME_PATH_CHALLENGE,
@@ -12681,6 +17000,10 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, cid_token));
   assert_uint64(0, ==, cid_token[0].seq);
   assert_true(ngtcp2_cid_eq(&dcid, &cid_token[0].cid));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, cid_token3));
+  assert_uint64(0, ==, cid_token3[0].seq);
+  assert_true(ngtcp2_cid_eq(&dcid, &cid_token3[0].cid));
 
   ngtcp2_conn_del(conn);
 
@@ -12706,6 +17029,7 @@ void test_ngtcp2_conn_get_active_dcid(void) {
 
   assert_int(0, ==, rv);
   assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
+  assert_size(1, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
 
   frs[0].ping.type = NGTCP2_FRAME_PING;
   frs[1].padding = (ngtcp2_padding){
@@ -12728,6 +17052,11 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token[0].cid));
   assert_true(ngtcp2_path_eq(&new_path.path, &cid_token[0].ps.path));
   assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token[0].token));
+  assert_size(2, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+  assert_size(2, ==, ngtcp2_conn_get_active_dcid4(conn, cid_token3));
+  assert_uint64(1, ==, cid_token3[1].seq);
+  assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token3[1].cid));
+  assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token3[1].token));
 
   dcid = (ngtcp2_cid)make_dcid();
 
@@ -12735,6 +17064,9 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_true(ngtcp2_cid_eq(&dcid, &cid_token[1].cid));
   assert_true(ngtcp2_path_eq(&null_path.path, &cid_token[1].ps.path));
   assert_false(cid_token[1].token_present);
+  assert_uint64(0, ==, cid_token3[0].seq);
+  assert_true(ngtcp2_cid_eq(&dcid, &cid_token3[0].cid));
+  assert_false(cid_token3[0].token_present);
 
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
@@ -12763,6 +17095,11 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token[0].cid));
   assert_true(ngtcp2_path_eq(&new_path.path, &cid_token[0].ps.path));
   assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token[0].token));
+  assert_size(2, ==, ngtcp2_conn_get_active_dcid4(conn, NULL));
+  assert_size(2, ==, ngtcp2_conn_get_active_dcid4(conn, cid_token3));
+  assert_uint64(1, ==, cid_token3[1].seq);
+  assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token3[1].cid));
+  assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token3[1].token));
 
   dcid = (ngtcp2_cid)make_dcid();
 
@@ -12770,67 +17107,10 @@ void test_ngtcp2_conn_get_active_dcid(void) {
   assert_true(ngtcp2_cid_eq(&dcid, &cid_token[1].cid));
   assert_true(ngtcp2_path_eq(&null_path.path, &cid_token[1].ps.path));
   assert_false(cid_token[1].token_present);
+  assert_uint64(0, ==, cid_token3[0].seq);
+  assert_true(ngtcp2_cid_eq(&dcid, &cid_token3[0].cid));
+  assert_false(cid_token3[0].token_present);
   assert_size(0, ==, ngtcp2_ringbuf_len(&conn->dcid.dtr.retired.rb));
-
-  /* Wait for the path validation to stop */
-  for (;;) {
-    t = ngtcp2_conn_get_expiry2(conn);
-
-    assert_uint64(UINT64_MAX, !=, t);
-
-    rv = ngtcp2_conn_handle_expiry(conn, t);
-
-    assert_int(0, ==, rv);
-
-    spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
-
-    assert_ptrdiff(0, <=, spktlen);
-
-    if (ngtcp2_ringbuf_len(&conn->dcid.dtr.retired.rb)) {
-      break;
-    }
-  }
-
-  assert_null(conn->pv);
-  assert_size(2, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
-  assert_size(2, ==, ngtcp2_conn_get_active_dcid3(conn, cid_token));
-  assert_uint64(1, ==, cid_token[0].seq);
-  assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token[0].cid));
-  assert_true(ngtcp2_path_eq(&new_path.path, &cid_token[0].ps.path));
-  assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token[0].token));
-
-  dcid = (ngtcp2_cid)make_dcid();
-
-  assert_uint64(0, ==, cid_token[1].seq);
-  assert_true(ngtcp2_cid_eq(&dcid, &cid_token[1].cid));
-  assert_true(ngtcp2_path_eq(&null_path.path, &cid_token[1].ps.path));
-  assert_false(cid_token[1].token_present);
-
-  /* Wait for old Connection ID to retire */
-  for (;;) {
-    t = ngtcp2_conn_get_expiry2(conn);
-
-    assert_uint64(UINT64_MAX, !=, t);
-
-    rv = ngtcp2_conn_handle_expiry(conn, t);
-
-    assert_int(0, ==, rv);
-
-    spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
-
-    assert_ptrdiff(0, <=, spktlen);
-
-    if (ngtcp2_ringbuf_len(&conn->dcid.dtr.retired.rb) == 0) {
-      break;
-    }
-  }
-
-  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, NULL));
-  assert_size(1, ==, ngtcp2_conn_get_active_dcid3(conn, cid_token));
-  assert_uint64(1, ==, cid_token[0].seq);
-  assert_true(ngtcp2_cid_eq(&new_dcid, &cid_token[0].cid));
-  assert_true(ngtcp2_path_eq(&new_path.path, &cid_token[0].ps.path));
-  assert_true(ngtcp2_stateless_reset_token_eq(&token, &cid_token[0].token));
 
   ngtcp2_conn_del(conn);
 }
@@ -12956,6 +17236,52 @@ void test_ngtcp2_conn_send_initial_token(void) {
   assert_ptrdiff(0, <, shdlen);
   assert_size(sizeof(token), ==, hd.tokenlen);
   assert_memory_equal(sizeof(token), token, hd.token);
+
+  ngtcp2_conn_del(conn);
+
+  /* The longest token */
+  client_default_settings(&settings);
+
+  settings.token = null_data;
+  settings.tokenlen = NGTCP2_MAX_TOKENLEN;
+
+  opts = (conn_options){
+    .settings = &settings,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, buf, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_size(NGTCP2_MAX_TOKENLEN, ==, hd.tokenlen);
+
+  ngtcp2_conn_del(conn);
+
+  /* The token is too long */
+  client_default_settings(&settings);
+
+  settings.token = null_data;
+  settings.tokenlen = NGTCP2_MAX_TOKENLEN + 1;
+
+  opts = (conn_options){
+    .settings = &settings,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, buf, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_size(0, ==, hd.tokenlen);
 
   ngtcp2_conn_del(conn);
 }
@@ -13266,6 +17592,33 @@ void test_ngtcp2_conn_set_remote_transport_params(void) {
   assert_int(NGTCP2_ERR_VERSION_NEGOTIATION_FAILURE, ==, rv);
 
   ngtcp2_conn_del(conn);
+
+  /* client: receives the current Destination Connection ID in
+     preferred address. */
+  setup_handshake_client(&conn);
+
+  conn->negotiated_version = conn->client_chosen_version;
+
+  params = (ngtcp2_transport_params){
+    .active_connection_id_limit = NGTCP2_DEFAULT_ACTIVE_CONNECTION_ID_LIMIT,
+    .max_udp_payload_size = 1450,
+    .initial_scid = conn->dcid.current.cid,
+    .initial_scid_present = 1,
+    .original_dcid = conn->rcid,
+    .original_dcid_present = 1,
+    .preferred_addr =
+      {
+        .cid = make_rcid(),
+        .ipv4_present = 1,
+      },
+    .preferred_addr_present = 1,
+  };
+
+  rv = ngtcp2_conn_set_remote_transport_params(conn, &params);
+
+  assert_int(NGTCP2_ERR_TRANSPORT_PARAM, ==, rv);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_write_connection_close(void) {
@@ -13482,8 +17835,40 @@ void test_ngtcp2_conn_write_connection_close(void) {
 
   ngtcp2_conn_del(conn);
 
-  /* Server has confirmed handshake */
+  /* Server has confirmed handshake but still has handshake key */
   setup_default_server(&conn);
+
+  ngtcp2_ccerr_set_transport_error(&ccerr, NGTCP2_NO_ERROR, NULL, 0);
+
+  spktlen = ngtcp2_conn_write_connection_close(conn, NULL, NULL, buf,
+                                               sizeof(buf), &ccerr, 0);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, >, spktlen);
+  assert_not_null(conn->hs_pktns);
+
+  p = buf;
+
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, p, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_HANDSHAKE, ==, hd.type);
+
+  p += shdlen + (ngtcp2_ssize)hd.len;
+  spktlen -= shdlen + (ngtcp2_ssize)hd.len;
+
+  shdlen = ngtcp2_pkt_decode_hd_short(&hd, p, (size_t)spktlen,
+                                      conn->dcid.current.cid.datalen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_1RTT, ==, hd.type);
+
+  ngtcp2_conn_del(conn);
+
+  /* Server has confirmed handshake and discarded handshake key */
+  setup_default_server(&conn);
+
+  ngtcp2_conn_discard_handshake_state(conn, 0);
 
   ngtcp2_ccerr_set_transport_error(&ccerr, NGTCP2_NO_ERROR, NULL, 0);
 
@@ -13774,6 +18159,22 @@ void test_ngtcp2_conn_write_application_close(void) {
 
   p = buf;
 
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, p, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_INITIAL, ==, hd.type);
+
+  p += shdlen + (ngtcp2_ssize)hd.len;
+  spktlen -= shdlen + (ngtcp2_ssize)hd.len;
+
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, p, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_HANDSHAKE, ==, hd.type);
+
+  p += shdlen + (ngtcp2_ssize)hd.len;
+  spktlen -= shdlen + (ngtcp2_ssize)hd.len;
+
   shdlen = ngtcp2_pkt_decode_hd_short(&hd, p, (size_t)spktlen,
                                       conn->dcid.current.cid.datalen);
 
@@ -13782,8 +18183,39 @@ void test_ngtcp2_conn_write_application_close(void) {
 
   ngtcp2_conn_del(conn);
 
-  /* Server has confirmed handshake */
+  /* Server has confirmed handshake but still has handshake key */
   setup_default_server(&conn);
+
+  ngtcp2_ccerr_set_application_error(&ccerr, app_err_code, NULL, 0);
+
+  spktlen = ngtcp2_conn_write_connection_close(conn, NULL, NULL, buf,
+                                               sizeof(buf), &ccerr, 0);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(NGTCP2_MAX_UDP_PAYLOAD_SIZE, >, spktlen);
+
+  p = buf;
+
+  shdlen = ngtcp2_pkt_decode_hd_long(&hd, p, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_HANDSHAKE, ==, hd.type);
+
+  p += shdlen + (ngtcp2_ssize)hd.len;
+  spktlen -= shdlen + (ngtcp2_ssize)hd.len;
+
+  shdlen = ngtcp2_pkt_decode_hd_short(&hd, p, (size_t)spktlen,
+                                      conn->dcid.current.cid.datalen);
+
+  assert_ptrdiff(0, <, shdlen);
+  assert_uint8(NGTCP2_PKT_1RTT, ==, hd.type);
+
+  ngtcp2_conn_del(conn);
+
+  /* Server has confirmed handshake and discarded handshake key */
+  setup_default_server(&conn);
+
+  ngtcp2_conn_discard_handshake_state(conn, 0);
 
   ngtcp2_ccerr_set_application_error(&ccerr, app_err_code, NULL, 0);
 
@@ -13841,7 +18273,6 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
   ngtcp2_rtb_entry *ent;
   ngtcp2_ksl_it it;
   ngtcp2_tstamp t = 0;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tpe tpe;
@@ -13928,7 +18359,17 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
 
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
-  assert_ptrdiff(0, ==, spktlen);
+  /* The packet is still in flight.  PING is sent, and loss detection
+     timer is still armed. */
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_PROBE);
+  assert_null(ent->frc);
+  assert_size(2, ==, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, conn->cstat.loss_detection_timer);
 
   ngtcp2_conn_del(conn);
 
@@ -13947,11 +18388,11 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 33,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 33,
+      },
   };
 
   memset(buf, 0, NGTCP2_MAX_UDP_PAYLOAD_SIZE);
@@ -14013,7 +18454,15 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
 
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
-  assert_ptrdiff(0, ==, spktlen);
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->in_pktns->rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_PROBE);
+  assert_null(ent->frc);
+  assert_size(1, ==, conn->in_pktns->rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, conn->cstat.loss_detection_timer);
 
   ngtcp2_conn_del(conn);
 
@@ -14030,11 +18479,11 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 33,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 33,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -14124,7 +18573,127 @@ void test_ngtcp2_conn_rtb_reclaim_on_pto(void) {
 
   spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
-  assert_ptrdiff(0, ==, spktlen);
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->hs_pktns->rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_PROBE);
+  assert_null(ent->frc);
+  assert_size(1, ==, conn->hs_pktns->rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, conn->cstat.loss_detection_timer);
+
+  ngtcp2_conn_del(conn);
+
+  /* Skip STREAM frame with fin bit set which is acknowledged by late
+     ACK */
+  setup_default_client(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &nwrite, NGTCP2_WRITE_STREAM_FLAG_FIN,
+                                     stream_id, null_data, 1024, ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_ptrdiff(1024, ==, nwrite);
+
+  t = ngtcp2_conn_get_expiry2(conn);
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  fr.ack = (ngtcp2_ack){
+    .type = NGTCP2_FRAME_ACK,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(ngtcp2_conn_find_stream(conn, stream_id));
+
+  t = ngtcp2_conn_get_expiry2(conn);
+
+  assert_uint64(UINT64_MAX, !=, t);
+
+  rv = ngtcp2_conn_handle_expiry(conn, t);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_true(ent->flags & NGTCP2_RTB_ENTRY_FLAG_PROBE);
+  assert_null(ent->frc);
+  assert_size(2, ==, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, !=, conn->cstat.loss_detection_timer);
+
+  ngtcp2_conn_del(conn);
+
+  /* Skip stale frames, and do not visit the same packet twice */
+  setup_default_client(&conn);
+
+  /* This will send NEW_CONNECTION_ID frames */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  for (i = 0; i < 3; ++i) {
+    ngtcp2_conn_extend_max_offset(conn, conn->rx.window);
+
+    spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+    assert_ptrdiff(0, <, spktlen);
+
+    it = ngtcp2_rtb_head(&conn->pktns.rtb);
+
+    assert_false(ngtcp2_ksl_it_end(&it));
+
+    ent = ngtcp2_ksl_it_get(&it);
+
+    assert_uint64(NGTCP2_FRAME_MAX_DATA, ==, ent->frc->fr.hd.type);
+  }
+
+  assert_size(4, ==, ngtcp2_ksl_len(&conn->pktns.rtb.ents));
+  assert_int64(-1, ==, conn->pktns.rtb.pto_reclaim_pkt_num);
+
+  nwrite = ngtcp2_rtb_reclaim_on_pto(&conn->pktns.rtb, conn, &conn->pktns, 1);
+
+  assert_ptrdiff(1, ==, nwrite);
+  assert_int64(0, ==, conn->pktns.rtb.pto_reclaim_pkt_num);
+  assert_uint64(NGTCP2_FRAME_NEW_CONNECTION_ID, ==,
+                conn->pktns.tx.frq->fr.hd.type);
+
+  ngtcp2_frame_chain_list_objalloc_del(conn->pktns.tx.frq, &conn->frc_objalloc,
+                                       conn->mem);
+  conn->pktns.tx.frq = NULL;
+
+  nwrite = ngtcp2_rtb_reclaim_on_pto(&conn->pktns.rtb, conn, &conn->pktns, 1);
+
+  assert_ptrdiff(1, ==, nwrite);
+  assert_int64(3, ==, conn->pktns.rtb.pto_reclaim_pkt_num);
+  assert_size(0, ==, conn->pktns.rtb.num_retransmittable);
+  assert_uint64(NGTCP2_FRAME_MAX_DATA, ==, conn->pktns.tx.frq->fr.hd.type);
+  assert_uint64(conn->rx.max_offset, ==,
+                conn->pktns.tx.frq->fr.max_data.max_data);
+  assert_null(conn->pktns.tx.frq->next);
+
+  nwrite = ngtcp2_rtb_reclaim_on_pto(&conn->pktns.rtb, conn, &conn->pktns, 1);
+
+  assert_ptrdiff(0, ==, nwrite);
+  assert_int64(3, ==, conn->pktns.rtb.pto_reclaim_pkt_num);
 
   ngtcp2_conn_del(conn);
 }
@@ -14619,7 +19188,6 @@ void test_ngtcp2_conn_early_data_sync_stream_data_limit(void) {
   ngtcp2_ssize datalen;
   int64_t bidi_stream_id, uni_stream_id;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_strm *strm;
@@ -14663,11 +19231,11 @@ void test_ngtcp2_conn_early_data_sync_stream_data_limit(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 198,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 198,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -14710,12 +19278,13 @@ void test_ngtcp2_conn_tls_early_data_rejected(void) {
   ngtcp2_ssize datalen;
   int64_t bidi_stream_id, uni_stream_id;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_transport_params params;
   ngtcp2_tstamp t = 0;
   ngtcp2_tpe tpe;
+  ngtcp2_callbacks callbacks;
+  conn_options opts;
 
   setup_early_client(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
@@ -14748,22 +19317,22 @@ void test_ngtcp2_conn_tls_early_data_rejected(void) {
   assert_uint64(conn->local.transport_params.initial_max_data + 1000, ==,
                 conn->rx.unsent_max_offset);
   assert_uint64(conn->local.transport_params.initial_max_streams_bidi + 7, ==,
-                conn->remote.bidi.unsent_max_streams);
+                conn->rx.bidi.unsent_max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_bidi + 7, ==,
-                conn->remote.bidi.max_streams);
+                conn->rx.bidi.max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_uni + 5, ==,
-                conn->remote.uni.unsent_max_streams);
+                conn->rx.uni.unsent_max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_uni + 5, ==,
-                conn->remote.uni.max_streams);
+                conn->rx.uni.max_streams);
 
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 198,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 198,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -14834,13 +19403,79 @@ void test_ngtcp2_conn_tls_early_data_rejected(void) {
   assert_uint64(conn->local.transport_params.initial_max_data, ==,
                 conn->rx.unsent_max_offset);
   assert_uint64(conn->local.transport_params.initial_max_streams_bidi, ==,
-                conn->remote.bidi.max_streams);
+                conn->rx.bidi.max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_bidi, ==,
-                conn->remote.bidi.unsent_max_streams);
+                conn->rx.bidi.unsent_max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_uni, ==,
-                conn->remote.uni.max_streams);
+                conn->rx.uni.max_streams);
   assert_uint64(conn->local.transport_params.initial_max_streams_uni, ==,
-                conn->remote.uni.unsent_max_streams);
+                conn->rx.uni.unsent_max_streams);
+
+  ngtcp2_conn_del(conn);
+
+  /* Early data is rejected in the middle of handshake (e.g.,
+     HelloRetryRequest) with tls_early_data_rejected callback set.
+     Early key must be discarded, and Initial packet must be padded
+     because no 0RTT packet follows. */
+  client_early_callbacks(&callbacks);
+  callbacks.tls_early_data_rejected = tls_early_data_rejected;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_client_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &bidi_stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_FIN,
+                                     bidi_stream_id, null_data, 1024, ++t);
+
+  assert_ptrdiff((ngtcp2_ssize)sizeof(buf), ==, spktlen);
+  assert_ptrdiff(670, ==, datalen);
+  assert_not_null(conn->early.ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 88,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_tls_early_data_rejected(conn);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->early.ckm);
+  assert_null(ngtcp2_conn_find_stream(conn, bidi_stream_id));
+
+  rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                      null_data, 217);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &bidi_stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf),
+                                     &datalen, NGTCP2_WRITE_STREAM_FLAG_FIN,
+                                     bidi_stream_id, null_data, 1024, ++t);
+
+  assert_ptrdiff((ngtcp2_ssize)sizeof(buf), ==, spktlen);
+  assert_ptrdiff(-1, ==, datalen);
 
   ngtcp2_conn_del(conn);
 }
@@ -14852,7 +19487,6 @@ void test_ngtcp2_conn_keep_alive(void) {
   ngtcp2_pkt_info pi;
   ngtcp2_tstamp t = 0;
   int rv;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_cid scid;
@@ -14929,11 +19563,11 @@ void test_ngtcp2_conn_keep_alive(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 127,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 127,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -15169,7 +19803,6 @@ void test_ngtcp2_conn_stream_close(void) {
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame frs[2];
   size_t pktlen;
   my_user_data ud;
@@ -15344,11 +19977,11 @@ void test_ngtcp2_conn_stream_close(void) {
     .fin = 1,
     .stream_id = stream_id,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 97,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 97,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
@@ -15406,9 +20039,7 @@ void test_ngtcp2_conn_stream_close(void) {
     .largest_ack = conn->pktns.tx.last_pkt_num,
   };
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, ++t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -15446,11 +20077,11 @@ void test_ngtcp2_conn_stream_close(void) {
     .fin = 1,
     .stream_id = 3,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 88,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 88,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 1);
@@ -15854,10 +20485,10 @@ void test_ngtcp2_conn_stream_close(void) {
 }
 
 void test_ngtcp2_conn_buffer_pkt(void) {
+  const ngtcp2_mem *mem = ngtcp2_mem_default();
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_frame frs[2];
   size_t pktlen, in_pktlen;
@@ -15866,6 +20497,10 @@ void test_ngtcp2_conn_buffer_pkt(void) {
   ngtcp2_ksl_it it;
   ngtcp2_pkt_chain *pc;
   ngtcp2_tpe tpe;
+  ngtcp2_crypto_km *ckm;
+  ngtcp2_callbacks callbacks;
+  ngtcp2_strm *strm;
+  conn_options opts;
 
   /* Server should buffer Short packet if it does not complete
      handshake even if it has application tx key. */
@@ -15875,11 +20510,11 @@ void test_ngtcp2_conn_buffer_pkt(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1193,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1193,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -15960,6 +20595,181 @@ void test_ngtcp2_conn_buffer_pkt(void) {
   assert_true(ngtcp2_ksl_it_end(&it));
 
   ngtcp2_conn_del(conn);
+
+  /* Server should buffer 0-RTT packet even if it does not have 0-RTT
+     key before Handshake rx key is installed. */
+  server_early_callbacks(&callbacks);
+  callbacks.recv_client_initial = recv_client_initial_install_initial_key;
+  callbacks.recv_crypto_data = recv_crypto_data;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_crypto_km_new(&ckm, NULL, 0, &null_aead_ctx, null_iv,
+                            sizeof(null_iv), mem);
+
+  assert_int(0, ==, rv);
+
+  tpe.early.ckm = ckm;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->in_pktns->rx.buffed_pkts);
+
+  conn->callbacks.recv_crypto_data = recv_crypto_data_install_early_key;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .offset = 1200,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  tpe.initial.ckm = &null_ckm;
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->in_pktns->rx.buffed_pkts);
+
+  strm = ngtcp2_conn_find_stream(conn, 0);
+
+  assert_not_null(strm);
+  assert_uint64(200, ==, ngtcp2_strm_rx_offset(strm));
+
+  ngtcp2_crypto_km_del(ckm, mem);
+  ngtcp2_conn_del(conn);
+
+  /* Server should buffer 0-RTT packet even if it does not have 0-RTT
+     key before Handshake rx key is installed.  In this test, make
+     sure that 0-RTT packet is processed in
+     NGTCP2_CS_SERVER_WAIT_HANDSHAKE state. */
+  server_early_callbacks(&callbacks);
+  callbacks.recv_client_initial = recv_client_initial_install_initial_key;
+  callbacks.recv_crypto_data = recv_crypto_data;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_early_server_with_options(&conn, opts);
+  ngtcp2_tpe_init_conn_handshake_server(&tpe, conn, &null_ckm);
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_crypto_km_new(&ckm, NULL, 0, &null_aead_ctx, null_iv,
+                            sizeof(null_iv), mem);
+
+  assert_int(0, ==, rv);
+
+  tpe.early.ckm = ckm;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_STREAM,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 200,
+      },
+  };
+
+  pktlen = ngtcp2_tpe_write_0rtt(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_not_null(conn->in_pktns->rx.buffed_pkts);
+
+  /* This moves conn to NGTCP2_CS_SERVER_WAIT_HANDSHAKE state */
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ptrdiff(0, <, spktlen);
+  assert_enum(ngtcp2_conn_state, NGTCP2_CS_SERVER_WAIT_HANDSHAKE, ==,
+              conn->state);
+
+  conn->callbacks.recv_crypto_data = recv_crypto_data_install_early_key;
+
+  fr.stream = (ngtcp2_stream){
+    .type = NGTCP2_FRAME_CRYPTO,
+    .offset = 1200,
+    .datacnt = 1,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
+  };
+
+  tpe.initial.ckm = &null_ckm;
+
+  pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
+
+  rv = ngtcp2_conn_read_pkt(conn, &null_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_null(conn->in_pktns->rx.buffed_pkts);
+
+  strm = ngtcp2_conn_find_stream(conn, 0);
+
+  assert_not_null(strm);
+  assert_uint64(200, ==, ngtcp2_strm_rx_offset(strm));
+
+  ngtcp2_crypto_km_del(ckm, mem);
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_handshake_timeout(void) {
@@ -16017,12 +20827,12 @@ void test_ngtcp2_conn_get_ccerr(void) {
   setup_default_server(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
 
-  /* Record the last error. */
+  /* Record the first error. */
   frs[0].connection_close = (ngtcp2_connection_close){
     .type = NGTCP2_FRAME_CONNECTION_CLOSE_APP,
     .error_code = 1,
     .frame_type = 99,
-    .reasonlen = 10,
+    .reasonlen = NGTCP2_CCERR_MAX_REASONLEN + 1,
     .reason = reason,
   };
 
@@ -16030,7 +20840,7 @@ void test_ngtcp2_conn_get_ccerr(void) {
     .type = NGTCP2_FRAME_CONNECTION_CLOSE,
     .error_code = NGTCP2_PROTOCOL_VIOLATION,
     .frame_type = 1000000007,
-    .reasonlen = NGTCP2_CCERR_MAX_REASONLEN + 1,
+    .reasonlen = 10,
     .reason = reason,
   };
 
@@ -16043,9 +20853,9 @@ void test_ngtcp2_conn_get_ccerr(void) {
 
   ccerr = ngtcp2_conn_get_ccerr2(conn);
 
-  assert_uint64(NGTCP2_PROTOCOL_VIOLATION, ==, ccerr->error_code);
-  assert_int((int)NGTCP2_CCERR_TYPE_TRANSPORT, ==, (int)ccerr->type);
-  assert_uint64(1000000007, ==, ccerr->frame_type);
+  assert_uint64(1, ==, ccerr->error_code);
+  assert_int((int)NGTCP2_CCERR_TYPE_APPLICATION, ==, (int)ccerr->type);
+  assert_uint64(0, ==, ccerr->frame_type);
   assert_memory_equal(ccerr->reasonlen, reason, ccerr->reason);
   assert_size(NGTCP2_CCERR_MAX_REASONLEN, ==, ccerr->reasonlen);
 
@@ -16055,7 +20865,6 @@ void test_ngtcp2_conn_get_ccerr(void) {
 void test_ngtcp2_conn_version_negotiation(void) {
   ngtcp2_conn *conn;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   ngtcp2_tstamp t = 0;
   ngtcp2_ssize spktlen;
@@ -16085,11 +20894,11 @@ void test_ngtcp2_conn_version_negotiation(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 133,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 133,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16124,11 +20933,11 @@ void test_ngtcp2_conn_version_negotiation(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 133,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 133,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16184,11 +20993,11 @@ void test_ngtcp2_conn_version_negotiation(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1233,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1233,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16240,11 +21049,11 @@ void test_ngtcp2_conn_version_negotiation(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1211,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1211,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16425,14 +21234,15 @@ void test_ngtcp2_conn_pmtud_loss(void) {
 
 void test_ngtcp2_conn_amplification(void) {
   ngtcp2_conn *conn;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
+  ngtcp2_frame frs[2];
   size_t pktlen;
   uint8_t buf[2048];
   ngtcp2_tstamp t = 0;
   ngtcp2_ssize spktlen;
   int rv;
   ngtcp2_tpe tpe;
+  int64_t stream_id;
 
   /* ACK only frame should not be sent due to amplification limit. */
   setup_early_server(&conn);
@@ -16441,11 +21251,11 @@ void test_ngtcp2_conn_amplification(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16458,11 +21268,11 @@ void test_ngtcp2_conn_amplification(void) {
     .type = NGTCP2_FRAME_STREAM,
     .stream_id = 4,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 111,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 111,
+      },
   };
 
   tpe.early.ckm = conn->early.ckm;
@@ -16491,11 +21301,11 @@ void test_ngtcp2_conn_amplification(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1200,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16526,11 +21336,11 @@ void test_ngtcp2_conn_amplification(void) {
     .type = NGTCP2_FRAME_CRYPTO,
     .offset = 1200,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .base = null_data,
-    .len = 1200,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -16542,6 +21352,120 @@ void test_ngtcp2_conn_amplification(void) {
   assert_int(0, ==, rv);
   assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
   assert_size(1, ==, conn->in_pktns->rtb.probe_pkt_left);
+  assert_size(1, ==, conn->cstat.pto_count);
+
+  /* PTO backoff must be kept when loss detection timer is canceled
+     due to amplification limit because packets are still in
+     flight. */
+  rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                      null_data, sizeof(null_data));
+
+  assert_int(0, ==, rv);
+
+  for (;;) {
+    spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+    if (spktlen == 0) {
+      break;
+    }
+
+    assert_ptrdiff(0, <, spktlen);
+  }
+
+  assert_size(0, <, conn->in_pktns->rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, ==, ngtcp2_conn_loss_detection_expiry(conn));
+  assert_size(1, ==, conn->cstat.pto_count);
+
+  ngtcp2_conn_del(conn);
+
+  /* Disarm loss detection due to amplification limit after
+     handshake */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  rv = ngtcp2_conn_open_uni_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  frs[0].ping.type = NGTCP2_FRAME_PING;
+  frs[1].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 300,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_nat_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_true(ngtcp2_path_eq(&new_nat_path.path, &conn->dcid.current.ps.path));
+  assert_false(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+
+  for (;;) {
+    spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
+                                       NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                       null_data, 1024, ++t);
+
+    if (spktlen == 0) {
+      break;
+    }
+
+    assert_ptrdiff(0, <, spktlen);
+    assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+  }
+
+  assert_uint64(conn->dcid.current.bytes_recv * 3, ==,
+                conn->dcid.current.bytes_sent);
+  assert_size(0, <, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, ==, ngtcp2_conn_loss_detection_expiry(conn));
+
+  /* Re-arm loss detection timer when receiving more packets */
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_nat_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_false(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+
+  /* PTO backoff must be kept when loss detection timer is canceled
+     due to amplification limit because packets are still in
+     flight. */
+  t = ngtcp2_conn_loss_detection_expiry(conn);
+
+  rv = ngtcp2_conn_on_loss_detection_timer(conn, t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, conn->cstat.pto_count);
+  assert_size(2, ==, conn->pktns.rtb.probe_pkt_left);
+
+  for (;;) {
+    spktlen = ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
+                                       NGTCP2_WRITE_STREAM_FLAG_NONE, stream_id,
+                                       null_data, 1024, ++t);
+
+    if (spktlen == 0) {
+      break;
+    }
+
+    assert_ptrdiff(0, <, spktlen);
+  }
+
+  assert_uint64(conn->dcid.current.bytes_recv * 3, ==,
+                conn->dcid.current.bytes_sent);
+  assert_size(0, <, conn->pktns.rtb.num_pto_eliciting);
+  assert_uint64(UINT64_MAX, ==, ngtcp2_conn_loss_detection_expiry(conn));
+  assert_size(1, ==, conn->cstat.pto_count);
+
+  /* PTO backoff is still in effect when the timer is re-armed. */
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 2);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_nat_path.path, NULL, buf, pktlen, ++t);
+
+  assert_int(0, ==, rv);
+  assert_false(conn->dcid.current.flags & NGTCP2_DCID_FLAG_PATH_VALIDATED);
+  assert_uint64(UINT64_MAX, !=, ngtcp2_conn_loss_detection_expiry(conn));
+  assert_size(1, ==, conn->cstat.pto_count);
 
   ngtcp2_conn_del(conn);
 }
@@ -17078,7 +22002,6 @@ void test_ngtcp2_conn_grease_quic_bit(void) {
   ngtcp2_conn *conn;
   int rv;
   uint8_t buf[2048];
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tstamp t = 0;
@@ -17181,11 +22104,11 @@ void test_ngtcp2_conn_grease_quic_bit(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_initial(&tpe, buf, sizeof(buf), &fr, 1);
@@ -17216,11 +22139,11 @@ void test_ngtcp2_conn_grease_quic_bit(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   tpe.token = null_data;
@@ -17251,11 +22174,11 @@ void test_ngtcp2_conn_grease_quic_bit(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   tpe.token = null_data;
@@ -17289,11 +22212,11 @@ void test_ngtcp2_conn_grease_quic_bit(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   tpe.token = null_data;
@@ -17359,7 +22282,8 @@ void test_ngtcp2_conn_send_stream_data_blocked(void) {
 
   assert_uint64(NGTCP2_FRAME_STREAM_DATA_BLOCKED, ==, frc->fr.hd.type);
   assert_int64(stream_id, ==, frc->fr.stream_data_blocked.stream_id);
-  assert_uint64(strm->tx.max_offset, ==, frc->fr.stream_data_blocked.offset);
+  assert_uint64(strm->tx.max_offset, ==,
+                frc->fr.stream_data_blocked.max_stream_data);
   assert_uint64(strm->tx.max_offset, ==, strm->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17415,7 +22339,8 @@ void test_ngtcp2_conn_send_stream_data_blocked(void) {
 
   assert_uint64(NGTCP2_FRAME_STREAM_DATA_BLOCKED, ==, frc->fr.hd.type);
   assert_int64(stream_id, ==, frc->fr.stream_data_blocked.stream_id);
-  assert_uint64(strm->tx.max_offset, ==, frc->fr.stream_data_blocked.offset);
+  assert_uint64(strm->tx.max_offset, ==,
+                frc->fr.stream_data_blocked.max_stream_data);
   assert_uint64(strm->tx.max_offset, ==, strm->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17463,7 +22388,8 @@ void test_ngtcp2_conn_send_stream_data_blocked(void) {
 
   assert_uint64(NGTCP2_FRAME_STREAM_DATA_BLOCKED, ==, frc->fr.hd.type);
   assert_int64(stream_id, ==, frc->fr.stream_data_blocked.stream_id);
-  assert_uint64(strm->tx.max_offset, ==, frc->fr.stream_data_blocked.offset);
+  assert_uint64(strm->tx.max_offset, ==,
+                frc->fr.stream_data_blocked.max_stream_data);
   assert_uint64(strm->tx.max_offset, ==, strm->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17530,7 +22456,8 @@ void test_ngtcp2_conn_send_stream_data_blocked(void) {
 
   assert_uint64(NGTCP2_FRAME_STREAM_DATA_BLOCKED, ==, frc->fr.hd.type);
   assert_int64(stream_id, ==, frc->fr.stream_data_blocked.stream_id);
-  assert_uint64(strm->tx.max_offset, ==, frc->fr.stream_data_blocked.offset);
+  assert_uint64(strm->tx.max_offset, ==,
+                frc->fr.stream_data_blocked.max_stream_data);
   assert_uint64(strm->tx.max_offset, ==, strm->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17591,7 +22518,8 @@ void test_ngtcp2_conn_send_stream_data_blocked(void) {
 
   assert_uint64(NGTCP2_FRAME_STREAM_DATA_BLOCKED, ==, frc->fr.hd.type);
   assert_int64(stream_id, ==, frc->fr.stream_data_blocked.stream_id);
-  assert_uint64(strm->tx.max_offset, ==, frc->fr.stream_data_blocked.offset);
+  assert_uint64(strm->tx.max_offset, ==,
+                frc->fr.stream_data_blocked.max_stream_data);
   assert_uint64(strm->tx.max_offset, ==, strm->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17680,7 +22608,7 @@ void test_ngtcp2_conn_send_data_blocked(void) {
   frc = ent->frc;
 
   assert_uint64(NGTCP2_FRAME_DATA_BLOCKED, ==, frc->fr.hd.type);
-  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.offset);
+  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.max_data);
   assert_uint64(conn->tx.max_offset, ==, conn->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17723,7 +22651,7 @@ void test_ngtcp2_conn_send_data_blocked(void) {
   frc = frc->next;
 
   assert_uint64(NGTCP2_FRAME_DATA_BLOCKED, ==, frc->fr.hd.type);
-  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.offset);
+  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.max_data);
   assert_uint64(conn->tx.max_offset, ==, conn->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17764,7 +22692,7 @@ void test_ngtcp2_conn_send_data_blocked(void) {
   frc = ent->frc;
 
   assert_uint64(NGTCP2_FRAME_DATA_BLOCKED, ==, frc->fr.hd.type);
-  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.offset);
+  assert_uint64(conn->tx.max_offset, ==, frc->fr.data_blocked.max_data);
   assert_uint64(conn->tx.max_offset, ==, conn->tx.last_blocked_offset);
   assert_null(frc->next);
 
@@ -17918,9 +22846,11 @@ void test_ngtcp2_conn_submit_new_token(void) {
   static const uint8_t large_token[NGTCP2_FRAME_CHAIN_NEW_TOKEN_THRES + 1] = {
     0xEF};
   static const uint8_t small_token[NGTCP2_FRAME_CHAIN_NEW_TOKEN_THRES] = {0xFE};
+  static const uint8_t token[8] = {0xFC};
   uint8_t buf[1200];
   size_t pktlen;
   int rv;
+  size_t i;
 
   setup_default_server(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
@@ -17974,6 +22904,46 @@ void test_ngtcp2_conn_submit_new_token(void) {
   assert_null(conn->pktns.tx.frq);
 
   ngtcp2_conn_del(conn);
+
+  /* NEW_TOKEN frames that exceeds
+     NGTCP2_MAX_INFLIGHT_NEW_TOKEN_FRAMES are discarded */
+  setup_default_server(&conn);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), 0);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  for (i = 0; i < NGTCP2_MAX_INFLIGHT_NEW_TOKEN_FRAMES + 1; ++i) {
+    rv = ngtcp2_conn_submit_new_token(conn, token, sizeof(token));
+
+    assert_int(0, ==, rv);
+    assert_uint64((uint64_t)i + 1, ==, conn->tx.token.next_seq);
+  }
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), 0);
+
+  assert_ptrdiff(0, <, spktlen);
+
+  it = ngtcp2_rtb_head(&conn->pktns.rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+  frc = ent->frc;
+
+  for (i = 0; i < NGTCP2_MAX_INFLIGHT_NEW_TOKEN_FRAMES; ++i) {
+    assert_uint64(NGTCP2_FRAME_NEW_TOKEN, ==, frc->fr.hd.type);
+    assert_uint64((uint64_t)NGTCP2_MAX_INFLIGHT_NEW_TOKEN_FRAMES - i, ==,
+                  frc->fr.new_token.seq);
+
+    frc = frc->next;
+
+    if (i == NGTCP2_MAX_INFLIGHT_NEW_TOKEN_FRAMES - 1) {
+      assert_null(frc);
+    } else {
+      assert_not_null(frc);
+    }
+  }
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_persistent_congestion(void) {
@@ -17992,15 +22962,11 @@ void test_ngtcp2_conn_persistent_congestion(void) {
   setup_default_client(&conn);
   ngtcp2_tpe_init_conn(&tpe, conn);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, ==, spktlen);
 
@@ -18095,15 +23061,11 @@ void test_ngtcp2_conn_ack_padding(void) {
   setup_default_server_with_options(&conn, opts);
   ngtcp2_tpe_init_conn(&tpe, conn);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, ==, spktlen);
 
@@ -18121,9 +23083,7 @@ void test_ngtcp2_conn_ack_padding(void) {
 
   t += 30 * NGTCP2_MILLISECONDS;
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
   assert_true(ngtcp2_rtb_empty(&conn->pktns.rtb));
@@ -18139,9 +23099,7 @@ void test_ngtcp2_conn_ack_padding(void) {
   t += 30 * NGTCP2_MILLISECONDS;
 
   /* PING frame is included along side ACK this time. */
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
   assert_false(ngtcp2_rtb_empty(&conn->pktns.rtb));
@@ -18167,9 +23125,7 @@ void test_ngtcp2_conn_ack_padding(void) {
 
   t += 30 * NGTCP2_MILLISECONDS;
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
   assert_true(ngtcp2_rtb_empty(&conn->pktns.rtb));
@@ -18201,9 +23157,7 @@ void test_ngtcp2_conn_super_small_rtt(void) {
   setup_default_client_with_options(&conn, opts);
   ngtcp2_tpe_init_conn(&tpe, conn);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -18234,9 +23188,7 @@ void test_ngtcp2_conn_super_small_rtt(void) {
   assert_uint64(NGTCP2_NANOSECONDS, ==, conn->cstat.smoothed_rtt);
   assert_uint64(0, ==, conn->cstat.rttvar);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, ==, spktlen);
 
@@ -18246,9 +23198,7 @@ void test_ngtcp2_conn_super_small_rtt(void) {
 
   assert_int(0, ==, rv);
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   assert_ptrdiff(0, <, spktlen);
 
@@ -18390,10 +23340,11 @@ void test_ngtcp2_conn_write_aggregate_pkt(void) {
   my_user_data ud;
   conn_options opt;
   size_t gsolen;
-  ngtcp2_frame frs[2];
+  ngtcp2_frame frs[3];
   int rv;
   size_t pktlen;
   ngtcp2_tpe tpe;
+  ngtcp2_settings settings;
 
   opt = (conn_options){
     .user_data = &ud,
@@ -18590,6 +23541,105 @@ void test_ngtcp2_conn_write_aggregate_pkt(void) {
   assert_size(9, ==, ud.write_pkt.num_write_left);
 
   ngtcp2_conn_del(conn);
+
+  /* Full sized PATH_RESPONSE to the path other than the current path
+     stops aggregation. */
+  server_default_settings(&settings);
+  settings.max_tx_udp_payload_size = NGTCP2_MAX_UDP_PAYLOAD_SIZE;
+
+  opt = (conn_options){
+    .settings = &settings,
+    .user_data = &ud,
+  };
+
+  setup_default_server_with_options(&conn, opt);
+  ngtcp2_tpe_init_conn(&tpe, conn);
+  ngtcp2_path_storage_zero(&ps);
+  pi = (ngtcp2_pkt_info){0};
+
+  frs[0].path_challenge = (ngtcp2_path_challenge){
+    .type = NGTCP2_FRAME_PATH_CHALLENGE,
+    .data =
+      {
+        .data = {0x11},
+      },
+  };
+  frs[1].new_connection_id = (ngtcp2_new_connection_id){
+    .type = NGTCP2_FRAME_NEW_CONNECTION_ID,
+    .seq = 1,
+    .cid =
+      {
+        .data = {0xFE},
+        .datalen = 11,
+      },
+    .token =
+      {
+        .data = {0xAB},
+      },
+  };
+  frs[2].padding = (ngtcp2_padding){
+    .type = NGTCP2_FRAME_PADDING,
+    .len = 1100,
+  };
+
+  pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), frs, 3);
+
+  rv = ngtcp2_conn_read_pkt(conn, &new_path.path, NULL, buf, pktlen, t);
+
+  assert_int(0, ==, rv);
+  assert_size(1, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+
+  open_stream(conn, 0);
+
+  ud.write_pkt.stream_id = 0;
+  ud.write_pkt.num_write_left = 2;
+
+  spktlen = ngtcp2_conn_write_aggregate_pkt(
+    conn, &ps.path, &pi, buf, sizeof(buf), &gsolen, write_pkt, ++t);
+
+  /* Anti-amplification limit allows the full sized PATH_RESPONSE, but
+     it is sent to the new path, and must not be followed by the
+     packets to the current path. */
+  assert_ptrdiff(
+    (ngtcp2_ssize)ngtcp2_conn_get_path_max_tx_udp_payload_size2(conn), ==,
+    spktlen);
+  assert_size((size_t)spktlen, ==, gsolen);
+  assert_true(ngtcp2_path_eq(&new_path.path, &ps.path));
+  assert_uint8(NGTCP2_ECN_NOT_ECT, ==, pi.ecn);
+  assert_size(0, ==, ngtcp2_ringbuf_len(&conn->rx.path_challenge.rb));
+  assert_size(1, ==, ud.write_pkt.num_write_left);
+
+  ngtcp2_conn_del(conn);
+
+  /* send_quantum is smaller than a single packet */
+  opt = (conn_options){
+    .user_data = &ud,
+  };
+
+  setup_default_client_with_options(&conn, opt);
+  ngtcp2_path_storage_zero(&ps);
+  pi = (ngtcp2_pkt_info){0};
+
+  rv = ngtcp2_conn_open_bidi_stream(conn, &stream_id, NULL);
+
+  assert_int(0, ==, rv);
+
+  ud.write_pkt.stream_id = stream_id;
+  ud.write_pkt.num_write_left = 10;
+
+  conn->cstat.send_quantum =
+    ngtcp2_conn_get_path_max_tx_udp_payload_size2(conn) - 1;
+
+  spktlen = ngtcp2_conn_write_aggregate_pkt(conn, &ps.path, &pi, buf,
+                                            sizeof(buf), &gsolen, write_pkt, t);
+
+  assert_ptrdiff(
+    (ngtcp2_ssize)ngtcp2_conn_get_path_max_tx_udp_payload_size2(conn), ==,
+    spktlen);
+  assert_size(ngtcp2_conn_get_path_max_tx_udp_payload_size2(conn), ==, gsolen);
+  assert_size(9, ==, ud.write_pkt.num_write_left);
+
+  ngtcp2_conn_del(conn);
 }
 
 void test_ngtcp2_conn_crumble_initial_pkt(void) {
@@ -18612,7 +23662,8 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   ngtcp2_rtb_entry *ent;
   ngtcp2_callbacks callbacks;
   conn_options opts;
-  uint8_t *end_data;
+  uint8_t *end_data, *sni;
+  size_t i;
 
   ngtcp2_buf_init(&tls_buf, tls_rawbuf, sizeof(tls_rawbuf));
 
@@ -18644,6 +23695,7 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 0);
   /* server_name extension */
   tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 0);
+  sni = tls_buf.last;
   tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 15);
   /* server_name_list */
   tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 13);
@@ -18733,10 +23785,10 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
 
   /* This is the data after the removed data. */
   assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
-  assert_uint64(ngtcp2_buf_len(&tls_buf) - 1, ==, frc->fr.stream.offset);
+  assert_uint64(ngtcp2_buf_len(&tls_buf) - 3, ==, frc->fr.stream.offset);
   assert_size(2, ==, frc->fr.stream.datacnt);
-  assert_size(1, ==, frc->fr.stream.data[0].len);
-  assert_ptr_equal(end_data + 4, frc->fr.stream.data[0].base);
+  assert_size(3, ==, frc->fr.stream.data[0].len);
+  assert_ptr_equal(end_data + 2, frc->fr.stream.data[0].base);
   assert_size(735, ==, frc->fr.stream.data[1].len);
   assert_null(frc->next);
 
@@ -18780,8 +23832,9 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   /* This is the portion of removed data. */
   assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
   assert_uint64(341, ==, frc->fr.stream.offset);
+  assert_true(frc->flags & NGTCP2_FRAME_CHAIN_FLAG_VEC_TAIL_SPLIT);
   assert_size(1, ==, frc->fr.stream.datacnt);
-  assert_size(4, ==, frc->fr.stream.data[0].len);
+  assert_size(2, ==, frc->fr.stream.data[0].len);
   assert_ptr_equal(end_data, frc->fr.stream.data[0].base);
   assert_not_null(frc->next);
 
@@ -18790,7 +23843,7 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
   assert_uint64(ngtcp2_buf_len(&tls_buf) + 735, ==, frc->fr.stream.offset);
   assert_size(1, ==, frc->fr.stream.datacnt);
-  assert_size(1022, ==, frc->fr.stream.data[0].len);
+  assert_size(1024, ==, frc->fr.stream.data[0].len);
   assert_null(frc->next);
 
   slen = ngtcp2_pkt_decode_hd_long(&hd, buf, (size_t)spktlen);
@@ -18886,10 +23939,10 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
 
   /* This is the data after the removed data. */
   assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
-  assert_uint64(ngtcp2_buf_len(&tls_buf) - 1, ==, frc->fr.stream.offset);
+  assert_uint64(ngtcp2_buf_len(&tls_buf) - 3, ==, frc->fr.stream.offset);
   assert_size(1, ==, frc->fr.stream.datacnt);
-  assert_size(1, ==, frc->fr.stream.data[0].len);
-  assert_ptr_equal(end_data + 4, frc->fr.stream.data[0].base);
+  assert_size(3, ==, frc->fr.stream.data[0].len);
+  assert_ptr_equal(end_data + 2, frc->fr.stream.data[0].base);
   assert_not_null(frc->next);
 
   frc = frc->next;
@@ -18898,7 +23951,7 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
   assert_uint64(341, ==, frc->fr.stream.offset);
   assert_size(1, ==, frc->fr.stream.datacnt);
-  assert_size(4, ==, frc->fr.stream.data[0].len);
+  assert_size(2, ==, frc->fr.stream.data[0].len);
   assert_ptr_equal(end_data, frc->fr.stream.data[0].base);
   assert_not_null(frc->next);
 
@@ -18909,6 +23962,99 @@ void test_ngtcp2_conn_crumble_initial_pkt(void) {
   assert_size(1, ==, frc->fr.stream.datacnt);
   assert_size(100, ==, frc->fr.stream.data[0].len);
   assert_null(frc->next);
+
+  ngtcp2_conn_del(conn);
+
+  /* A two-byte server name makes the removed range end at the first
+     vector's boundary.  Submit more CRYPTO data so another vector
+     follows it in the same packet. */
+  tls_buf.last = ngtcp2_put_uint16be(sni, 7);
+  tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 5);
+  *tls_buf.last++ = 0;
+  tls_buf.last = ngtcp2_put_uint16be(tls_buf.last, 2);
+  tls_buf.last += 2;
+
+  setup_handshake_client_with_options(&conn, opts);
+  conn->flags |= NGTCP2_CONN_FLAG_CRUMBLE_INITIAL_CRYPTO;
+
+  rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                      tls_buf.pos, ngtcp2_buf_len(&tls_buf));
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                      null_data, 500);
+
+  assert_int(0, ==, rv);
+
+  rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                      null_data, sizeof(null_data));
+
+  assert_int(0, ==, rv);
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ssize(0, <, spktlen);
+
+  it = ngtcp2_ksl_begin(conn->in_pktns->crypto.strm.tx.streamfrq);
+
+  assert_false(ngtcp2_ksl_it_end(&it));
+
+  frc = ngtcp2_ksl_it_get(&it);
+
+  assert_uint64(NGTCP2_FRAME_CRYPTO, ==, frc->fr.hd.type);
+  assert_uint64(ngtcp2_buf_len(&tls_buf) - 1, ==, frc->fr.stream.offset);
+  assert_size(1, ==, frc->fr.stream.datacnt);
+  assert_size(1, ==, frc->fr.stream.data[0].len);
+  assert_false(frc->flags & NGTCP2_FRAME_CHAIN_FLAG_VEC_TAIL_SPLIT);
+
+  it = ngtcp2_rtb_head(&conn->in_pktns->rtb);
+  ent = ngtcp2_ksl_it_get(&it);
+
+  assert_not_null(ent->frc->next);
+  assert_uint64(ngtcp2_buf_len(&tls_buf), ==, ent->frc->next->fr.stream.offset);
+  assert_size(500, ==, ent->frc->next->fr.stream.data[0].len);
+
+  ngtcp2_conn_del(conn);
+
+  /* Do not crumble if CRYPTO frame has too many vectors */
+  client_default_callbacks(&callbacks);
+  callbacks.client_initial = client_initial_null;
+
+  opts = (conn_options){
+    .callbacks = &callbacks,
+  };
+
+  setup_handshake_client_with_options(&conn, opts);
+  conn->flags |= NGTCP2_CONN_FLAG_CRUMBLE_INITIAL_CRYPTO;
+
+  assert_size(110, <=, ngtcp2_buf_len(&tls_buf));
+
+  for (i = 0; i < 11; ++i) {
+    rv = ngtcp2_conn_submit_crypto_data(conn, NGTCP2_ENCRYPTION_LEVEL_INITIAL,
+                                        tls_buf.pos + i * 10, 10);
+
+    assert_int(0, ==, rv);
+  }
+
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), ++t);
+
+  assert_ssize(0, <, spktlen);
+  assert_false(conn->flags & NGTCP2_CONN_FLAG_CRUMBLE_INITIAL_CRYPTO);
+
+  slen = ngtcp2_pkt_decode_hd_long(&hd, buf, (size_t)spktlen);
+
+  assert_ptrdiff(0, <, slen);
+  assert_uint8(NGTCP2_PKT_INITIAL, ==, hd.type);
+
+  slen += (ngtcp2_ssize)ngtcp2_pkt_numlen(buf);
+  slen = ngtcp2_frame_decoder_decode(&frd, &fr, buf + slen,
+                                     (size_t)(spktlen - slen));
+
+  assert_ptrdiff(0, <, slen);
+  assert_uint64(NGTCP2_FRAME_CRYPTO, ==, fr.hd.type);
+  assert_size(1, ==, fr.stream.datacnt);
+  assert_uint64(110, ==, ngtcp2_vec_len(fr.stream.data, fr.stream.datacnt));
 
   ngtcp2_conn_del(conn);
 }
@@ -19262,7 +24408,6 @@ static size_t server_perform_post_handshake(size_t nmalloc_fail_start) {
   int rv;
   uint8_t buf[1200];
   ngtcp2_tstamp t = 0;
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   size_t pktlen;
   ngtcp2_tpe tpe;
@@ -19284,9 +24429,7 @@ static size_t server_perform_post_handshake(size_t nmalloc_fail_start) {
   mc.nmalloc = 0;
   mc.fail_start = nmalloc_fail_start;
 
-  spktlen =
-    ngtcp2_conn_write_stream(conn, NULL, NULL, buf, sizeof(buf), NULL,
-                             NGTCP2_WRITE_STREAM_FLAG_NONE, -1, NULL, 0, t);
+  spktlen = ngtcp2_conn_write_pkt(conn, NULL, NULL, buf, sizeof(buf), t);
 
   if (mc.nmalloc >= mc.fail_start) {
     rv = (int)spktlen;
@@ -19316,11 +24459,11 @@ static size_t server_perform_post_handshake(size_t nmalloc_fail_start) {
     .stream_id = 4,
     .offset = 1,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1008,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1008,
+      },
   };
 
   pktlen = ngtcp2_tpe_write_1rtt(&tpe, buf, sizeof(buf), &fr, 1);
@@ -19399,7 +24542,6 @@ void test_ngtcp2_accept(void) {
   uint8_t buf[2048];
   static const ngtcp2_cid dcid = make_dcid();
   static const ngtcp2_cid scid = make_scid();
-  ngtcp2_vec datav;
   ngtcp2_frame fr;
   int rv;
   ngtcp2_pkt_hd hd;
@@ -19411,11 +24553,11 @@ void test_ngtcp2_accept(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   ngtcp2_tpe_init(&tpe, &dcid, &scid, NGTCP2_PROTO_VER_V1);
@@ -19442,11 +24584,11 @@ void test_ngtcp2_accept(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_STREAM,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   ngtcp2_tpe_init(&tpe, &dcid, &scid, NGTCP2_PROTO_VER_V1);
@@ -19466,11 +24608,11 @@ void test_ngtcp2_accept(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   ngtcp2_tpe_init(&tpe, &dcid, &scid, 0x2);
@@ -19494,11 +24636,11 @@ void test_ngtcp2_accept(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1127,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1127,
+      },
   };
 
   ngtcp2_tpe_init(&tpe, &dcid, &scid, 0x2);
@@ -19518,11 +24660,11 @@ void test_ngtcp2_accept(void) {
   fr.stream = (ngtcp2_stream){
     .type = NGTCP2_FRAME_CRYPTO,
     .datacnt = 1,
-    .data = &datav,
-  };
-  datav = (ngtcp2_vec){
-    .len = 1200,
-    .base = null_data,
+    .data =
+      &(ngtcp2_vec){
+        .base = null_data,
+        .len = 1200,
+      },
   };
 
   ngtcp2_tpe_init(&tpe, &dcid, NULL, NGTCP2_PROTO_VER_V1);

@@ -211,7 +211,7 @@ extern void CERT_DestroyCertificate(CERTCertificate *cert);
 
 /*
 ** Make a shallow copy of a certificate "c". Just increments the
-** reference count on "c".
+** reference count on "c". Returns NULL if no reference could be taken.
 */
 extern CERTCertificate *CERT_DupCertificate(CERTCertificate *c);
 
@@ -734,8 +734,6 @@ extern SECItem *CERT_DecodeAVAValue(const SECItem *derAVAValue);
 ** extract various element strings from a distinguished name.
 **	"name" the distinguished name
 */
-
-extern char *CERT_GetCertificateEmailAddress(CERTCertificate *cert);
 
 extern char *CERT_GetCertEmailAddress(const CERTName *name);
 

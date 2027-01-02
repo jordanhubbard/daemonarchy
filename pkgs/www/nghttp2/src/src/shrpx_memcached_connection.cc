@@ -136,7 +136,10 @@ void MemcachedConnection::disconnect() {
 
   conn_.disconnect();
 
-  assert(recvbuf_.rleft() == 0);
+  // recvbuf_ may still contain unprocessed data if we are
+  // disconnecting because of a malformed response, or because the
+  // connection was lost or timed out in the middle of a response
+  // header.  Just discard it.
   recvbuf_.reset();
 
   do_read_ = do_write_ = &MemcachedConnection::noop;
@@ -276,7 +279,7 @@ std::expected<void, Error> MemcachedConnection::tls_handshake() {
   auto &tlsconf = get_config()->tls;
 
   if (!tlsconf.insecure) {
-    if (auto rv = tls::check_cert(conn_.tls.ssl, addr_, sni_name_); !rv) {
+    if (auto rv = tls::check_cert(conn_.tls.ssl, sni_name_); !rv) {
       connect_blocker_.on_failure();
       return rv;
     }
@@ -712,6 +715,12 @@ void MemcachedConnection::make_request(MemcachedSendbuf *sendbuf,
 std::expected<void, Error>
 MemcachedConnection::add_request(std::unique_ptr<MemcachedRequest> req) {
   if (connect_blocker_.blocked()) {
+    // Report the failure to the request just like disconnect() does
+    // for queued requests, so that the caller can schedule a retry.
+    if (req->cb) {
+      req->cb(req.get(),
+              MemcachedResult(MemcachedStatusCode::EXT_NETWORK_ERROR));
+    }
     return std::unexpected{Error::INTERNAL};
   }
 

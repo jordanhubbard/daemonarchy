@@ -1,3 +1,104 @@
+2026-11-30  Werner Koch  <wk@gnupg.org>
+
+	Release 1.62.
+	+ commit af08f307e6d1e22e4cf5f25900aa48d3afc0a471
+
+
+2026-11-25  Werner Koch  <wk@gnupg.org>
+
+	Add another w32 error code mapping.
+	+ commit d108e058e1946a360e9104eaf9c373e15dc385c7
+	* src/estream.c (map_w32_to_errno): Map ERROR_INVALID_PARAMETER.
+
+	New keywords "upcase" and "nolf" for gpgrt_log_printhex.
+	+ commit 184a18eec77b30a613afd3a3b65ee7437f7aed35
+	* src/logging.c (_gpgrt_logv_printhex): Add new keywords.
+
+2026-10-22  NIIBE Yutaka  <gniibe@fsij.org>
+
+	estream: Skip the read-only stream when IN_ATEXIT is true.
+	+ commit 2e3b31d565c65ec43b398c02635bcec085e23808
+	* src/estream.c (_gpgrt_fflush): Skip the read-only stream.
+
+	Fix gpgrt_ftrylockfile.
+	+ commit 0a82a34bb7235e652d598899aad0a2188a07d6b8
+	* src/estream.c (trylock_stream): Return 0 on success, -1 on error.
+
+2026-09-14  Werner Koch  <wk@gnupg.org>
+
+	GPGRT_HAVE_PRAGMA_GCC_PUSH now also covers diagnostic push.
+	+ commit b973e43d0be8839990cc56d86e3ba575fd7efbb7
+	* src/gpg-error.h.in: Redefine GPGRT_HAVE_PRAGMA_GCC_PUSH
+
+2026-09-07  NIIBE Yutaka  <gniibe@fsij.org>
+
+	build: Add an entry for gnulib-common.m4.
+	+ commit 10461cd65ebd95df1003bbb913f9390edcd25664
+	* m4/Makefile.am (EXTRA_DIST): Add gnulib-common.m4.
+
+2026-09-03  NIIBE Yutaka  <gniibe@fsij.org>
+	    Samuel Thibault  <sthibault@debian.org>
+
+	m4: Detect GNU Hurd thread feature correctly.
+	+ commit 6f3b238d7bd2c845b1df2534cb2f6e20711d3fa9
+	* m4/threadlib.m4: Detect gl_pthread_in_glibc on Hurd with GNU C
+	library >= 2.43.
+
+2026-09-01  NIIBE Yutaka  <gniibe@fsij.org>
+
+	build: Update threadlib from gnulib.
+	+ commit d89d5546db953cc4a36e2a0237aecf048b0d16e0
+	* m4/threadlib.m4: Update.
+	* m4/gnulib-common.m4: New for gl_CHECK_FUNCS_ANDROID.
+
+2026-08-26  NIIBE Yutaka  <gniibe@fsij.org>
+
+	tests: Fix gpgrt_bsprintf test for PowerPC 32.
+	+ commit 747eb8798bed752ede9b4cec03507e64bf6a497a
+	* tests/t-printf.c (check_large_float): Use _ARCH_PPC to identify
+	Power architecture, both of 32-bit and 64-bit.
+
+2026-07-30  NIIBE Yutaka  <gniibe@fsij.org>
+
+	tests: Fix gpgrt_bsprintf test for PowerPC 64.
+	+ commit 9cc750a816554e46d3e1496533f927b17ef3fcef
+	* tests/t-printf.c (check_large_float): Skip the test when
+	it's IBM double-double.
+
+2026-07-10  Daniel Cerqueira  <dan.git@lispclub.com>
+
+	po: Update Portuguese Translation.
+	+ commit e516225da25ee6b1605e7c45fe5a5c63a3c7d322
+
+
+2026-06-25  NIIBE Yutaka  <gniibe@fsij.org>
+
+	tests: Skip a test when !HAVE_LONG_DOUBLE_WIDER.
+	+ commit bfdf7b0b7b62f4463451a7d5f8408cec75520dca
+	* configure.ac (AC_TYPE_LONG_DOUBLE_WIDER): New.
+	* tests/t-printf.c (check_large_float): Fix a typo.
+	[!HAVE_LONG_DOUBLE_WIDER]: Skip the LDBL_MAX test.
+
+2026-06-24  Werner Koch  <wk@gnupg.org>
+
+	w32: New function gpgrt_w32_set_errno.
+	+ commit e5148b95492855abc9e5786d7945ad82b780a440
+	* src/visibility.c (gpgrt_w32_set_errno): New.
+	* src/w32-add.h: Add function.
+	* src/gpg-error.def.in: Ditto.
+	* src/estream.c (_gpgrt_w32_set_errno): Return the windows error code.
+	* src/gpg-error.c (main): Add CMD_MAPW32ERR with name "mapw32err" and
+	implement it.
+
+2026-06-23  NIIBE Yutaka  <gniibe@fsij.org>
+
+	build: No use of awk with gen-lock-obj.sh.
+	+ commit 61d9a64f91aa89652265da97e32edee86d5fba45
+	* configure.ac: For invocation of gen-lock-obj.sh, use NM instead of
+	OBJDUMP, use no AWK.
+	* src/gen-lock-obj.sh: Use NM with option -P and -t d for portable
+	output in decimal.  No use of AWK, simply use cut.
+
 2026-05-07  Werner Koch  <wk@gnupg.org>
 
 	Release 1.61.

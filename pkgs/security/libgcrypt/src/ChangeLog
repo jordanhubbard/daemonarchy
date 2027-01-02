@@ -1,3 +1,809 @@
+2026-12-07  Werner Koch  <wk@gnupg.org>
+
+	Release 1.12.5.
+	+ commit d0aa72e24911a06b16bac41af4add878d136e941
+
+
+2026-12-04  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	tests/random: fix recursion on Windows when program path uses '/'
+	+ commit 56c445054390ccf6425801e09f6bb905477ba3cd
+	* tests/random.c (run_all_rng_tests): Do not prepend ".\" on W32 if
+	program path contains '/' or ':'.  Release cmdline with xfree.
+
+2026-12-03  Werner Koch  <wk@gnupg.org>
+
+	tests: Add some more tests to the testdrv.
+	+ commit 0b6126786b5baec0dd4c82d273c129569bb31121
+	* tests/testdrv.c (testpgms): Add t-ecdsa, t-sntrup761, t-kem.
+	  Disable some tests for Valgrind.
+
+	tests: Fix testdrv if random(6) is installed, add --valgrind option.
+	+ commit d1147d50e0a3e2c17b889ee24bfd4300ce7b4d4f
+	* tests/random.c (run_all_rng_tests): Prepend "./" id needed.
+	* tests/t-common.h (t_common_stpcpy): New helper.
+	(t_common_vstrconcat): New helper.
+	(xstrconcat): New.
+
+	* tests/testdrv.c (with_valgrind): New global var.
+	(my_vstrconcat): New.
+	(xstrconcat): New.
+	(my_spawn): Implement runnign under valgrind.
+	(main): Add option --valgrind.
+
+2026-12-03  NIIBE Yutaka  <gniibe@fsij.org>
+
+	cipher:kyber: Fix decapsulation key check.
+	+ commit c91dc064c5a2f1d2ffc7777b2e3ecdb7c1d1a6c7
+	* cipher/kyber-kdep.c (indcpa_dec): Move decapsulation key check to...
+	(crypto_kem_dec): ... here.  Use the memory at buf+KYBER_SYMBYTES to
+	skip the memcpy.
+
+2026-12-03  Werner Koch  <wk@gnupg.org>
+
+	sexp: Fix invalid read access after having copied a list.
+	+ commit 56f3cb2ea9cd1108658d2c35147d97a03cf39f1a
+	* src/sexp.c: Replace all use of mempcy(&n,...) by memcpy (&dlen,...)
+	  and having only DLEN of size DATALEN.
+
+2026-12-03  NIIBE Yutaka  <gniibe@fsij.org>
+
+	cipher:ecc:encrypt: Validate public key for Classic curves.
+	+ commit f69259e8a350c3f1e56042146f53218042866f09
+	* cipher/ecc.c (ecc_encrypt_raw): Public key Q should be on the curve.
+	Raise GPG_ERR_BROKEN_PUBKEY if not.
+
+	cipher:kem: Fix DHKEM constant for the one with X448.
+	+ commit 2f2a58beb0b96082a3ca5a37f743fa7e587e27db
+	* src/gcrypt.h.in (define GCRY_KEM_DHKEM448_SHARED_LEN): Fix the
+	value.
+
+	cipher:kem:kyber: Fix for transient-key generation.
+	+ commit 6266ce9a6d90a924662ab9b239e3861fb1f1699d
+	* cipher/kyber.c (kyber_keypair): Check EXTRA before dereference.
+
+2026-12-02  Werner Koch  <wk@gnupg.org>
+
+	kyber: Allow key generation using standard strong random.
+	+ commit 9e68214f7033ce321e23acde971a8c81af3414d1
+	* src/gcrypt-int.h (kem_genkey_extra_data_s): Add flag 'transient'.
+	* cipher/kem.c: Include pubkey-internal.h.
+	(kem_generate): Parse the flags parameter and set the new flag.
+	* cipher/kyber.c (kyber_keypair): With the the transient flag and no
+	  coins given use the faser random number generator.
+	* tests/keygen.c (TEST_TRANSIENT): New.
+	(check_kem_keys): Add tests for transient mode.
+
+2026-12-02  NIIBE Yutaka  <gniibe@fsij.org>
+
+	cipher:kem:kyber: Add input validations of FIPS 203.
+	+ commit 786c25c7bb00b2bb87f67881b0dd114876283890
+	* cipher/kem.c (_gcry_kem_encap): Return an error if not validated.
+	(_gcry_kem_decap): Likewise.
+	* cipher/kyber-common.c (poly_frombytes): Raise an error when an
+	integer is not in the valid range.
+	* cipher/kyber-kdep.c (polyvec_frombytes): Propagate an error of
+	poly_frombytes.
+	(unpack_pk, unpack_sk): Propagate an error of polyvec_frombytes.
+	(indcpa_enc, indcpa_dec): Add input validation.
+	(crypto_kem_enc_derand, crypto_kem_dec): Likewise.
+	* cipher/kyber.c (kyber_encap, kyber_decap): Likewise.
+	* cipher/kyber.h (kyber_encap, kyber_decap): Likewise.
+
+2026-12-01  Werner Koch  <wk@gnupg.org>
+
+	sexp: Avoid calling BUG() for a corrupted list.
+	+ commit d828a42af1654916ca27f831db1da403ade34083
+	* src/sexp.c (_gcry_sexp_find_token): Do not call BUG for a corrupted
+	  list.
+	(_gcry_sexp_nth): Ditto.
+
+	* tests/t-sexp.c (bug_8267): New.
+	(main): Call it.
+
+2026-11-30  NIIBE Yutaka  <gniibe@fsij.org>
+
+	malloc/malloc_secure: Allow zero size allocation.
+	+ commit f2fa86f1c33b8ecdcee2831e80bdb72479894e67
+	* src/stdmem.c (_gcry_private_malloc): Following the behavior of GNU C
+	library specific implementation, allow zero size allocation.
+	gpgrt_malloc in libgpg-error also does that.
+	(_gcry_private_malloc_secure): Likewise.
+
+2026-11-28  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	serpent-avx512-x86: use depth-optimized vpternlogd S-boxes.
+	+ commit f6a62bdd67546b80d009424e638e0be2d69b94a9
+	* cipher/serpent-avx512-x86.c (vpternlogd): New.
+	(SBOX0, SBOX0_INVERSE, SBOX1, SBOX1_INVERSE, SBOX2, SBOX2_INVERSE)
+	(SBOX3, SBOX3_INVERSE, SBOX4, SBOX4_INVERSE, SBOX5, SBOX5_INVERSE)
+	(SBOX6, SBOX6_INVERSE, SBOX7, SBOX7_INVERSE): Replace with ternary
+	logic circuits.
+
+2026-11-27  NIIBE Yutaka  <gniibe@fsij.org>
+
+	cipher:elgamal: Validate input public key in elg_verify.
+	+ commit 8fb4ef0089f2228deda5dc0bea92b42ba11e468e
+	* cipher/elgamal.c (elg_verify): Reject with GPG_ERR_BROKEN_PUBKEY.
+
+2026-11-26  Florian Bauckholt via Gcrypt-devel  <gcrypt-devel@gnupg.org>
+
+	mpi: Fix NULL pointer dereference in mpi_invm for a zero.
+	+ commit b1cde3c4f57a9bc2c6647699603a448c6ed1dda0
+	* mpi/mpi-inv.c (_gcry_mpi_invm): Check for an MPI without limbs.
+	* tests/mpitests.c (test_invm_cmpui): Add a test.
+
+	cipher:mldsa: Fix key generation without a seed.
+	+ commit fe5e9b8d981c7d7ba14ea2215972558e9d6d59be
+	* cipher/pubkey-dilithium.c (mldsa_generate): Check for
+	GPG_ERR_NO_OBJ to detect a missing seed.
+	* tests/t-mldsa.c (check_mldsa_genkey): New.
+	(main): Run 'check_mldsa_genkey'.
+
+2026-11-20  NIIBE Yutaka  <gniibe@fsij.org>
+
+	random:csprng: Fix clearing KEYPOOL.
+	+ commit f31c4bfa4fe1b915f4a62feea5000b3ed9f320e6
+	* random/random-csprng.c (read_pool): Clear the whole buffer.
+
+	cipher:kyber: Use NOINLINE_FUNC for crypto_kem_keypair_derand_*.
+	+ commit edec3ec85bfa23b742ef0c694ed13a3ba39cc2a5
+	* cipher/kyber.c (crypto_kem_keypair_derand_2): Add NOINLINE_FUNC.
+	(crypto_kem_keypair_derand_3): Ditto.
+	(crypto_kem_keypair_derand_4): Ditto.
+
+2026-11-17  NIIBE Yutaka  <gniibe@fsij.org>
+
+	cipher:kem:ecc: Use GCRYECC_FLAG_LEAST_LEAK.
+	+ commit cfb396db40fc8850cb86d5beb90fb7b5cdc9c34a
+	* cipher/ecc-ecdh.c (prepare_ec): Set GCRYECC_FLAG_LEAST_LEAK flag.
+
+2026-11-17  NIIBE Yutaka  <gniibe@fsij.org>
+	    David Seifert  <soap@gentoo.org>
+
+	ecc: Fix keygrip computation for SAFECURVE.
+	+ commit dd41190f7adb91c3a6e14d6ff21f0c9429ba4841
+	* cipher/ecc.c (compute_keygrip): Do not try to uncompress the point
+	for SAFECURVE.
+	* tests/keygrip.c (key_grips): Add a test vector.
+
+2026-11-07  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	tests/t-sntrup761: add checksum test from libntruprime.
+	+ commit 88563e87675c55d32e56a9d265134cb2e6349115
+	* tests/basic.c (NEED_MISMATCH): New.
+	(mismatch): Move to...
+	* tests/t-common.h (mismatch): ...here.
+	* tests/t-sntrup761.c (t_sntrup761_md_hash_buffer)
+	(t_sntrup761_ct_not_memequal, t_sntrup761_ct_memmov_cond): Implement
+	instead of stubbing.
+	(salsa20_block, checksum_clear, checksum_update, known_random)
+	(vector_random, corrupt_ciphertext, test_checksums): New.
+	(main): Run 'test_checksums'.
+
+	salsa20: allow setting block counter with 16-byte IV.
+	+ commit 6908b37af8062d616f5e8a911bdaee8a8fb5c10d
+	* cipher/salsa20-amd64.S (_gcry_salsa20_amd64_ivsetup): Load block
+	counter from IV.
+	* cipher/salsa20.c (SALSA20_CTR_SIZE): New.
+	(salsa20_ivsetup, salsa20_ivsetup_neon): Set block counter from IV.
+	(salsa20_setiv): Accept 16-byte IV.
+	* tests/basic.c (check_salsa20_block_counter): New.
+	(check_cipher_modes): Run 'check_salsa20_block_counter'.
+
+	sntrup761: fix implicit rejection key in decapsulation.
+	+ commit db693344a8be2e5e697ab030a3a5c5cbc8644600
+	* cipher/sntrup761.c (sntrup761_dec): Move 'rho' to 'r_enc' on reject
+	instead of 'r_enc ^ rho'.
+	* tests/t-kem.c (test_kem_sntrup761_reject): New.
+	(test_kem_sntrup761): Check rejection key.
+
+	aria: add x86_64 GFNI/AVX512 1-block implementation.
+	+ commit 8249d3c5561855a2beaf27c30eafbef4c6cc9f14
+	* cipher/aria-gfni-avx512-amd64.S (_gcry_aria_gfni_avx512_crypt_blk1):
+	New.
+	* cipher/aria.c [USE_GFNI_AVX512] (_gcry_aria_gfni_avx512_crypt_blk1):
+	New prototype.
+	(aria_crypt_uses_sboxes) [USE_GFNI_AVX512]: Handle GFNI/AVX512
+	implementation.
+	(aria_crypt) [USE_GFNI_AVX512]: Use GFNI/AVX512 1-block implementation
+	if supported by CPU.
+
+	aria: add x86_64 GFNI/AVX 1-block implementation.
+	+ commit b726dac1b3f845f19a182c4ff1eed6c53dd4b5aa
+	* cipher/aria-aesni-avx-amd64.S (_gcry_aria_gfni_avx_crypt_blk1): New.
+	* cipher/aria.c [USE_GFNI_AVX] (_gcry_aria_gfni_avx_crypt_blk1): New
+	prototype.
+	(aria_crypt_uses_sboxes) [USE_GFNI_AVX]: Handle GFNI/AVX implementation.
+	(aria_crypt) [USE_GFNI_AVX]: Use GFNI/AVX 1-block implementation if
+	supported by CPU.
+
+	aria: add x86_64 AESNI/AVX 1-block implementation.
+	+ commit 911d22470544790df6fa4716574678b99341f00f
+	* cipher/aria-aesni-avx-amd64.S (filter_8bit_split): New.
+	(filter_8bit): Use filter_8bit_split.
+	(_gcry_aria_aesni_avx_crypt_blk1): New.
+	* cipher/aria.c [USE_AESNI_AVX] (_gcry_aria_aesni_avx_crypt_blk1): New
+	prototype.
+	(aria_crypt_uses_sboxes): New.
+	(aria_crypt) [USE_AESNI_AVX]: Use AESNI/AVX 1-block implementation if
+	supported by CPU.
+	(aria_encrypt, aria_decrypt, _gcry_aria_cbc_enc, _gcry_aria_cfb_enc):
+	Prefetch sbox tables only if used.
+
+	aria: use little-endian word order for encrypt/decrypt.
+	+ commit b7b5861d58748b462ef9d5878bfe5bdb1d96a65b
+	* cipher/aria-aesni-avx-amd64.S (aria_ark_8way): Use plain byte order
+	for round key.
+	* cipher/aria-aesni-avx2-amd64.S (aria_ark_8way): Likewise.
+	* cipher/aria-gfni-avx512-amd64.S (aria_ark_16way): Likewise.
+	* cipher/aria.c (key_rc, sboxes): Convert to little-endian.
+	(bswap16x2): New.
+	(get_u8, make_u32, aria_m, aria_last_round): Adjust for little-endian
+	words.
+	(aria_diff_byte): Use bswap16x2; make always inline.
+	(aria_gsrk): Byte-swap output round key.
+	(aria_set_encrypt_key): Load key as little-endian; byte-swap w0..w3
+	before aria_gsrk.
+	(aria_crypt, aria_crypt_2blks): Load and store blocks as little-endian.
+
+2026-11-05  Werner Koch  <wk@gnupg.org>
+
+	Add OIDs for AESWRAP and GCRY_PK_MLKEM.
+	+ commit 87e30dc3fd83cfcc615710b8a8bd08685e5f6f72
+	* cipher/rijndael.c (rijndael_oids): Add OID for AESWRAP.
+	(rijndael192_oids, rijndael256_oids): Ditto.
+	* src/gcrypt.h.in (GCRY_PK_MLKEM): New identifier.
+
+2026-11-05  NIIBE Yutaka  <gniibe@fsij.org>
+
+	random: Make sure GCRYCTL_CLOSE_RANDOM_DEVICE finish nonce buffer.
+	+ commit af306819c9c4bbcefe1eea727444630de159e8bc
+	* random/random.c (finalize_nonce_buffer): New.
+	(_gcry_random_close_fds): Call finalize_nonce_buffer.
+	(nonce_buffer_initialized): Let it out of the create_nonce function.
+	(finalize_nonce_buffer): New.
+
+2026-11-01  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	camellia-gfni-avx512: speed up 1-block implementation.
+	+ commit 53742c7e60f5959dc7416963249bc3164aa9f979
+	* cipher/camellia-gfni-avx512-amd64.S (camellia_f_gfni)
+	(preload_camellia_f_consts, do_camellia_f)
+	(preload_camellia_key_consts, add_roundkey_blk1, do_fls_blk1)
+	(.Lsp1mask_swap32_gfni, .Lsp2mask_swap32_gfni, .Lsp3mask_swap32_gfni)
+	(.Lsp4mask_swap32_gfni): Remove.
+	(RPOST14, RPOST2, RPOST3, RBSWAP, RCM14, RCM2, RCM3, RM1A, RM1B, RM2A)
+	(RM2B, RM3A, RM3B, RM4A, RM4B, RPRE, RPINV, RSEL, RCX, RKC)
+	(preload_blk1_consts, to_prefiltered, from_prefiltered, p_xor_blk1)
+	(roundsm_blk1_first, roundsm_blk1_last)
+	(.Lsp1mask_a_gfni, .Lsp1mask_b_gfni, .Lsp2mask_a_gfni, .Lsp2mask_b_gfni)
+	(.Lsp3mask_a_gfni, .Lsp3mask_b_gfni, .Lsp4mask_a_gfni, .Lsp4mask_b_gfni)
+	(.Lsel_s4_hi, .Lbswap32_dup, .Lpre_s123_s4, .Lpre_inv_s123_s4)
+	(.Lpre_inv_const, .Lcm_s14, .Lcm_s2, .Lcm_s3, .Lpost_const): New.
+	(roundsm_blk1, two_roundsm_blk1, enc_rounds_blk1, dec_rounds_blk1)
+	(fls_blk1, inpack_blk1, outunpack_blk1, clear_regs_blk1): Keep block
+	halves in pre-filtered form.
+	(_gcry_camellia_gfni_avx512_enc_blk1)
+	(_gcry_camellia_gfni_avx512_dec_blk1): Update for above.
+
+2026-10-22  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	tests/testdrv: fix const qualifier warning with C23 strrchr.
+	+ commit 082469dfe32f849cd4db1374cf92efcf14922f52
+	* tests/testdrv.c (my_spawn): Cast result of 'strrchr' to 'char *'.
+
+2026-10-21  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	twofish: add bulk CTR32LE mode for GCM-SIV.
+	+ commit 9c2ba22b2681295081f9b9f5be81d44209cbb1ee
+	* cipher/twofish.c (_gcry_twofish_ctr32le_enc): New.
+	(twofish_setkey): Setup 'ctr32le_enc' bulk function.
+
+	tests/basic: add GCM-SIV bulk test for all 128-bit block ciphers.
+	+ commit 373c57e0cc0214f957981d1c916cebeeb6147ec5
+	* tests/basic.c (cipher_gcm_siv_bulk_test): New.
+	(check_ciphers): Run GCM-SIV bulk test.
+
+	cipher: keep context copy for reset only for ciphers that need it.
+	+ commit 2943a6b08ed7ab9a131a66dbf9967299516c8dce
+	* cipher/arcfour.c (_gcry_cipher_spec_arcfour): Set
+	'restore_ctx_on_reset' flag.
+	* cipher/chacha20.c (_gcry_cipher_spec_chacha20): Likewise.
+	* cipher/gost28147.c (_gcry_cipher_spec_gost28147_mesh): Likewise.
+	* cipher/salsa20.c (_gcry_cipher_spec_salsa20)
+	(_gcry_cipher_spec_salsa20r12): Likewise.
+	* cipher/cipher-internal.h (gcry_cipher_handle): Update comment for
+	context copy.
+	* cipher/cipher.c (_gcry_cipher_open_internal): Allocate context copy
+	only for ciphers with 'restore_ctx_on_reset'.
+	(cipher_setkey, cipher_reset): Copy and restore context only for
+	ciphers with 'restore_ctx_on_reset'.
+	* src/cipher-proto.h (gcry_cipher_spec_t): Add 'restore_ctx_on_reset'
+	flag.
+
+2026-10-18  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	rijndael-riscv-zvkned: use Zvbc for XTS tweak multiplication.
+	+ commit 1ff517245292421015180c29c43f16c82c6376da
+	* cipher/Makefile.am (riscv_vector_crypto_aes_cflags): Add Zvbc.
+	* cipher/rijndael-riscv-zvkned.c (DEFINE_XTS_GFMUL_POW): Add 'use_zvbc'
+	parameter; use vclmul for reduction if 'use_zvbc'.
+	(aes_riscv_xts_crypt): Add 'use_zvbc' parameter.
+	(_gcry_aes_riscv_zvkned_xts_crypt): Pass zero 'use_zvbc'.
+	(_gcry_aes_riscv_zvkned_zvbc_xts_crypt): New.
+	* cipher/rijndael.c (_gcry_aes_riscv_zvkned_zvbc_xts_crypt): New.
+	(do_setkey) [USE_RISCV_V_CRYPTO]: Use Zvbc XTS implementation if
+	supported by HW.
+	* configure.ac (GCRY_RISCV_VECTOR_CRYPTO_INTRINSICS_TEST): Add vclmul
+	intrinsics test.
+	* doc/gcrypt.texi: Add "riscv-zvbc".
+	* src/g10lib.h [HAVE_CPU_ARCH_RISCV] (HWF_RISCV_ZVBC): New.
+	* src/hwf-riscv.c (HWF_RISCV_HWPROBE_EXT_ZVBC): New.
+	(hwprobe_features): Add Zvbc.
+	* src/hwfeatures.c (hwflist) [HAVE_CPU_ARCH_RISCV]: Add "riscv-zvbc".
+
+	rijndael-riscv-zvkned: shorten CBC/CFB encryption dependency chain.
+	+ commit 5de420210c91ad398491bec36d3b2b8d19cead19
+	* cipher/rijndael-riscv-zvkned.c (_gcry_aes_riscv_zvkned_cfb_enc)
+	(_gcry_aes_riscv_zvkned_cbc_enc): Merge first round key and next input
+	block to last round key and use AES_CRYPT_NO_RK0.
+
+	sha1: add RISC-V Zvkb intrinsics implementation.
+	+ commit 5b9305f2ab7af16e88ce3d095303f4bb9d0f88ac
+	* cipher/Makefile.am: Add 'sha1-riscv-zvkb.c' and 'sha1-riscv-zvkb.h'.
+	* cipher/sha1-riscv-zvkb.c: New.
+	* cipher/sha1-riscv-zvkb.h: New.
+	* cipher/sha1.c (USE_RISCV_V_CRYPTO): New.
+	[USE_RISCV_V_CRYPTO] (_gcry_sha1_riscv_v_check_hw)
+	(_gcry_sha1_transform_riscv_zvkb, do_sha1_transform_riscv_zvkb): New.
+	(sha1_init) [USE_RISCV_V_CRYPTO]: Enable new implementation if supported
+	by HW.
+	* configure.ac: Add 'sha1-riscv-zvkb.lo'.
+
+2026-10-17  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	simd-common-riscv: faster vector register clearing.
+	+ commit 47199374ce7f469217c188222cf36f3696488231
+	* cipher/simd-common-riscv.h (clear_vec_regs): Clear registers with
+	four independent LMUL=8 'vmv.v.i' instructions.
+
+	cipher-gcm-riscv-zvkg: use fractional LMUL for POLYVAL byte reversal.
+	+ commit 594c6a9ff7431a2cc453c4e14419428a848b4c60
+	* cipher/cipher-gcm-riscv-zvkg.c (cast_u32m1_u8m1, bswap128_u32m1):
+	Remove.
+	(cast_u8mf2_u32m1, cast_u8mf4_u32m1, cast_u8mf8_u32m1, bswap128_arr)
+	(POLYVAL_LOOP): New.
+	(_gcry_polyval_riscv_zvkg): Use POLYVAL_LOOP with LMUL selected by
+	VLEN.
+
+	rijndael-vp-riscv: use LMUL that gives 128-bit register group.
+	+ commit 36afb1042e5bfc260b76d9f3c4c94b1628d32304
+	* cipher/Makefile.am: Add 'rijndael-vp-riscv.h',
+	'rijndael-vp-riscv-mf2.c', 'rijndael-vp-riscv-mf4.c' and
+	'rijndael-vp-riscv-mf8.c'.
+	* cipher/rijndael-internal.h (rijndael_setkeyfn_t): New.
+	* cipher/rijndael-vp-riscv-mf2.c: New.
+	* cipher/rijndael-vp-riscv-mf4.c: New.
+	* cipher/rijndael-vp-riscv-mf8.c: New.
+	* cipher/rijndael-vp-riscv.h: New.
+	* cipher/rijndael-vp-riscv.c: Move SIMD128 macros and function names to
+	'rijndael-vp-riscv.h' and build LMUL=1 variant.
+	(_gcry_aes_vp_riscv_setup_acceleration): Add 'hw_setkey' and 'bulk_ops'
+	parameters and setup functions from variant selected by VLEN.
+	* cipher/rijndael-vp-simd128.h [HAVE_SIMD256]: Remove.
+	(FUNC_CFB_ENC, FUNC_CBC_ENC, FUNC_CTR_ENC, FUNC_CTR32LE_ENC)
+	(FUNC_CFB_DEC, FUNC_CBC_DEC): Use bulk function prototypes.
+	(aes_simd128_ecb_enc, aes_simd128_ecb_dec): Make static.
+	* cipher/rijndael.c [USE_VP_RISCV] (_gcry_aes_vp_riscv_do_setkey)
+	(_gcry_aes_vp_riscv_prepare_decryption, _gcry_aes_vp_riscv_encrypt)
+	(_gcry_aes_vp_riscv_decrypt, _gcry_aes_vp_riscv_cfb_enc)
+	(_gcry_aes_vp_riscv_cbc_enc, _gcry_aes_vp_riscv_ctr_enc)
+	(_gcry_aes_vp_riscv_ctr32le_enc, _gcry_aes_vp_riscv_cfb_dec)
+	(_gcry_aes_vp_riscv_cbc_dec, _gcry_aes_vp_riscv_ocb_crypt)
+	(_gcry_aes_vp_riscv_ocb_auth, _gcry_aes_vp_riscv_ecb_crypt)
+	(_gcry_aes_vp_riscv_xts_crypt): Remove.
+	(_gcry_aes_vp_riscv_setup_acceleration): Add 'hw_setkey' and 'bulk_ops'
+	parameters.
+	(do_setkey) [USE_VP_RISCV]: Move function setup to
+	_gcry_aes_vp_riscv_setup_acceleration.
+	* configure.ac: Add 'rijndael-vp-riscv-mf2.lo',
+	'rijndael-vp-riscv-mf4.lo' and 'rijndael-vp-riscv-mf8.lo'.
+
+	rijndael-riscv-zvkned: optimize OCB offset generation.
+	+ commit ef60228ca204a621842d0f3706dae489d708d0c1
+	* cipher/rijndael-riscv-zvkned.c (xor_broadcast128_u32m1)
+	(xor_broadcast128_u32m2, xor_broadcast128_u32m4)
+	(xor_fold_u32m4_u32m1_tu, xor_fold_u32m2_u32m1_tu)
+	(xor_fold_u32m1_u32m1_tu, lo128_u32m2, lo128_u32m4, set_last_block_m1)
+	(set_last_block_m2, set_last_block_m4, ocb_offsets_m2)
+	(ocb_offset_table_m4, ocb_group_delta_top, ocb_table_offsets_m1)
+	(ocb_table_offsets_m2, ocb_table_offsets_m4): New.
+	(AES_CRYPT_NO_RK0): New.
+	(AES_CRYPT): Use AES_CRYPT_NO_RK0.
+	(ocb_offsets_m1): Take maximum number of blocks per LMUL=1 instead of
+	vector length.
+	(aes_riscv_ocb_crypt): Use offset table for LMUL=4 processing; process
+	remaining blocks as single chunk with smallest LMUL that fits; merge
+	first round key to offsets and last round key; accumulate checksum
+	directly to LMUL=1.
+
+	sm4: add RISC-V Zvksed intrinsics implementation.
+	+ commit 6a109da7b01782dfbf89429f20cf1f6cabef6941
+	* cipher/Makefile.am: Add 'sm4-riscv-zvksed-zvkb.c' and
+	'sm4-riscv-zvksed-zvkb.h'.
+	(riscv_vector_crypto_sm4_cflags): New.
+	* cipher/sm4-riscv-zvksed-zvkb.c: New.
+	* cipher/sm4-riscv-zvksed-zvkb.h: New.
+	* cipher/sm4.c (USE_RISCV_V_CRYPTO): New.
+	(SM4_context) [USE_RISCV_V_CRYPTO]: Add 'use_riscv_zvksed'.
+	[USE_RISCV_V_CRYPTO] (_gcry_sm4_riscv_v_check_hw)
+	(_gcry_sm4_riscv_zvksed_expand_key, _gcry_sm4_riscv_zvksed_crypt)
+	(_gcry_sm4_riscv_zvksed_ctr_enc, _gcry_sm4_riscv_zvksed_cbc_dec)
+	(_gcry_sm4_riscv_zvksed_cfb_dec, sm4_riscv_zvksed_crypt_blk1_16): New.
+	(sm4_expand_key, sm4_encrypt, sm4_decrypt, sm4_get_crypt_blk1_16_fn)
+	(_gcry_sm4_ctr_enc, _gcry_sm4_cbc_dec, _gcry_sm4_cfb_dec)
+	(sm4_crypt_blk1_32) [USE_RISCV_V_CRYPTO]: Add RISC-V Zvksed code-path.
+	(sm4_setkey) [USE_RISCV_V_CRYPTO]: Enable new implementation if supported
+	by HW.
+	* configure.ac: Add 'sm4-riscv-zvksed-zvkb.lo'.
+	(GCRY_RISCV_VECTOR_CRYPTO_INTRINSICS_TEST): Add SM4 intrinsics test.
+	(HAVE_BROKEN_VSM4R_VS_INTRINSIC): New check.
+	* doc/gcrypt.texi: Add "riscv-zvksed".
+	* src/g10lib.h [HAVE_CPU_ARCH_RISCV] (HWF_RISCV_ZVKSED): New.
+	(HWF_RISCV_ZVKSH): Move to bit 11.
+	* src/hwf-riscv.c (HWF_RISCV_HWPROBE_EXT_ZVKSED): New.
+	(hwprobe_features): Add Zvksed.
+	* src/hwfeatures.c (hwflist) [HAVE_CPU_ARCH_RISCV]: Add "riscv-zvksed".
+
+	sm3: add RISC-V Zvksh intrinsics implementation.
+	+ commit 10c9ec3413ad7950d28d84465824874e4b07df79
+	* cipher/Makefile.am: Add 'sm3-riscv-zvksh-zvkb.c',
+	'sm3-riscv-zvksh-zvkb-m1.c' and 'sm3-riscv-zvksh-zvkb.h'.
+	(riscv_vector_crypto_sm3_cflags)
+	(riscv_vector_crypto_sm3_m1_cflags): New.
+	* cipher/sm3-riscv-zvksh-zvkb.c: New.
+	* cipher/sm3-riscv-zvksh-zvkb-m1.c: New.
+	* cipher/sm3-riscv-zvksh-zvkb.h: New.
+	* cipher/sm3.c (USE_RISCV_V_CRYPTO): New.
+	[USE_RISCV_V_CRYPTO] (_gcry_sm3_riscv_v_check_hw)
+	(_gcry_sm3_transform_riscv_zvksh_zvkb)
+	(do_sm3_transform_riscv_zvksh): New.
+	(sm3_init) [USE_RISCV_V_CRYPTO]: Enable new implementation if supported
+	by HW.
+	* configure.ac: Add 'sm3-riscv-zvksh-zvkb.lo' and
+	'sm3-riscv-zvksh-zvkb-m1.lo'.
+	(GCRY_RISCV_VECTOR_CRYPTO_INTRINSICS_TEST): Add SM3 intrinsics test.
+	* doc/gcrypt.texi: Add "riscv-zvksh".
+	* src/g10lib.h [HAVE_CPU_ARCH_RISCV] (HWF_RISCV_ZVKSH): New.
+	* src/hwf-riscv.c (HWF_RISCV_HWPROBE_EXT_ZVKSH): New.
+	(hwprobe_features): Add Zvksh.
+	* src/hwfeatures.c (hwflist) [HAVE_CPU_ARCH_RISCV]: Add "riscv-zvksh".
+
+	sha2-riscv-zvknh: note fractional LMUL blocked by QEMU bug.
+	+ commit 7e6650a739dc6a6d36e453be4575501e80d68604
+	* cipher/sha256-riscv-zvknha-zvkb.c (sha256_transform_zvknha_zvkb): Add
+	note on fractional LMUL.
+	* cipher/sha512-riscv-zvknhb-zvkb.c
+	(_gcry_sha512_transform_riscv_zvknhb_zvkb): Likewise.
+
+	sha512-riscv-zvknhb-zvkb: use LMUL=1 with VLEN>=256.
+	+ commit 496a786517ba412188e5fabd71297c3869a549e2
+	* cipher/Makefile.am (EXTRA_libcipher_la_SOURCES): Add
+	'sha512-riscv-zvknhb-zvkb.h' and 'sha512-riscv-zvknhb-zvkb-m1.c'.
+	(riscv_vector_crypto_sha_cflags): Remove.
+	(riscv_vector_crypto_sha256_cflags)
+	(riscv_vector_crypto_sha512_cflags)
+	(riscv_vector_crypto_sha512_m1_cflags): New.
+	* cipher/sha512-riscv-zvknhb-zvkb.c (working_vsha2cl_vv_u64m2)
+	(QUAD_ROUND_W_SCHED, QUAD_ROUND_NO_SCHED, load_and_swap)
+	(sha512_transform_zvknhb_zvkb): Move to 'sha512-riscv-zvknhb-zvkb.h'.
+	(_gcry_sha512_transform_riscv_zvknhb_zvkb): Use LMUL=1 variant when
+	VLEN>=256.
+	* cipher/sha512-riscv-zvknhb-zvkb-m1.c: New.
+	* cipher/sha512-riscv-zvknhb-zvkb.h: New template for LMUL=1 and LMUL=2
+	transform functions; prepare K+W for next quad-round ahead of use.
+	* configure.ac: Add 'sha512-riscv-zvknhb-zvkb-m1.lo'.
+	(GCRY_RISCV_VECTOR_CRYPTO_INTRINSICS_TEST): Add LMUL=1 SHA-512
+	intrinsics to 'test_sha2'.
+	(MARCH_RVA23U64_WITH_VEC_CRYPTO): Add 'zvl256b'.
+
+	poly1305: add RISC-V vector intrinsics implementation.
+	+ commit 5f5a04da8f3bed2e39d7d9d648bf6d46f6d2ac71
+	* LICENSES: Add 'cipher/poly1305-riscv-v.c'.
+	* cipher/Makefile.am: Add 'poly1305-riscv-v.c' and handling for
+	'poly1305-riscv-v.o' and 'poly1305-riscv-v.lo'.
+	* cipher/poly1305-internal.h (POLY1305_USE_RISCV_V): New.
+	(poly1305_context_s) [POLY1305_USE_RISCV_V]: Add 'use_riscv_v',
+	'riscv_v_npowers' and 'riscv_v_powers'.
+	* cipher/poly1305-riscv-v.c: New.
+	* cipher/poly1305.c [POLY1305_USE_RISCV_V] (_gcry_poly1305_riscv_v_blocks)
+	(_gcry_poly1305_riscv_v_check_hw): New.
+	(poly1305_init) [POLY1305_USE_RISCV_V]: Add HW feature detection for
+	RISC-V vector implementation.
+	(poly1305_blocks) [POLY1305_USE_RISCV_V]: Add RISC-V vector code path.
+	* configure.ac: Add 'poly1305-riscv-v.lo'.
+
+	chacha20-riscv: use generic C for less than four remaining blocks.
+	+ commit dfb7d0fccde7e8306abbf635489c0b3b1208d4ee
+	* cipher/chacha20-riscv-rvv.h (WORD_ROL, QUARTERROUND4_2, QUARTERROUND4)
+	(ADD_U64, unaligned_load_u32m1, unaligned_store_u32m1): Remove.
+	(chacha20_rvv_blocks): Remove 1 to 3 block code-path; return number of
+	processed blocks.
+	* cipher/chacha20-riscv-v.c (_gcry_chacha20_riscv_v_blocks): Return
+	number of processed blocks.
+	* cipher/chacha20-riscv-zvkb.c (_gcry_chacha20_riscv_zvkb_blocks):
+	Likewise.
+	* cipher/chacha20.c (_gcry_chacha20_riscv_v_blocks)
+	(_gcry_chacha20_riscv_zvkb_blocks): Change return type to size_t.
+	(chacha20_blocks) [USE_RISCV_V, USE_RISCV_ZVKB]: Use vector
+	implementation only for 4 or more blocks and process remaining blocks
+	with generic C.
+
+	chacha20-riscv: use 4-field segment load/store in multi-block path.
+	+ commit d7f63cf7790d3862de657938e5b14c510aa89b9c
+	* cipher/chacha20-riscv-rvv.h (vxor_v_u32m1_u32m1x8): Replace with...
+	(vxor_v_u32m1_u32m1x4): ... this.
+	(unaligned_vlsseg8e32_v_u32m1x8): Replace with...
+	(unaligned_vlsseg4e32_v_u32m1x4): ... this.
+	(unaligned_vssseg8e32_v_u32m1x8): Replace with...
+	(unaligned_vssseg4e32_v_u32m1x4): ... this.
+	(chacha20_rvv_blocks): Use 4-field strided segment loads and stores
+	instead of 8-field.
+
+	chacha20: add RISC-V Zvkb intrinsics implementation.
+	+ commit 99e3d7d16088a2666ad261aeca4280dd9c616f54
+	* cipher/Makefile.am: Add 'chacha20-riscv-zvkb.c' and
+	'chacha20-riscv-rvv.h'; add 'riscv_vector_crypto_zvkb_cflags' handling
+	for 'chacha20-riscv-zvkb.o' and 'chacha20-riscv-zvkb.lo'.
+	* cipher/chacha20-riscv-rvv.h: New, implementation moved from
+	'chacha20-riscv-v.c'.
+	(LOAD_GATHER_ROTATE_CONSTANTS): New.
+	* cipher/chacha20-riscv-v.c: Move implementation to
+	'chacha20-riscv-rvv.h'.
+	* cipher/chacha20-riscv-zvkb.c: New.
+	* cipher/chacha20.c (USE_RISCV_ZVKB): New.
+	(CHACHA20_context_s): Add 'use_riscv_zvkb'.
+	[USE_RISCV_ZVKB] (_gcry_chacha20_riscv_zvkb_blocks): New.
+	(chacha20_blocks) [USE_RISCV_ZVKB]: Add RISC-V Zvkb code path.
+	(chacha20_do_setkey) [USE_RISCV_ZVKB]: Add HW feature detection for
+	RISC-V Zvkb implementation.
+	* configure.ac (GCRY_RISCV_VECTOR_CRYPTO_INTRINSICS_TEST): Add
+	vector rotate test.
+	Add 'chacha20-riscv-zvkb.lo'.
+
+	tests/bench-slope: add --buf-start option.
+	+ commit 5b6e5587fa0becb2b5b0a82855129894e311a5a1
+	* tests/bench-slope.c (BUF_END_SIZE): Remove.
+	(BUF_RANGE_SIZE, buf_start_size): New.
+	(bench_encrypt_init, bench_xts_encrypt_init, bench_hash_init)
+	(bench_mac_init): Use 'buf_start_size' and 'BUF_RANGE_SIZE' for buffer
+	size range.
+	(print_help): Add '--buf-start'.
+	(main): Parse '--buf-start'.
+
+2026-10-12  Werner Koch  <wk@gnupg.org>
+
+	dilithium: Allow signing from unexpanded private key.
+	+ commit 07ed44f431e3117a8c6101cd37360578d8c95e97
+	* cipher/pubkey-dilithium.c (mldsa_sign): Add fallback to use the
+	  unexpanded private key.
+
+	dilithium: Allow for an empty label parameter also for signing.
+	+ commit b161a19729f4eb2151ad26b2898c51c3d6dc63c7
+	* cipher/dilithium.c (dilithium_sign): Handle CTXLEN 0.
+
+	dilithium: Allow for an empty label parameter.
+	+ commit 57d00b4121e638df7cea1659c909335fdf258678
+	* cipher/dilithium.c (dilithium_verify): Allow empty label.
+	* cipher/pubkey-dilithium.c: Indentation fix.
+
+	doc: Adjust upload rule to the new new server.
+	+ commit 07df394cba20a553ea360d643b1c6a119576175f
+	* doc/Makefile.am (online): Use global envvar USER for uploading and
+	  change server name.
+	* configure.ac: Typ fix.
+
+2026-10-11  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	cipher: add dependency tracking to custom compile rules.
+	+ commit df7af3571744bc8d0d45b46c5b73f300ee447410
+	* cipher/Makefile.am (custom_depflags, custom_depfile_o)
+	(custom_depfile_lo): New.
+	(tiger.o, tiger.lo): Use custom_depflags and custom_depfile_*.
+	(rijndael-aesni.o, rijndael-aesni.lo, rijndael-ssse3-amd64.o)
+	(rijndael-ssse3-amd64.lo, ...): Likewise.
+
+	rijndael-vaes: simplify OCB L-array setup.
+	+ commit 526defdb7737e9c4712a4099c0751406597e4f22
+	* cipher/rijndael-vaes-avx2-amd64.S (_gcry_vaes_avx2_ocb_crypt_amd64):
+	Build L-array table from broadcast L values with XOR and blend; avoid
+	loading first round key twice.
+	* cipher/rijndael-vaes-avx512-amd64.S
+	(_gcry_vaes_avx512_ocb_aligned_crypt_amd64): Derive L-array vectors from
+	earlier vectors by XOR with broadcast L pairs; avoid loading first round
+	key twice.
+
+	hwf-x86: detect Zen5 by family and model.
+	+ commit b333d8a00a2de820d38a7d2efc79750d1e4401d0
+	* src/hwf-x86.c (detect_x86_gnuc): Remove AVX512_BMM check; enable
+	Zen5 tuning based on AMD family and model.
+
+	poly1305-avx512: fix lost carry and bit 130 in base 2^44 conversions.
+	+ commit 87714ba050304926c1a1b717c60ff981ed25ba4c
+	* cipher/poly1305-amd64-avx512.S (POLY1305_BLOCKS): Use add with
+	carry instead of OR for combining first and second limb.  Do not mask
+	third limb of accumulator and R^4 to 42 bits.
+	* tests/basic.c (check_one_mac): Add mode for writing data in two
+	parts.
+	(check_mac): Use two part writes; add crafted Poly1305 test vectors.
+
+	poly1305-p10le: fix lost carry in conversion from base 2^26.
+	+ commit 3a7a156a4e69c1fdcabe04b245193a00413ae453
+	* cipher/poly1305-p10le.s (gcry_poly1305_p10le_4blocks): Propagate
+	carry through second, third and fourth limb before combining limbs
+	with OR.
+
+2026-10-02  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	rijndael-riscv-zvkned: VLEN agnostic bulk block processing.
+	+ commit 9ba858774086ce3c4180d8827198eb41f07443ba
+	* cipher/rijndael-riscv-zvkned.c (cast_u8m1_u64m1, cast_u64m1_i64m1)
+	(cast_i64m1_u64m1, memory_barrier_with_vec, bswap128_u32m1)
+	(unaligned_load_u64m1, merge_4x_u32m1_to_u32m4)
+	(split_u32m4_to_4x_u32m1, xts_gfmul_byA): Remove.
+	(broadcast128_u32m1_u32m1, nblocks_to_nblocks_per_m1, ocb_offsets_m1)
+	(XTS_GFMUL_POW_MAX_SHIFT, DEFINE_XTS_GFMUL_POW): New.
+	(ROUND_KEY_VARIABLES, PRELOAD_ROUND_KEYS): Move rk10-rk13 to ...
+	(ROUND_KEY_VARIABLES_RK10_13, PRELOAD_ROUND_KEYS_RK10_13): ... these.
+	(PRELOAD_ROUND_KEYS): Remove vl parameter.
+	(LOAD_KEY, GET_PRELOADED_KEY): New.
+	(AES_CRYPT): Add key loader and round key pointer parameters; split
+	inline assembly variant to separate statements for rounds 0-9, 10-11,
+	12-13 and last round.
+	(do_prepare_decryption): Read all round keys to registers before
+	writing reversed key schedule.
+	(aes_riscv_ocb_enc, aes_riscv_ocb_dec): Merge to ...
+	(aes_riscv_ocb_crypt): ... this; handle authentication mode too.
+	(_gcry_aes_riscv_zvkned_ocb_auth): Use 'aes_riscv_ocb_crypt'.
+	(aes_riscv_xts_enc, aes_riscv_xts_dec): Merge to ...
+	(aes_riscv_xts_crypt): ... this; build tweaks with doubling ladder.
+	(aes_riscv_zvkned_ecb_crypt, _gcry_aes_riscv_zvkned_cbc_dec)
+	(_gcry_aes_riscv_zvkned_cfb_dec, _gcry_aes_riscv_zvkned_ctr_enc)
+	(_gcry_aes_riscv_zvkned_ctr32le_enc): Process m4/m2/m1 block groups
+	sized by VLEN instead of fixed four blocks.
+	(_gcry_aes_riscv_zvkned_cfb_enc): Use 'PRELOAD_ROUND_KEYS_RK10_13';
+	load next input block before storing current block.
+	(_gcry_aes_riscv_zvkned_cbc_enc): Use 'PRELOAD_ROUND_KEYS_RK10_13';
+	load next input block before encrypting current block.
+	* cipher/rijndael.c (do_setkey): Require Zvkb for Zvkned
+	implementation.
+
+	hwf-riscv: detect Zvkb also from Zvbb.
+	+ commit 0939eb9571c9971e15881ce501b6038d1a122a17
+	* src/hwf-riscv.c (HWF_RISCV_HWPROBE_EXT_ZVBB): New.
+	(hwprobe_features): Map Zvbb to HWF_RISCV_ZVKB.
+
+2026-09-28  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	aarch64-asm: use common CLEAR_REG definition.
+	+ commit c2283d83f59f1574c67309dc059cad98976ccf08
+	* cipher/asm-common-aarch64.h (CLEAR_REG): Accept variadic arguments.
+	* cipher/chacha20-aarch64.S (clear): Remove; use CLEAR_REG.
+	* cipher/rijndael-armv8-aarch64-ce.S (CLEAR_REG): Remove.
+	* cipher/sha1-armv8-aarch64-ce.S: Likewise.
+	* cipher/sha256-armv8-aarch64-ce.S: Likewise.
+	* cipher/sha512-armv8-aarch64-ce.S: Likewise.
+	* cipher/sm3-aarch64.S (clear_vec): Remove; use CLEAR_REG.
+
+	build: set symbol underscore prefix for all Darwin hosts.
+	+ commit 4b5d15be6509d888bb21e75d1d82d9f301706629
+	* acinclude.m4 (GNUPG_SYS_SYMBOL_UNDERSCORE): Set underscore prefix
+	for all Darwin hosts.
+
+2026-09-27  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	aarch64-asm: fix macOS build and enable asm implementations.
+	+ commit 2175f338d139eaf875fd4dbc5cc80c25a662520b
+	* build-aux/darwin-aarch64-as.sh: New.
+	* Makefile.am (EXTRA_DIST): Add 'build-aux/darwin-aarch64-as.sh'.
+	* cipher/Makefile.am (CLEANFILES): Add '*-darwin.s'.
+	* mpi/Makefile.am (CLEANFILES): New.
+	* configure.ac [*-apple-darwin*] (CCAS): Use 'darwin-aarch64-as.sh'
+	wrapper on macOS AArch64.
+	(GNUPG_SYS_SYMBOL_UNDERSCORE): Move before assembler checks.
+	(symbol_prefix): New.
+	(gcry_cv_gcc_aarch64_platform_as_ok)
+	(gcry_cv_gcc_inline_asm_aarch64_neon)
+	(gcry_cv_gcc_inline_asm_aarch64_crypto)
+	(gcry_cv_gcc_inline_asm_aarch64_sve)
+	(gcry_cv_gcc_inline_asm_aarch64_sve2)
+	(gcry_cv_gcc_inline_asm_aarch64_sha3_sha512_sm3_sm4): Add symbol
+	prefix to test function label.
+	* acinclude.m4 (GNUPG_SYS_SYMBOL_UNDERSCORE): Set underscore prefix
+	for AArch64 Darwin.
+	* cipher/asm-common-aarch64.h [__APPLE__] (SECTION_RODATA): New.
+	[__APPLE__] (GET_DATA_POINTER): Use '@PAGE' and '@PAGEOFF'.
+
+2026-09-25  Jussi Kivilinna  <jussi.kivilinna@iki.fi>
+
+	tests/basic: fix -Wstringop-overflow warning in ctr_reset.
+	+ commit 0f1a1f9ff536b65ee2ef1ecd5fdf6f5124e03ee7
+	* tests/basic.c (check_one_cipher_ctr_reset): Assert ivlen fits iv.
+
+	tests/basic: add MAC verify API test for bad tag length.
+	+ commit f7032d6139853fe4eaf10968954503d6c71c195e
+	* cipher/cipher-cmac.c (cmac_tag): Return GPG_ERR_INV_LENGTH for invalid
+	tag length.
+	* cipher/cipher-gcm.c (_gcry_cipher_gcm_tag): Likewise.
+	* tests/basic.c (check_one_mac): Check that gcry_mac_verify rejects
+	oversized tag length.
+
+	tests/basic: deduplicate vector cluttering hwf detection.
+	+ commit 9cb52cded27a7ca6a67dd668aa0149fcf9afbc8e
+	* tests/basic.c (clutter_vector_registers): Replace per-architecture
+	hwflist parsing with table driven detection.
+
+	tests/basic: add vector cluttering for ppc64.
+	+ commit 2d0cf54eb709dee5bb28b651559ed149e52f3577
+	* tests/basic.c (CLUTTER_VECTOR_REGISTER_PPC): New.
+	(clutter_vector_registers) [CLUTTER_VECTOR_REGISTER_PPC]: Detect
+	ppc-arch_2_07 from hwflist; load all 64 VSX registers.
+
+	tests/basic: add vector cluttering for riscv.
+	+ commit b48416ddea47ee50d654ff27e59713c0091d581f
+	* tests/basic.c (CLUTTER_VECTOR_REGISTER_RISCV): New.
+	(clutter_vector_registers): Guard clutter data with
+	CLUTTER_VECTOR_REGISTER_COUNT.
+	[CLUTTER_VECTOR_REGISTER_RISCV]: Detect RVV from hwflist; fill v0-v31 with
+	vid.v generated values.
+
+	tests/basic: clutter YMM and ZMM registers on i386 and AMD64.
+	+ commit c0a7c97fad6745c854ab6c182d016de5ca079a59
+	* tests/basic.c (CLUTTER_VECTOR_REGISTER_COUNT)
+	[CLUTTER_VECTOR_REGISTER_AMD64]: Increase to 32.
+	(clutter_vector_registers): Make clutter data static and prepare it only
+	once.
+	[CLUTTER_VECTOR_REGISTER_AMD64, CLUTTER_VECTOR_REGISTER_I386]: Detect AVX
+	and AVX512 from hwflist; add YMM and ZMM register cluttering.
+
+	cipher: remove unneeded vzeroupper from AVX implementations.
+	+ commit 9e961cd4aed2b6229941601a371c108c36cbcee4
+	* cipher/blake2b-amd64-avx2.S (_gcry_blake2b_transform_amd64_avx2): Remove
+	vzeroupper from function entry.
+	* cipher/blake2s-amd64-avx.S (_gcry_blake2s_transform_amd64_avx): Likewise.
+	* cipher/camellia-aesni-avx-amd64.S (_gcry_camellia_aesni_avx_ctr_enc)
+	(_gcry_camellia_aesni_avx_ecb_enc, _gcry_camellia_aesni_avx_ecb_dec)
+	(_gcry_camellia_aesni_avx_cbc_dec, _gcry_camellia_aesni_avx_cfb_dec)
+	(_gcry_camellia_aesni_avx_ocb_enc, _gcry_camellia_aesni_avx_ocb_dec)
+	(_gcry_camellia_aesni_avx_ocb_auth, _gcry_camellia_aesni_avx_keygen):
+	Likewise.
+	* cipher/chacha20-amd64-avx2.S (_gcry_chacha20_amd64_avx2_blocks8)
+	(_gcry_chacha20_poly1305_amd64_avx2_blocks8): Likewise.
+	* cipher/serpent-avx2-amd64.S (_gcry_serpent_avx2_ctr_enc)
+	(_gcry_serpent_avx2_cbc_dec, _gcry_serpent_avx2_cfb_dec)
+	(_gcry_serpent_avx2_ocb_enc, _gcry_serpent_avx2_ocb_dec)
+	(_gcry_serpent_avx2_ocb_auth): Likewise.
+	* cipher/sha1-avx-amd64.S (_gcry_sha1_transform_amd64_avx): Likewise.
+	* cipher/sha1-avx-bmi2-amd64.S (_gcry_sha1_transform_amd64_avx_bmi2):
+	Likewise.
+	* cipher/sha1-avx2-bmi2-amd64.S (_gcry_sha1_transform_amd64_avx2_bmi2):
+	Likewise.
+	* cipher/sha256-avx-amd64.S (_gcry_sha256_transform_amd64_avx): Likewise.
+	* cipher/sha256-avx2-bmi2-amd64.S (_gcry_sha256_transform_amd64_avx2):
+	Likewise.
+	* cipher/sha512-avx-amd64.S (_gcry_sha512_transform_amd64_avx): Likewise.
+	* cipher/sha512-avx2-bmi2-amd64.S (_gcry_sha512_transform_amd64_avx2):
+	Likewise.
+	* cipher/sm3-avx-bmi2-amd64.S (_gcry_sm3_transform_amd64_avx_bmi2):
+	Likewise.
+	* cipher/twofish-avx2-amd64.S (_gcry_twofish_avx2_blk16)
+	(_gcry_twofish_avx2_ctr_enc, _gcry_twofish_avx2_cbc_dec)
+	(_gcry_twofish_avx2_cfb_dec, _gcry_twofish_avx2_ocb_enc)
+	(_gcry_twofish_avx2_ocb_dec, _gcry_twofish_avx2_ocb_auth): Likewise.
+	* cipher/chacha20-amd64-avx512.S (_gcry_chacha20_amd64_avx512_blocks):
+	Remove vzeroupper from register clearing.
+
 2026-09-11  Werner Koch  <wk@gnupg.org>
 
 	Release 1.12.4.

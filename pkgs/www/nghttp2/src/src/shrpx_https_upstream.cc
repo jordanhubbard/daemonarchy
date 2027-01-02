@@ -25,6 +25,7 @@
 #include "shrpx_https_upstream.h"
 
 #include <cassert>
+#include <utility>
 
 #include "shrpx_client_handler.h"
 #include "shrpx_downstream.h"
@@ -90,6 +91,7 @@ void HttpsUpstream::on_start_request() {
   auto downstream =
     std::make_unique<Downstream>(this, handler_->get_mcpool(), 0);
 
+  downstream->reset_upstream_rtimer();
   attach_downstream(std::move(downstream));
 
   auto &httpconf = get_config()->http;
@@ -134,10 +136,11 @@ int htp_uricb(llhttp_t *htp, const char *data, size_t len) {
   req.fs.add_extra_buffer_size(len);
 
   if (req.method == HTTP_CONNECT) {
-    req.authority =
-      concat_string_ref(balloc, req.authority, std::string_view{data, len});
+    req.authority = realloc_concat_string_ref(balloc, req.authority,
+                                              std::string_view{data, len});
   } else {
-    req.path = concat_string_ref(balloc, req.path, std::string_view{data, len});
+    req.path =
+      realloc_concat_string_ref(balloc, req.path, std::string_view{data, len});
   }
 
   return 0;
@@ -149,52 +152,41 @@ int htp_hdr_keycb(llhttp_t *htp, const char *data, size_t len) {
   auto upstream = static_cast<HttpsUpstream *>(htp->data);
   auto downstream = upstream->get_downstream();
   auto &req = downstream->request();
-  auto &httpconf = get_config()->http;
-
-  if (req.fs.buffer_size() + len > httpconf.request_header_field_buffer) {
-    if (log_enabled(INFO)) {
-      Log{INFO, upstream} << "Too large header block size="
-                          << req.fs.buffer_size() + len;
-    }
-    if (downstream->get_request_state() == DownstreamState::INITIAL) {
-      downstream->set_request_state(
-        DownstreamState::HTTP1_REQUEST_HEADER_TOO_LARGE);
-    }
-    llhttp_set_error_reason(htp, "too large header");
-    return HPE_USER;
-  }
 
   auto name = std::string_view{data, len};
 
   if (downstream->get_request_state() == DownstreamState::INITIAL) {
+    auto rv = req.fs.header_key_prev()
+                ? req.fs.verify_request_append_field_limit(name.size())
+                : req.fs.verify_request_add_field_limit(name.size());
+    if (!rv) {
+      downstream->set_request_state(
+        DownstreamState::HTTP1_REQUEST_HEADER_TOO_LARGE);
+
+      llhttp_set_error_reason(htp, "too many headers");
+
+      return HPE_USER;
+    }
+
     if (req.fs.header_key_prev()) {
       req.fs.append_last_header_key(name);
     } else {
-      if (req.fs.num_fields() >= httpconf.max_request_header_fields) {
-        if (log_enabled(INFO)) {
-          Log{INFO, upstream} << "Too many header field num="
-                              << req.fs.num_fields() + 1;
-        }
-        downstream->set_request_state(
-          DownstreamState::HTTP1_REQUEST_HEADER_TOO_LARGE);
-        llhttp_set_error_reason(htp, "too many headers");
-        return HPE_USER;
-      }
       req.fs.alloc_add_header_name(name);
     }
   } else {
     // trailer part
+    auto rv = req.fs.trailer_key_prev()
+                ? req.fs.verify_request_append_field_limit(name.size())
+                : req.fs.verify_request_add_field_limit(name.size());
+    if (!rv) {
+      llhttp_set_error_reason(htp, "too many headers");
+
+      return HPE_USER;
+    }
+
     if (req.fs.trailer_key_prev()) {
       req.fs.append_last_trailer_key(name);
     } else {
-      if (req.fs.num_fields() >= httpconf.max_request_header_fields) {
-        if (log_enabled(INFO)) {
-          Log{INFO, upstream} << "Too many header field num="
-                              << req.fs.num_fields() + 1;
-        }
-        llhttp_set_error_reason(htp, "too many headers");
-        return HPE_USER;
-      }
       req.fs.alloc_add_trailer_name(name);
     }
   }
@@ -208,12 +200,9 @@ int htp_hdr_valcb(llhttp_t *htp, const char *data, size_t len) {
   auto downstream = upstream->get_downstream();
   auto &req = downstream->request();
 
-  if (req.fs.buffer_size() + len >
-      get_config()->http.request_header_field_buffer) {
-    if (log_enabled(INFO)) {
-      Log{INFO, upstream} << "Too large header block size="
-                          << req.fs.buffer_size() + len;
-    }
+  auto value = std::string_view{data, len};
+
+  if (!req.fs.verify_request_append_field_limit(value.size())) {
     if (downstream->get_request_state() == DownstreamState::INITIAL) {
       downstream->set_request_state(
         DownstreamState::HTTP1_REQUEST_HEADER_TOO_LARGE);
@@ -221,8 +210,6 @@ int htp_hdr_valcb(llhttp_t *htp, const char *data, size_t len) {
     llhttp_set_error_reason(htp, "too large header");
     return HPE_USER;
   }
-
-  auto value = std::string_view{data, len};
 
   if (downstream->get_request_state() == DownstreamState::INITIAL) {
     req.fs.append_last_header_value(value);
@@ -339,6 +326,7 @@ int htp_hdrs_completecb(llhttp_t *htp) {
 
   req.connection_close = !llhttp_should_keep_alive(htp);
 
+  downstream->reset_upstream_rtimer();
   handler->stop_read_timer();
 
   auto method = req.method;
@@ -381,14 +369,12 @@ int htp_hdrs_completecb(llhttp_t *htp) {
     // content-length header field.  If we don't have both
     // transfer-encoding and content-length header field, we assume
     // that there is no request body.
-    if (htp->content_length > std::numeric_limits<int64_t>::max()) {
+    if (!std::in_range<int64_t>(htp->content_length)) {
       return -1;
     }
 
     req.fs.content_length = static_cast<int64_t>(htp->content_length);
   }
-
-  auto host = req.fs.header(http2::HD_HOST);
 
   if (req.http_major > 1 || req.http_minor > 1) {
     req.http_major = 1;
@@ -396,20 +382,37 @@ int htp_hdrs_completecb(llhttp_t *htp) {
     return -1;
   }
 
-  if (req.http_major == 1 && req.http_minor == 1 && !host) {
-    return -1;
+  const HeaderRefs::value_type *host;
+
+  if (req.http_major == 1 && req.http_minor == 1) {
+    auto maybe_host = req.fs.verify_single_host();
+    if (!maybe_host) {
+      return -1;
+    }
+
+    host = *maybe_host;
+  } else {
+    auto maybe_host = req.fs.verify_single_host_or_none();
+    if (!maybe_host) {
+      return -1;
+    }
+
+    host = *maybe_host;
   }
 
   if (host) {
     const auto &value = host->value;
 
     if (!nghttp2_check_authority(
-          reinterpret_cast<const uint8_t *>(value.data()), value.size())) {
+          reinterpret_cast<const uint8_t *>(value.data()), value.size()) ||
+        util::contains(value, '@')) {
       return -1;
     }
   }
 
-  downstream->inspect_http1_request();
+  if (!downstream->inspect_http1_request()) {
+    return -1;
+  }
 
   if ((req.upgrade_request || llhttp_get_upgrade(htp)) &&
       (req.fs.header(http2::HD_TRANSFER_ENCODING) ||
@@ -465,6 +468,14 @@ int htp_hdrs_completecb(llhttp_t *htp) {
     } else {
       rewrite_request_host_path_from_uri(balloc, req, req.path, u);
     }
+  } else if (!nghttp2_check_authority(
+               reinterpret_cast<const uint8_t *>(req.authority.data()),
+               req.authority.size()) ||
+             util::contains(req.authority, '@')) {
+    // The request-target of CONNECT is authority-form, and it is used
+    // as authority as is.  Apply the same check as :authority in
+    // HTTP/2, which does not allow '@'.
+    return -1;
   }
 
   downstream->set_request_state(DownstreamState::HEADER_COMPLETE);
@@ -543,6 +554,7 @@ int htp_hdrs_completecb(llhttp_t *htp) {
     }
 
     if (downstream->get_response_state() == DownstreamState::MSG_COMPLETE) {
+      downstream->pop_downstream_connection();
       return 0;
     }
   }
@@ -586,6 +598,8 @@ int htp_bodycb(llhttp_t *htp, const char *data, size_t len) {
     return HPE_USER;
   }
 
+  downstream->reset_upstream_rtimer();
+
   if (!downstream->push_upload_data_chunk(
         as_uint8_span(std::span{data, len}))) {
     // Ignore error if response has been completed.  We will end up in
@@ -615,6 +629,8 @@ int htp_msg_completecb(llhttp_t *htp) {
   for (auto &kv : req.fs.trailers()) {
     kv.value = util::rstrip(balloc, kv.value);
   }
+
+  downstream->disable_upstream_rtimer();
 
   downstream->set_request_state(DownstreamState::MSG_COMPLETE);
   req.http1_msg_complete = true;
@@ -659,6 +675,8 @@ std::expected<void, Error> HttpsUpstream::on_read() {
   // callback chain called by llhttp_execute()
   if (downstream && downstream->request().http1_msg_complete &&
       downstream->get_upgraded()) {
+    downstream->reset_upstream_rtimer();
+
     if (auto rv = downstream->push_upload_data_chunk(rb->peek()); !rv) {
       return rv;
     }
@@ -767,6 +785,14 @@ std::expected<void, Error> HttpsUpstream::on_read() {
 
     error_reply(status_code);
 
+    if (downstream) {
+      // Drop backend connection now, just like the other error
+      // paths.  Otherwise, the response parser may still get data
+      // from backend and it confuses response header fields with
+      // trailer fields because response state is now MSG_COMPLETE.
+      downstream->pop_downstream_connection();
+    }
+
     handler_->signal_write();
 
     return {};
@@ -862,8 +888,18 @@ std::expected<void, Error> HttpsUpstream::resume_read(IOCtrlReason reason,
     // are not notified by readcb until new data arrive.
     llhttp_resume(&htp_);
 
-    auto conn = handler_->get_connection();
-    ev_feed_event(conn->loop, &conn->rev, EV_READ);
+    // If input buffer is empty, there is nothing to process, and
+    // readcb is called when new data arrive.  Do not feed read event
+    // in that case.  Otherwise, because this function is called each
+    // time backend drains request buffer, and reading request body
+    // signals backend write, they keep invoking each other without
+    // returning to event loop as long as client keeps sending data.
+    auto rb = handler_->get_rb();
+    if (rb->chunk_avail() && rb->rleft()) {
+      auto conn = handler_->get_connection();
+      ev_feed_event(conn->loop, &conn->rev, EV_READ);
+    }
+
     return {};
   }
 
@@ -892,7 +928,21 @@ HttpsUpstream::downstream_read(DownstreamConnection *dconn) {
   }
 
   if (downstream->get_response_state() == DownstreamState::MSG_RESET) {
-    return std::unexpected{Error::INTERNAL};
+    if (downstream->response().http_status >= 200) {
+      // Final response has been started.  We don't know how to
+      // recover from this situation.  Just drop connection.
+      return std::unexpected{Error::INTERNAL};
+    }
+
+    // The request could not be sent to backend, or backend reset the
+    // stream before it sent final response.  We did not send any
+    // final response headers, so we can reply error message.  Delete
+    // downstream connection first while response state is
+    // DownstreamState::MSG_RESET, so that it does not submit
+    // RST_STREAM to the stream which has been closed.
+    downstream->pop_downstream_connection();
+    error_reply(502);
+    goto end;
   }
 
   if (downstream->get_response_state() == DownstreamState::MSG_BAD_HEADER) {
@@ -1384,6 +1434,10 @@ HttpsUpstream::on_downstream_header_complete(Downstream *downstream) {
 
   downstream->register_upstream_write_rate_timer();
 
+  if (downstream->get_upgraded()) {
+    downstream->reset_upstream_rtimer();
+  }
+
   return {};
 }
 
@@ -1631,15 +1685,13 @@ bool HttpsUpstream::response_empty() const {
   return buf->rleft() == 0;
 }
 
-Downstream *
-HttpsUpstream::on_downstream_push_promise(Downstream *downstream,
-                                          int32_t promised_stream_id) {
-  return nullptr;
+std::expected<void, Error> HttpsUpstream::on_timeout(Downstream *downstream) {
+  if (log_enabled(INFO)) {
+    Log{INFO, this} << "Stream timeout stream_id="
+                    << downstream->get_stream_id();
+  }
+
+  return std::unexpected{Error::NETWORK};
 }
-
-bool HttpsUpstream::push_enabled() const { return false; }
-
-void HttpsUpstream::cancel_premature_downstream(
-  Downstream *promised_downstream) {}
 
 } // namespace shrpx

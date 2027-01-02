@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# libdatachannel 0.24.6 from the port www/libdatachannel as a reference component: SOURCE.json here (pinned by sha256, with the port's extra distfiles as extra_archives),
+# libdatachannel 0.25.0 from the port www/libdatachannel as a reference component: SOURCE.json here (pinned by sha256, with the port's extra distfiles as extra_archives),
 # built with cmake against the dependency roots, staged under /usr.
 package(default_visibility = ["//visibility:public"])
 
@@ -57,7 +57,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     pname = "libdatachannel",
     srcs = ["@source_refs//:pkgs_www_libdatachannel_archive", "//build/rules:dep_env.sh"] + glob(["patches/*"]),
     stratum = "app",
-    version = "0.24.6",
+    version = "0.25.0",
     deps = ["//pkgs/net/libsrtp2:libsrtp2"],
 )
 

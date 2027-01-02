@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/ngtcp2-1.25.0.tar.xz",
- "sha256": "2a34d2484ba17847a5d11965704e9dd0fac4c6d8efc75ffe1ec7de66d8c6b6fb",
- "strip_prefix": "ngtcp2-1.25.0",
- "version": "1.25.0",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ngtcp2-1.27.1.tar.xz",
+ "sha256": "efca0b48921a3228f09d902680779654e3b0f96d8bd171f3d38107936d6067b4",
+ "strip_prefix": "ngtcp2-1.27.1",
+ "version": "1.27.1",
  "license": "MIT",
  "origin": "net/libngtcp2",
  "vendored": "src",
@@ -12,5 +12,5 @@
   "patches/patch-Makefile.in"
  ],
  "dropped_build_files": [],
- "result_digest": "477f286f3a8851f77e18cb364ad06f3a2e499a5ca391d101428abac549ba5199"
+ "result_digest": "a2597cd1af1b7abe48b7f5729a7828888da86c0979df5f05d986d4090141288a"
 }

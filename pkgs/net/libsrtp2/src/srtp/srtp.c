@@ -2242,7 +2242,12 @@ static srtp_err_status_t srtp_unprotect_aead(srtp_ctx_t *ctx,
         return status;
     }
 
-    if (!(enc_start <= (uint8_t *)hdr + (*pkt_octet_len - tag_len - mki_size)))
+    /*
+     * the lengths are unsigned, so make sure the packet is large enough to
+     * hold the tag and the MKI before subtracting them from its length
+     */
+    if ((unsigned int)tag_len + mki_size > *pkt_octet_len ||
+        !(enc_start <= (uint8_t *)hdr + (*pkt_octet_len - tag_len - mki_size)))
         return srtp_err_status_parse_err;
     /*
      * We pass the tag down to the cipher when doing GCM mode
@@ -2303,6 +2308,17 @@ static srtp_err_status_t srtp_unprotect_aead(srtp_ctx_t *ctx,
     }
 
     if (xtn_hdr && session_keys->rtp_xtn_hdr_cipher) {
+        /*
+         * cryptex (RFC 9335) and RFC 6904 header extension encryption are
+         * not used together. After srtp_cryptex_unprotect() the extension
+         * header no longer follows the CSRC list: the pointer used below
+         * addresses the last CSRC, which the sender chose, and the element
+         * walk in srtp_process_header_encryption() is not bounded by the
+         * packet. Fail as the non-AEAD path and the CC == 0 case already do.
+         */
+        if (cryptex_inuse) {
+            return srtp_err_status_parse_err;
+        }
         /*
          * extensions header encryption RFC 6904
          */
@@ -2908,6 +2924,13 @@ srtp_err_status_t srtp_unprotect_mki(srtp_ctx_t *ctx,
 #else
     est = be64_to_cpu(est << 16);
 #endif
+
+    /*
+     * the lengths are unsigned, so make sure the packet is large enough to
+     * hold the tag and the MKI before subtracting them from its length
+     */
+    if (tag_len + mki_size > (unsigned int)*pkt_octet_len)
+        return srtp_err_status_parse_err;
 
     /*
      * find starting point for decryption and length of data to be

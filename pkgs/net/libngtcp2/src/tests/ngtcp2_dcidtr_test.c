@@ -35,8 +35,8 @@ static const MunitTest tests[] = {
   munit_void_test(test_ngtcp2_dcidtr_find_bound_dcid),
   munit_void_test(test_ngtcp2_dcidtr_bind_zerolen_dcid),
   munit_void_test(test_ngtcp2_dcidtr_verify_stateless_reset),
-  munit_void_test(test_ngtcp2_dcidtr_verify_token_uniqueness),
-  munit_void_test(test_ngtcp2_dcidtr_retire_inactive_dcid_prior_to),
+  munit_void_test(test_ngtcp2_dcidtr_verify_cid_uniqueness),
+  munit_void_test(test_ngtcp2_dcidtr_retire_unused_or_bound_dcid_prior_to),
   munit_void_test(test_ngtcp2_dcidtr_retire_active_dcid),
   munit_void_test(test_ngtcp2_dcidtr_retire_stale_bound_dcid),
   munit_void_test(test_ngtcp2_dcidtr_remove_stale_retired_dcid),
@@ -46,6 +46,7 @@ static const MunitTest tests[] = {
   munit_void_test(test_ngtcp2_dcidtr_pop_unused),
   munit_void_test(test_ngtcp2_dcidtr_check_path_retired),
   munit_void_test(test_ngtcp2_dcidtr_len),
+  munit_void_test(test_ngtcp2_dcidtr_track_active_cid_token),
   munit_test_end(),
 };
 
@@ -58,7 +59,7 @@ typedef struct userdata {
   size_t cb_called;
 } userdata;
 
-static int dcidtr_cb(const ngtcp2_dcid *dcid, void *user_data) {
+static int dcidtr_cb(ngtcp2_dcid *dcid, void *user_data) {
   userdata *ud = user_data;
   (void)dcid;
 
@@ -265,7 +266,7 @@ void test_ngtcp2_dcidtr_verify_stateless_reset(void) {
   assert_int(NGTCP2_ERR_INVALID_ARGUMENT, ==, rv);
 }
 
-void test_ngtcp2_dcidtr_verify_token_uniqueness(void) {
+void test_ngtcp2_dcidtr_verify_cid_uniqueness(void) {
   ngtcp2_dcidtr dtr;
   ngtcp2_path_storage ps[3];
   static const ngtcp2_cid cid[] = {
@@ -296,7 +297,6 @@ void test_ngtcp2_dcidtr_verify_token_uniqueness(void) {
   ngtcp2_dcid *dcid;
   size_t i;
   int rv;
-  int found;
 
   for (i = 0; i < ngtcp2_arraylen(ps); ++i) {
     path_init(&ps[i], 0, 0, 0, (uint16_t)i + 1);
@@ -312,39 +312,20 @@ void test_ngtcp2_dcidtr_verify_token_uniqueness(void) {
 
   assert_int(0, ==, rv);
 
-  found = 0;
-  rv =
-    ngtcp2_dcidtr_verify_token_uniqueness(&dtr, &found, 0, &cid[0], &token[0]);
-
-  assert_int(0, ==, rv);
-  assert_true(found);
-
-  found = 0;
-  rv =
-    ngtcp2_dcidtr_verify_token_uniqueness(&dtr, &found, 1, &cid[1], &token[1]);
-
-  assert_int(0, ==, rv);
-  assert_true(found);
-
-  found = 0;
-  rv =
-    ngtcp2_dcidtr_verify_token_uniqueness(&dtr, &found, 2, &cid[2], &token[2]);
-
-  assert_int(0, ==, rv);
-  assert_false(found);
-
-  rv =
-    ngtcp2_dcidtr_verify_token_uniqueness(&dtr, &found, 1, &cid[2], &token[2]);
+  rv = ngtcp2_dcidtr_verify_cid_uniqueness(&dtr, &cid[0]);
 
   assert_int(NGTCP2_ERR_PROTO, ==, rv);
 
-  rv =
-    ngtcp2_dcidtr_verify_token_uniqueness(&dtr, &found, 2, &cid[0], &token[0]);
+  rv = ngtcp2_dcidtr_verify_cid_uniqueness(&dtr, &cid[1]);
 
   assert_int(NGTCP2_ERR_PROTO, ==, rv);
+
+  rv = ngtcp2_dcidtr_verify_cid_uniqueness(&dtr, &cid[2]);
+
+  assert_int(0, ==, rv);
 }
 
-void test_ngtcp2_dcidtr_retire_inactive_dcid_prior_to(void) {
+void test_ngtcp2_dcidtr_retire_unused_or_bound_dcid_prior_to(void) {
   ngtcp2_dcidtr dtr;
   ngtcp2_path_storage ps[4];
   static const ngtcp2_cid cid[] = {
@@ -401,7 +382,8 @@ void test_ngtcp2_dcidtr_retire_inactive_dcid_prior_to(void) {
   }
 
   ud.cb_called = 0;
-  rv = ngtcp2_dcidtr_retire_inactive_dcid_prior_to(&dtr, 3, dcidtr_cb, &ud);
+  rv =
+    ngtcp2_dcidtr_retire_unused_or_bound_dcid_prior_to(&dtr, 3, dcidtr_cb, &ud);
 
   assert_int(0, ==, rv);
   assert_size(3, ==, ud.cb_called);
@@ -738,7 +720,7 @@ void test_ngtcp2_dcidtr_len(void) {
   assert_size(0, ==, ngtcp2_dcidtr_unused_len(&dtr));
   assert_size(0, ==, ngtcp2_dcidtr_bound_len(&dtr));
   assert_size(0, ==, ngtcp2_dcidtr_retired_len(&dtr));
-  assert_size(0, ==, ngtcp2_dcidtr_inactive_len(&dtr));
+  assert_size(0, ==, ngtcp2_dcidtr_unused_or_bound_len(&dtr));
   assert_true(ngtcp2_dcidtr_unused_empty(&dtr));
   assert_false(ngtcp2_dcidtr_unused_full(&dtr));
   assert_false(ngtcp2_dcidtr_bound_full(&dtr));
@@ -752,7 +734,7 @@ void test_ngtcp2_dcidtr_len(void) {
   assert_size(0, ==, ngtcp2_dcidtr_bound_len(&dtr));
   assert_size(0, ==, ngtcp2_dcidtr_retired_len(&dtr));
   assert_size(NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE, ==,
-              ngtcp2_dcidtr_inactive_len(&dtr));
+              ngtcp2_dcidtr_unused_or_bound_len(&dtr));
   assert_false(ngtcp2_dcidtr_unused_empty(&dtr));
   assert_true(ngtcp2_dcidtr_unused_full(&dtr));
   assert_false(ngtcp2_dcidtr_bound_full(&dtr));
@@ -768,7 +750,7 @@ void test_ngtcp2_dcidtr_len(void) {
               ngtcp2_dcidtr_bound_len(&dtr));
   assert_size(0, ==, ngtcp2_dcidtr_retired_len(&dtr));
   assert_size(4 + NGTCP2_DCIDTR_MAX_BOUND_DCID_SIZE, ==,
-              ngtcp2_dcidtr_inactive_len(&dtr));
+              ngtcp2_dcidtr_unused_or_bound_len(&dtr));
   assert_false(ngtcp2_dcidtr_unused_empty(&dtr));
   assert_false(ngtcp2_dcidtr_unused_full(&dtr));
   assert_true(ngtcp2_dcidtr_bound_full(&dtr));
@@ -787,8 +769,88 @@ void test_ngtcp2_dcidtr_len(void) {
   assert_size(NGTCP2_DCIDTR_MAX_RETIRED_DCID_SIZE, ==,
               ngtcp2_dcidtr_retired_len(&dtr));
   assert_size(4 + NGTCP2_DCIDTR_MAX_BOUND_DCID_SIZE, ==,
-              ngtcp2_dcidtr_inactive_len(&dtr));
+              ngtcp2_dcidtr_unused_or_bound_len(&dtr));
   assert_false(ngtcp2_dcidtr_unused_empty(&dtr));
   assert_false(ngtcp2_dcidtr_unused_full(&dtr));
   assert_true(ngtcp2_dcidtr_bound_full(&dtr));
+}
+
+void test_ngtcp2_dcidtr_track_active_cid_token(void) {
+  ngtcp2_cid cids[NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE];
+  ngtcp2_stateless_reset_token tokens[NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE];
+  ngtcp2_dcidtr dtr;
+  ngtcp2_dcid dcid;
+  ngtcp2_cid_token3 cid_tokens[NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE];
+  size_t n;
+  size_t i;
+
+  for (i = 0; i < ngtcp2_arraylen(cids); ++i) {
+    cids[i] = (ngtcp2_cid){
+      .data = {(uint8_t)i + 1},
+      .datalen = 10,
+    };
+  }
+
+  for (i = 0; i < ngtcp2_arraylen(tokens); ++i) {
+    tokens[i] = (ngtcp2_stateless_reset_token){
+      .data = {0x00, (uint8_t)i + 1},
+    };
+  }
+
+  ngtcp2_dcidtr_init(&dtr);
+
+  assert_size(0, ==, dtr.active.len);
+
+  for (i = 0; i < NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE; ++i) {
+    ngtcp2_dcid_init(&dcid, i, &cids[i], &tokens[i]);
+    ngtcp2_dcidtr_track_active_cid_token(&dtr, &dcid);
+
+    assert_size(i + 1, ==, dtr.active.len);
+  }
+
+  n = ngtcp2_dcidtr_get_tracked_active_cid_token(&dtr, cid_tokens);
+
+  assert_size(n, ==, dtr.active.len);
+  assert_size(n, ==, ngtcp2_dcidtr_tracked_active_cid_token_len(&dtr));
+
+  for (i = 0; i < n; ++i) {
+    assert_uint64(i, ==, cid_tokens[i].seq);
+    assert_true(
+      ngtcp2_cid_eq(&dtr.active.cid_tokens[i].cid, &cid_tokens[i].cid));
+    assert_true(ngtcp2_stateless_reset_token_eq(&dtr.active.cid_tokens[i].token,
+                                                &cid_tokens[i].token));
+    assert_true(dtr.active.cid_tokens[i].token_present);
+  }
+
+  /* Remove the last one */
+  ngtcp2_dcidtr_untrack_active_cid_token(
+    &dtr, NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 1);
+
+  assert_size(NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 1, ==, dtr.active.len);
+
+  /* Remove the entry in the middle */
+  ngtcp2_dcidtr_untrack_active_cid_token(&dtr, 1);
+
+  assert_size(NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 2, ==, dtr.active.len);
+  assert_uint64(NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 2, ==,
+                dtr.active.cid_tokens[1].seq);
+  assert_true(ngtcp2_cid_eq(&cids[NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 2],
+                            &dtr.active.cid_tokens[1].cid));
+  assert_true(ngtcp2_stateless_reset_token_eq(
+    &tokens[NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE - 2],
+    &dtr.active.cid_tokens[1].token));
+  assert_true(dtr.active.cid_tokens[1].token_present);
+
+  for (i = 0; i < NGTCP2_DCIDTR_MAX_UNUSED_DCID_SIZE; ++i) {
+    ngtcp2_dcidtr_untrack_active_cid_token(&dtr, i);
+  }
+
+  assert_size(0, ==, dtr.active.len);
+
+  /* Check without token */
+  ngtcp2_dcid_init(&dcid, 0, &cids[0], NULL);
+  ngtcp2_dcidtr_track_active_cid_token(&dtr, &dcid);
+
+  assert_size(1, ==, dtr.active.len);
+  assert_false(dtr.active.cid_tokens[0].token_present);
 }

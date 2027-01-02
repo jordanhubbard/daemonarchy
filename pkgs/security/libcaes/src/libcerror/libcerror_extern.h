@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2008-2024, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,21 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCERROR_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCERROR_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCERROR_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCERROR for local use of libcerror
  */
 #if !defined( HAVE_LOCAL_LIBCERROR )
 
 #include <libcerror/extern.h>
 
-#if defined( __CYGWIN__ ) || defined( __MINGW32__ )
-#define LIBCERROR_EXTERN_VARIABLE	extern
-#else
-#define LIBCERROR_EXTERN_VARIABLE	LIBCERROR_EXTERN
-#endif
-
 #else
 #define LIBCERROR_EXTERN		/* extern */
-#define LIBCERROR_EXTERN_VARIABLE	extern
+#define LIBCERROR_EXTERN_VARIABLE	LIBCERROR_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCERROR ) */
 

@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/stunnel-5.82.tar.gz",
- "sha256": "8e7438ccd6b3a2ab05182d0846e112a56a7f557ecdee40de07bf67820008bef7",
- "strip_prefix": "stunnel-5.82",
- "version": "5.82",
+ "url": "http://distcache.freebsd.org/ports-distfiles/stunnel-5.83.tar.gz",
+ "sha256": "986a39247ba6531a2c5c460cd2f74beb15160e8f3ce452c37ba3622444701ff2",
+ "strip_prefix": "stunnel-5.83",
+ "version": "5.83",
  "license": "GPLv2+",
  "origin": "security/stunnel",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "9a01c7147f24136b0adeb61b3988a28f18ffcb9e721437b62fc8115ae030e0f1"
+ "result_digest": "f1d635ff3b3ca9efeeaf2e3cc8c34fef178338bed30dd7bb105eed52e7231c65"
 }

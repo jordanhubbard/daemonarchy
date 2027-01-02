@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/libslirp-v4.9.5.tar.bz2",
- "sha256": "4f59df896cb345ea76d7f68b1e820872feaa9d8255a6761f6bf8a0f2d5144bcd",
- "strip_prefix": "libslirp-v4.9.5",
- "version": "v4.9.5",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libslirp-v4.9.9.tar.bz2",
+ "sha256": "687025a9920bbb2ac22359b7fba0a29f445d2707d40e3177b1c4609f5cadf2e3",
+ "strip_prefix": "libslirp-v4.9.9",
+ "version": "v4.9.9",
  "license": "BSD3CLAUSE",
  "origin": "net/libslirp",
  "vendored": "src",
@@ -12,7 +12,7 @@
   "patches/patch-src_libslirp.h"
  ],
  "dropped_build_files": [],
- "result_digest": "f09fe2a797fae991bca9e88e4ba52b4f8b3a40b71bcf82114737d42674e35926",
+ "result_digest": "27d9e66cac6e035fdfe21a04895151eb1a516e69abe6c11d27ed638836655761",
  "dropped_files": [
   ".gitignore"
  ],

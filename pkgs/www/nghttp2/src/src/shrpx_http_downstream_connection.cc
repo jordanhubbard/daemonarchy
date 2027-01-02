@@ -114,12 +114,25 @@ void retry_downstream_connection(Downstream *downstream,
 
       return;
     }
-    if (!downstream->attach_downstream_connection(std::move(*maybe_dconn))) {
-      continue;
+
+    if (downstream->attach_downstream_connection(std::move(*maybe_dconn))) {
+      break;
     }
-    if (downstream->push_request_headers()) {
-      return;
-    }
+  }
+
+  if (downstream->push_request_headers()) {
+    return;
+  }
+
+  // push_request_headers() fails because of the request itself (e.g.,
+  // WebSocket request to the HTTP/2 backend which does not support
+  // extended CONNECT), not because of the backend connection, so do
+  // not retry with another backend.
+  downstream->pop_downstream_connection();
+  downstream->set_request_state(DownstreamState::CONNECT_FAIL);
+
+  if (!upstream->on_downstream_abort_request(downstream, status_code)) {
+    delete handler;
   }
 }
 } // namespace
@@ -426,6 +439,7 @@ std::expected<void, Error> HttpDownstreamConnection::initiate_connection() {
     on_write_ = &HttpDownstreamConnection::write_first;
     first_write_done_ = false;
     request_header_written_ = false;
+    blocked_request_buf_processed_ = false;
   }
 
   llhttp_init(&response_htp_, HTTP_RESPONSE, &htp_hooks);
@@ -686,6 +700,8 @@ std::expected<void, Error> HttpDownstreamConnection::push_request_headers() {
   // enables us to send headers and data in one writev system call.
   if (req.method == HTTP_CONNECT ||
       downstream_->get_blocked_request_buf()->rleft() ||
+      downstream_->get_blocked_request_data_eof() ||
+      downstream_->request_buf_full() ||
       (!req.http2_expect_body && req.fs.content_length == 0) ||
       downstream_->get_expect_100_continue()) {
     signal_write();
@@ -751,10 +767,8 @@ std::expected<void, Error> HttpDownstreamConnection::push_upload_data_chunk(
   std::span<const uint8_t> data) {
   if (should_block_request_body()) {
     auto output = downstream_->get_blocked_request_buf();
-    auto &req = downstream_->request();
     output->append(data);
-    req.unconsumed_body_length += data.size();
-    if (request_header_written_) {
+    if (request_header_written_ && !downstream_->get_request_header_sent()) {
       signal_write();
     }
     return {};
@@ -783,7 +797,7 @@ std::expected<void, Error> HttpDownstreamConnection::push_upload_data_chunk(
 std::expected<void, Error> HttpDownstreamConnection::end_upload_data() {
   if (should_block_request_body()) {
     downstream_->set_blocked_request_data_eof(true);
-    if (request_header_written_) {
+    if (request_header_written_ && !downstream_->get_request_header_sent()) {
       signal_write();
     }
     return {};
@@ -943,6 +957,13 @@ int htp_hdrs_completecb(llhttp_t *htp) {
     return -1;
   }
 
+  // llhttp accepts any 3 digits status code.  The one less than 100
+  // is not a valid status code, and cannot be forwarded to upstream
+  // (e.g., HTTP/2 :status must be in the range [100, 999]).
+  if (resp.http_status < 100) {
+    return -1;
+  }
+
   auto dconn = downstream->get_downstream_connection();
 
   downstream->set_downstream_addr_group(dconn->get_downstream_addr_group());
@@ -952,7 +973,7 @@ int htp_hdrs_completecb(llhttp_t *htp) {
   // 204.  Also server MUST NOT send Transfer-Encoding with a status
   // code 2xx to a CONNECT request.  Same holds true with
   // Content-Length.
-  if (resp.http_status == 204) {
+  if (resp.http_status == 204 && req.method != HTTP_CONNECT) {
     if (resp.fs.header(http2::HD_TRANSFER_ENCODING)) {
       return -1;
     }
@@ -983,12 +1004,27 @@ int htp_hdrs_completecb(llhttp_t *htp) {
   // upgrade succeeded, 101 response is treated as final in nghttpx.
   downstream->check_upgrade_fulfilled_http1();
 
+  // 101 response that does not fulfill upgrade is neither final nor
+  // valid non-final response.  Do not forward it to upstream.
+  if (resp.http_status == 101 && !downstream->get_upgraded()) {
+    return -1;
+  }
+
   if (req.method == HTTP_CONNECT && resp.http_status / 100 == 2 &&
       !downstream->get_upgraded()) {
     resp.http_status = 502;
   }
 
   if (downstream->get_non_final_response()) {
+    // Charge extra buffer size for the non-final response to deal
+    // with those that do not have fields.
+    if (!resp.fs.verify_response_append_field_limit(
+          SHRPX_BUFFERED_FIELD_OVERHEAD)) {
+      return -1;
+    }
+
+    resp.fs.add_extra_buffer_size(SHRPX_BUFFERED_FIELD_OVERHEAD);
+
     // Reset content-length because we reuse same Downstream for the
     // next response.
     resp.fs.content_length = -1;
@@ -1059,6 +1095,15 @@ int htp_hdrs_completecb(llhttp_t *htp) {
       Log{INFO} << "HTTP upgrade success. stream_id="
                 << downstream->get_stream_id();
     }
+
+    // The response ends at the end of the header section, and the
+    // bytes that follow belong to the upgraded protocol or the
+    // tunnel.  Content-Length and Transfer-Encoding in a 2xx response
+    // to CONNECT must be ignored, but llhttp has already seen them
+    // and would use them to frame those bytes.  Returning 2 makes
+    // llhttp skip the body and llhttp_execute() return
+    // HPE_PAUSED_UPGRADE.
+    return 2;
   }
 
   // Ignore the response body. HEAD response may contain
@@ -1074,58 +1119,21 @@ int htp_hdrs_completecb(llhttp_t *htp) {
 } // namespace
 
 namespace {
-std::expected<void, Error>
-ensure_header_field_buffer(const Downstream *downstream,
-                           const HttpConfig &httpconf, size_t len) {
-  auto &resp = downstream->response();
-
-  if (resp.fs.buffer_size() + len > httpconf.response_header_field_buffer) {
-    if (log_enabled(INFO)) {
-      Log{INFO, downstream} << "Too large header header field size="
-                            << resp.fs.buffer_size() + len;
-    }
-    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
-  }
-
-  return {};
-}
-} // namespace
-
-namespace {
-std::expected<void, Error>
-ensure_max_header_fields(const Downstream *downstream,
-                         const HttpConfig &httpconf) {
-  auto &resp = downstream->response();
-
-  if (resp.fs.num_fields() >= httpconf.max_response_header_fields) {
-    if (log_enabled(INFO)) {
-      Log{INFO, downstream} << "Too many header field num="
-                            << resp.fs.num_fields() + 1;
-    }
-    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
-  }
-
-  return {};
-}
-} // namespace
-
-namespace {
 int htp_hdr_keycb(llhttp_t *htp, const char *data, size_t len) {
   auto downstream = static_cast<Downstream *>(htp->data);
   auto &resp = downstream->response();
-  auto &httpconf = get_config()->http;
-
-  if (!ensure_header_field_buffer(downstream, httpconf, len)) {
-    return -1;
-  }
 
   auto name = std::string_view{data, len};
 
   if (downstream->get_response_state() == DownstreamState::INITIAL) {
     if (resp.fs.header_key_prev()) {
+      if (!resp.fs.verify_response_append_field_limit(name.size())) {
+        return -1;
+      }
+
       resp.fs.append_last_header_key(name);
     } else {
-      if (!ensure_max_header_fields(downstream, httpconf)) {
+      if (!resp.fs.verify_response_add_field_limit(name.size())) {
         return -1;
       }
       resp.fs.alloc_add_header_name(name);
@@ -1133,9 +1141,13 @@ int htp_hdr_keycb(llhttp_t *htp, const char *data, size_t len) {
   } else {
     // trailer part
     if (resp.fs.trailer_key_prev()) {
+      if (!resp.fs.verify_response_append_field_limit(name.size())) {
+        return -1;
+      }
+
       resp.fs.append_last_trailer_key(name);
     } else {
-      if (!ensure_max_header_fields(downstream, httpconf)) {
+      if (!resp.fs.verify_response_add_field_limit(name.size())) {
         // Could not ignore this trailer field easily, since we may
         // get its value in htp_hdr_valcb, and it will be added to
         // wrong place or crash if trailer fields are currently empty.
@@ -1152,13 +1164,12 @@ namespace {
 int htp_hdr_valcb(llhttp_t *htp, const char *data, size_t len) {
   auto downstream = static_cast<Downstream *>(htp->data);
   auto &resp = downstream->response();
-  auto &httpconf = get_config()->http;
-
-  if (!ensure_header_field_buffer(downstream, httpconf, len)) {
-    return -1;
-  }
 
   auto value = std::string_view{data, len};
+
+  if (!resp.fs.verify_response_append_field_limit(value.size())) {
+    return -1;
+  }
 
   if (downstream->get_response_state() == DownstreamState::INITIAL) {
     resp.fs.append_last_header_value(value);
@@ -1195,9 +1206,8 @@ int htp_msg_completecb(llhttp_t *htp) {
     kv.value = util::rstrip(balloc, kv.value);
   }
 
-  // llhttp does not treat "200 connection established" response
-  // against CONNECT request, and in that case, this function is not
-  // called.  But if HTTP Upgrade is made (e.g., WebSocket), this
+  // If the connection is upgraded (a successful CONNECT or HTTP
+  // Upgrade such as WebSocket), htp_hdrs_completecb returns 2, this
   // function is called, and llhttp_execute() returns just after that.
   if (downstream->get_upgraded()) {
     return 0;
@@ -1211,8 +1221,7 @@ int htp_msg_completecb(llhttp_t *htp) {
 
   downstream->set_response_state(DownstreamState::MSG_COMPLETE);
   // Block reading another response message from (broken?)
-  // server. This callback is not called if the connection is
-  // tunneled.
+  // server. This is not reached if the connection is tunneled.
   downstream->pause_read(SHRPX_MSG_BLOCK);
 
   if (!downstream->get_upstream()->on_downstream_body_complete(downstream)) {
@@ -1252,8 +1261,7 @@ std::expected<void, Error> HttpDownstreamConnection::write_first() {
   // write_tls()/write_clear(), but before blocked_request_buf_ is
   // reset.  So upstream read might still be blocked.  Let's do it
   // again here.
-  auto input = downstream_->get_request_buf();
-  if (input->rleft() == 0) {
+  if (downstream_->get_buffered_request_body_length() == 0) {
     auto upstream = downstream_->get_upstream();
     auto &req = downstream_->request();
 
@@ -1273,7 +1281,7 @@ std::expected<void, Error> HttpDownstreamConnection::read_clear() {
   std::array<uint8_t, 16_k> rawbuf;
   auto buf = std::span{rawbuf};
 
-  for (;;) {
+  for (auto i = 0UZ; i < MAX_READ_PER_EVENT; ++i) {
     auto maybe_data = conn_.read_clear(buf);
     if (!maybe_data) {
       if (maybe_data.error() == Error::RECV_EOF &&
@@ -1305,6 +1313,8 @@ std::expected<void, Error> HttpDownstreamConnection::read_clear() {
       return {};
     }
   }
+
+  return {};
 }
 
 std::expected<void, Error> HttpDownstreamConnection::write_clear() {
@@ -1346,7 +1356,10 @@ std::expected<void, Error> HttpDownstreamConnection::write_clear() {
   conn_.wlimit.stopw();
   ev_timer_stop(conn_.loop, &conn_.wt);
 
-  if (input->rleft() == 0) {
+  // Request body of CONNECT or HTTP Upgrade request is kept in
+  // blocked request buffer until backend accepts the request.  It has
+  // not been consumed yet.
+  if (downstream_->get_buffered_request_body_length() == 0) {
     auto &req = downstream_->request();
 
     if (auto rv = upstream->resume_read(SHRPX_NO_BUFFER, downstream_,
@@ -1379,7 +1392,7 @@ std::expected<void, Error> HttpDownstreamConnection::tls_handshake() {
   }
 
   if (!get_config()->tls.insecure) {
-    if (auto rv = tls::check_cert(conn_.tls.ssl, addr_, raddr_); !rv) {
+    if (auto rv = tls::check_cert(conn_.tls.ssl, addr_); !rv) {
       downstream_failure(addr_, raddr_);
 
       return rv;
@@ -1389,6 +1402,7 @@ std::expected<void, Error> HttpDownstreamConnection::tls_handshake() {
   auto &connect_blocker = addr_->connect_blocker;
 
   signal_write_ = &HttpDownstreamConnection::actual_signal_write;
+  reusable_ = true;
 
   connect_blocker->on_success();
 
@@ -1411,7 +1425,7 @@ std::expected<void, Error> HttpDownstreamConnection::read_tls() {
   std::array<uint8_t, 16_k> rawbuf;
   auto buf = std::span{rawbuf};
 
-  for (;;) {
+  for (auto i = 0UZ; i < MAX_READ_PER_EVENT; ++i) {
     auto maybe_data = conn_.read_tls(buf);
     if (!maybe_data) {
       if (maybe_data.error() == Error::RECV_EOF &&
@@ -1443,6 +1457,12 @@ std::expected<void, Error> HttpDownstreamConnection::read_tls() {
       return {};
     }
   }
+
+  // The socket might not become readable again if the rest of the
+  // data has already been read into SSL object.
+  conn_.handle_tls_pending_read();
+
+  return {};
 }
 
 std::expected<void, Error> HttpDownstreamConnection::write_tls() {
@@ -1486,7 +1506,12 @@ std::expected<void, Error> HttpDownstreamConnection::write_tls() {
 
   if (input->rleft() == 0) {
     conn_.start_tls_write_idle();
+  }
 
+  // Request body of CONNECT or HTTP Upgrade request is kept in
+  // blocked request buffer until backend accepts the request.  It has
+  // not been consumed yet.
+  if (downstream_->get_buffered_request_body_length() == 0) {
     auto &req = downstream_->request();
 
     if (auto rv = upstream->resume_read(SHRPX_NO_BUFFER, downstream_,
@@ -1515,6 +1540,25 @@ HttpDownstreamConnection::process_input(std::span<const uint8_t> data) {
     }
 
     return {};
+  }
+
+  // Upstream may have completed response by itself (e.g., error
+  // reply to a bad request body) while we are still receiving
+  // response header fields.  Do not feed the parser anymore,
+  // otherwise the remaining header fields are treated as trailer
+  // fields.
+  if (downstream_->get_response_state() == DownstreamState::MSG_COMPLETE) {
+    return std::unexpected{Error::DCONN_CANCELED};
+  }
+
+  if (!downstream_->get_request_header_sent()) {
+    // Close the connection if we get something before sending
+    // headers.
+    if (log_enabled(INFO)) {
+      Log{INFO, this} << "Received data before sending header fields";
+    }
+
+    return std::unexpected{Error::RECV_EOF};
   }
 
   auto htperr = llhttp_execute(
@@ -1604,6 +1648,7 @@ std::expected<void, Error> HttpDownstreamConnection::connected() {
   }
 
   signal_write_ = &HttpDownstreamConnection::actual_signal_write;
+  reusable_ = true;
 
   connect_blocker->on_success();
 

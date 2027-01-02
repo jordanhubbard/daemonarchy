@@ -1,4 +1,4 @@
-# libgpg-error 1.61: error codes shared by GnuPG libraries.
+# libgpg-error 1.62: error codes shared by GnuPG libraries.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -28,5 +28,5 @@ rm -rf "$TMPDIR"
     pname = "libgpg-error",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.61",
+    version = "1.62",
 )

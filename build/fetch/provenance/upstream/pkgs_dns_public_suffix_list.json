@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/publicsuffix/list/tar.gz/728555a",
- "version": "20260921",
+ "url": "https://codeload.github.com/publicsuffix/list/tar.gz/38e0f38",
+ "version": "20261130",
  "license": "MPL20",
  "origin": "dns/public_suffix_list",
  "package": "//pkgs/dns/public_suffix_list",
- "tarball_sha256": "6153c84a29d46d5c638451f046e0f183641d21eb84453d1875f4d45f1dee8281",
+ "tarball_sha256": "f585763ddc584b66edcbdddb6f87dae207b238385e2abe2c6f79427044d02fc4",
  "imported_patches": [],
- "result_digest": "5336bde5f725799ffbeb683e5b2d0184fcd235ed062d8b1353d30f2cb4bdc600",
+ "result_digest": "349e8e49f7a3906a7312b347cb38b37f0d4b93881fb8815f90e1553faaeb8c68",
  "dropped_build_files": []
 }

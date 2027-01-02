@@ -10,6 +10,10 @@ Synopsis
 .. function:: int nghttp2_extpri_parse_priority(nghttp2_extpri *extpri, const uint8_t *value, size_t len)
 
     
+    .. warning::
+    
+      Deprecated.  Use `nghttp2_extpri_parse_priority2()` instead.
+    
     Parses Priority header field value pointed by *value* of length
     *len*, and stores the result in the object pointed by *extpri*.
     Priority header field is defined in :rfc:`9218`.

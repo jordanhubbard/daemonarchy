@@ -1,167 +1,1381 @@
-commit dbfc24286138cb0b6490160e7ca87fe1ce6722a0
-Merge: fe5f1d6 b47045c
-Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-26
-Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-26
-
-    Merge pull request #542 from ngtcp2/gcc-16
-    
-    Fix build error with gcc-16
-
-commit b47045cbdf68b3ee30f658e84b73f90d79999bae
+commit e06a4e9d4e40880e396484c29db30413ac0ffaba
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-26
+AuthorDate: 2026-12-20
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-26
-
-    Fix build error with gcc-16
-
-commit fe5f1d691837696575659bcc45469bc1adbc17b1
-Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-26
-Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-26
+CommitDate: 2026-12-20
 
     Bump package and library versions
 
-commit 5405325a2492dd5a798f359bfe3be32a652203b1
-Merge: 7a1fc29 a2604f7
+commit 2430da78ac12ccab088eed520010bb7f74cf4063
+Merge: aec9712 fc909f2
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-25
+AuthorDate: 2026-12-19
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-25
+CommitDate: 2026-12-19
 
-    Merge pull request #541 from ngtcp2/doc-c-compiler
+    Merge pull request #640 from ngtcp2/map-lf
     
-    Document C compilers
+    map: Use load factor 13/16
 
-commit a2604f7abbb28fbca2bed4e0279d650b10d0eca8
+commit fc909f21dd1d345935d2adb6a2260976aa0ccfc2
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-25
+AuthorDate: 2026-12-19
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-25
+CommitDate: 2026-12-19
 
-    Document C compilers
+    map: Use load factor 13/16
 
-commit 7a1fc297e92f7a7434d939a594e8917af71fa159
-Merge: a587264 d85e730
+commit aec9712e23f871fc32bea1395ff4bc0612a69e45
+Merge: 7e91c06 743ad7c
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-25
+AuthorDate: 2026-12-19
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-25
+CommitDate: 2026-12-19
 
-    Merge pull request #540 from ngtcp2/ksl-port-ngtcp2-changes
+    Merge pull request #639 from ngtcp2/ksl-update
     
-    ksl: Port ngtcp2 changes
+    Add nghttp3_ksl_update_key_hint
 
-commit d85e730cc2a0cb0c91e922365e12ad5b1d6169d4
+commit 743ad7cc481fc067a50a522ae4aa3c7e6b651614
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-25
+AuthorDate: 2026-12-19
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-25
+CommitDate: 2026-12-19
 
-    ksl: Port ngtcp2 changes
+    Add nghttp3_ksl_update_key_hint
 
-commit a5872645446cdc07e897fea33b61a3c665563da9
-Merge: 5621d48 72ade73
+commit 7e91c06962cec2a590f87e522dd23545b7c00e0e
+Merge: 210bd30 9c5f137
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-17
+AuthorDate: 2026-12-19
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-17
+CommitDate: 2026-12-19
 
-    Merge pull request #539 from ngtcp2/header-length-validation
+    Merge pull request #638 from ngtcp2/optimize-pq
     
-    Validate header length against the estimated uncompressed length
+    Optimize nghttp3_pq
 
-commit 72ade73da2e8cdb87b7d3c5844ca44e2f7bb853b
+commit 9c5f137460d4b3b063e2cb607eac6128f0c804a5
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-17
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-17
+CommitDate: 2026-12-18
 
-    Validate header length against the estimated uncompressed length
+    Optimize nghttp3_pq
 
-commit 5621d4831117e4e88bb2b3b5302492eba19c1648
-Merge: d6ad8ee abc9333
+commit 210bd30eb048a984f838efeec6250d6b529e564f
+Merge: 286933b 00a7175
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-15
+AuthorDate: 2026-12-13
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-15
+CommitDate: 2026-12-13
 
-    Merge pull request #538 from ngtcp2/update-doc
+    Merge pull request #637 from ngtcp2/gha-xcode-27
     
-    Update doc
+    GHA: Use xcode-27
 
-commit abc93331cea9cd89eadfea93266f9e627743ddce
+commit 00a7175f7af407a8236a7f4f4e4035aa5e340040
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-15
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-15
+CommitDate: 2026-12-13
 
-    Update doc
+    GHA: Use xcode-27
 
-commit d6ad8ee80bc54f13b1141604d7ffad1dd6fd5df3
-Merge: 37c0a24 ef5257f
+commit 286933bac53b2e08815bd569bcac9a46f1bb9552
+Merge: 70b99f6 d1d6118
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-12
+AuthorDate: 2026-12-13
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-12
+CommitDate: 2026-12-13
 
-    Merge pull request #537 from ngtcp2/stream-close2
+    Merge pull request #636 from ngtcp2/followup-pr635
     
-    Add nghttp3_conn_close_stream2 and nghttp3_stream_close2 callback
+    Followup pr635
 
-commit ef5257f006ecdb1ff55123b5d21687e21e32e8a3
+commit d1d6118c81c6fcc6cdf727c6e58773bfa939a96b
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-11
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-12
+CommitDate: 2026-12-13
 
-    Add nghttp3_conn_close_stream2 and nghttp3_stream_close2 callback
+    Add nghttp3_pri_parse_priority2 test to use non-default value
 
-commit 37c0a24f67b539392cd0de8a7e089f0542514926
-Merge: e6a7130 7a4dc85
-Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-07-11
-Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-07-11
-
-    Merge pull request #536 from ngtcp2/update-doc
-    
-    Update doc
-
-commit 7a4dc85eb9f3c7c9b61460ba3632fadb443a8b4b
+commit 576cfe9fc947986f6261a92837dc0c9c140c6818
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-07-11
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-07-11
+CommitDate: 2026-12-13
 
     Update doc
 
-commit e6a713006391469fcfca540d9c9ce2c8cdadc820
-Merge: 293e613 e9a5378
+commit 28b38ae0cfd218f5bfb54105f3534bcfa53727d0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-13
+
+    Hide nghttp3_pri_eq
+
+commit 70b99f6558c4269ddd911197acf1afa0530785be
+Merge: 852f99b d723653
 Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
-AuthorDate: 2026-06-29
+AuthorDate: 2026-12-13
 Commit:     GitHub <noreply@github.com>
-CommitDate: 2026-06-29
+CommitDate: 2026-12-13
 
-    Merge pull request #534 from ngtcp2/ksl-align-keys
+    Merge pull request #635 from ngtcp2/fix-priority-parser
     
-    ksl: Align keys in 8 bytes boundary
+    Fix priority parser
 
-commit e9a53789707be2eeef7e4f38bbabb07a1a771fce
+commit d7236538889d460eaa320c1d86b93105c7f8a485
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-06-29
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-06-29
+CommitDate: 2026-12-13
 
-    ksl: Align keys in 8 bytes boundary
+    Fix priority field parser
+    
+    Add nghttp3_pri_parse_priority2 which can handle the multiple
+    invocation of this function with the initial values.  When the invalid
+    priority field values are found, the initial values are used instead
+    of bailing out as error.
 
-commit 293e613c9cd6c9f8ab14c3657519259b5873dbff
+commit fb4bc8c2dd1dc13c1011e67c2643dd063448f56d
 Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-AuthorDate: 2026-06-27
+AuthorDate: 2026-12-13
 Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
-CommitDate: 2026-06-27
+CommitDate: 2026-12-13
+
+    Revert "Apply the default priority if PRIORITY_UPDATE contains invalid value"
+    
+    This reverts commit 96dd7eab92cfc54f14678d803915554ba4990a85.
+
+commit 852f99b9ea23de573c5838315dfdb7825f66f173
+Merge: 8de6f1e 7792470
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #634 from ngtcp2/fix-max-push-id-error-code
+    
+    Fix error code when MAX_PUSH_ID lowers the limit
+
+commit 77924701acc2bad3f79a414adfd29c06d8fe7453
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Fix error code when MAX_PUSH_ID lowers the limit
+
+commit 8de6f1e1df4468b896b1e13626553ec6fff29029
+Merge: d358d95 66300da
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #633 from ngtcp2/fix-goaway-and-max-push-id-parser
+    
+    Bail out if GOAWAY or MAX_PUSH_ID contains extra payload
+
+commit 66300da44ea68ae4e018fccf6108b332129746bd
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Bail out if GOAWAY or MAX_PUSH_ID contains extra payload
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-9FI02ES4
+
+commit d358d957f487782afc30302d82e8fb59370c437d
+Merge: d1562ff 236f557
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #632 from ngtcp2/track-cancelled-qpack-stream-id
+    
+    Track the cancelled QPACK stream IDs
+
+commit 236f55718411a9ab22dadca6dc60e85727a048e9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Track the cancelled QPACK stream IDs
+    
+    Track the cancelled QPACK stream IDs to deal with the case where QPACK
+    stream cancellation overtakes QUIC stream creation.
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-9FI02ES4
+
+commit d1562ff09ff7a7d725400da6151f1ad1c240b9a5
+Merge: 83f29b5 96dd7ea
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #631 from ngtcp2/apply-default-pri
+    
+    Apply the default priority if PRIORITY_UPDATE contains invalid value
+
+commit 96dd7eab92cfc54f14678d803915554ba4990a85
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Apply the default priority if PRIORITY_UPDATE contains invalid value
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-ZUK19X0B
+
+commit 83f29b5fecec3cee87e72c0e4f435a0f3488b603
+Merge: 990e9da 0cc2a7f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #630 from ngtcp2/avoid-starve-stream
+    
+    Do not starve streams by incremental streams
+
+commit 0cc2a7f271d30dfff8aa92eea71d8eb88402302e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Do not starve streams by incremental streams
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-V84N7552
+
+commit 990e9da27976606d96cdf5a162bfaef6bf3490c7
+Merge: 0b5f794 ce39db3
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #629 from ngtcp2/ignore-host-in-trailers
+    
+    Ignore host field in request trailers
+
+commit ce39db30db4b09daf990c2b93134a1b7c257abdc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Ignore host field in request trailers
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-FE5YCMMN
+
+commit 0b5f794ce5b277bbfc56bdd2ae03a721b5357058
+Merge: 29b4685 060b808
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #628 from ngtcp2/shrink-stream-buffered-data
+    
+    Shrink stream buffered data when it hits blocked again
+
+commit 060b808de919f3b814f75edcb7b193c07719c252
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Shrink stream buffered data when it hits blocked again
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-IIPOHZ0A
+
+commit 29b4685fd50fe669e4c6f9ea410a3a5ef014beb5
+Merge: b8cd1c9 7b48889
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #627 from ngtcp2/qpack-apply-same-limit
+    
+    qpack: Apply the same limit for decoder stream length as encoder does
+
+commit 7b488891d1ed6bd00ac94ac78428e87f07307799
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    qpack: Apply the same limit for decoder stream length as encoder does
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SFDVZOZI
+
+commit b8cd1c9963601a57e4d16e5f201cf83d21893c44
+Merge: 4741cca 1b24364
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #626 from ngtcp2/do-not-stop-writing-streams
+    
+    Do not stop writing when there is another stream behind it
+
+commit 1b24364ed1338021dd3a8acd5b948c3967f6c1e9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Do not stop writing when there is another stream behind it
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-W0BP019Q
+
+commit 4741cca2ce5adee562bbc0f9d6dce70c0b2f4280
+Merge: 1087c5a 6510a8c
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #625 from ngtcp2/defer-qpack-dependent-streams
+    
+    Defer stream write if its dependent QPACK stream data is not written yet
+
+commit 6510a8c1a97b481bb46cb99d19d9706017259911
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Defer stream write if its dependent QPACK stream data is not written yet
+    
+    Defer stream write if its dependent QPACK stream data is not written
+    yet to avoid dead lock due to connection flow control window depletion
+    if the remote endpoint does not extend it while buffering stream data
+    like nghttp3 does.
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-RWCU4OQJ
+
+commit 1087c5a79a1bc7898e5a5331e060c35a8c07e252
+Merge: b4b16b2 dd79212
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #624 from ngtcp2/qpack-remove-uninterrupted-decoderlen
+    
+    qpack: Remove uninterrupted_decoderlen which has little value
+
+commit dd79212d0f31e41b9ab2bd589af3fa8908097ce0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    qpack: Remove uninterrupted_decoderlen which has little value
+
+commit b4b16b2f5f44f9f5e74fad9e43ac55e0a44a5a62
+Merge: d957977 072d320
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #623 from ngtcp2/reset-uninterrupted-encoderlen-on-cancel
+    
+    Reset uninterrupted_encoderlen on cancellation
+
+commit 072d320bf2f26bc22de7c9114f4b0de6ae186964
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Reset uninterrupted_encoderlen on cancellation
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-43VZP2QR
+
+commit d95797717ed6f1b859d4f198ffc06cd898110209
+Merge: 2fad8f5 24cf657
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #622 from ngtcp2/check-stream-buf-data-constant-time
+    
+    Check stream buffer data is empty in constant time
+
+commit 24cf6570139049cf2103fc65921aa918354eb35d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Check stream buffer data is empty in constant time
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-DDOJRNLE
+
+commit 2fad8f540df394182e8af0d754c64d7eac0916a8
+Merge: 3b05f38 d4beb5d
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #621 from ngtcp2/fix-end-headers-with-fin
+    
+    Fix end_headers and end_trailers called with fin before cl check
+
+commit d4beb5de7b8034941b635adb2c260566d1bcb1bc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Fix end_headers and end_trailers called with fin before cl check
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-XBCQ4YDN
+
+commit 3b05f3859a21d01685f0fcb9ee85c5df97137316
+Merge: 0de820c 24eaa25
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #620 from ngtcp2/bound-priority-update
+    
+    Bound the number of outgoing PRIORITY_UPDATE frame
+
+commit 24eaa250e515de31f731f03092c576e0b0e22415
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    Bound the number of outgoing PRIORITY_UPDATE frame
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-DJ5NQ60Y
+
+commit 0de820cb7836b48d8665e51d0255751836682be6
+Merge: 54f1ffe fd00b7c
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-12
+
+    Merge pull request #619 from ngtcp2/qpack-count-block-ref
+    
+    qpack: Count nghttp3_qpack_stream_block_ref instead of streams
+
+commit fd00b7c15db4021555de84e906d8140c0cf97d24
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-12
+
+    qpack: Count nghttp3_qpack_stream_block_ref instead of streams
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1S0QIRON
+
+commit 54f1ffe44fa050bcbb43051a7bba4fd7b1a22191
+Merge: 061e30b a9b30a6
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-09
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-09
+
+    Merge pull request #618 from ngtcp2/cache-http-field-validate-results
+    
+    Cache HTTP field validation results
+
+commit a9b30a67e53b69e0d38f3b6b15eea9caf64a211c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-08
+
+    Cache HTTP field validation results
+
+commit 061e30b1dc20ec917f7330a7e465671651e72399
+Merge: 27268d1 71fcccf
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-06
+
+    Merge pull request #617 from ngtcp2/connect-204
+    
+    Make 204 response to CONNECT request establish successful tunnel
+
+commit 71fcccf0fb2161b4b513b35f378418a6bc38a217
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    Make 204 response to CONNECT request establish successful tunnel
+
+commit 27268d13047ce22e9849c74427bafd19688c3785
+Merge: dacf52c b5599ae
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #615 from ngtcp2/update-doc
+    
+    Update doc
+
+commit b5599aee2317a4f53f722e17d0cc3dd85e256381
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    Update doc
+
+commit dacf52cc188be57ea45515f8f0af20c7c7277b59
+Merge: c85a5eb f10506a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #614 from ngtcp2/clarify-stream-shutdown
+    
+    Clarify stream shutdown
+
+commit f10506a47fb001843c67882534351bbd4dddbeb8
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    nghttp3_conn_shutdown_stream_(read|write) never be called from callbacks
+
+commit 209e609770e6b664e1706691e0f683ecb7deccad
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    Revert "Do not call the later callbacks after stream read side closed"
+    
+    This reverts commit c77bd7643cb5554a7e4e59fe908b0483fc210f5f.
+
+commit c85a5eb88abc59e82943a974d8fdd3ca942f6f48
+Merge: 82ae0d1 34812a1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #613 from ngtcp2/cygwin-prefer-clock_gettime
+    
+    Prefer clock_gettime for cygwin
+
+commit 34812a10b8442f4ae2f8c9fc4aba8827d2d88f9d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    Prefer clock_gettime for cygwin
+
+commit 82ae0d1e74ff37b7f05a9e7bddcf954425a67a13
+Merge: 77f0b43 8293083
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-21
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-21
+
+    Merge pull request #612 from ngtcp2/internal-seed
+    
+    Use the internal weak seed if rand callback is not available
+
+commit 8293083c57c344e20ed22cfcb9b10c93a0a97876
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-21
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-21
+
+    Use the internal weak seed if rand callback is not available
+
+commit 77f0b43db0c67f77613dd38826635583af36d626
+Merge: e06a63a 2530835
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-21
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-21
+
+    Merge pull request #611 from ngtcp2/fix-pointer-arithmetic
+    
+    Fix pointer arithmetic in nghttp3_buf
+
+commit 25308351d4525842aa2715776ce4c57a4f6e5f83
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-21
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-21
+
+    Fix pointer arithmetic in nghttp3_buf
+
+commit e06a63ac6a0267149b480cd7fe04c8ea9a366d9e
+Merge: 3ff7503 ba02596
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #610 from ngtcp2/fix-mem-leak
+    
+    Fix memory leak
+
+commit ba02596cd92a7ae4ff2dc7b0ca7f9b56f93603e6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    Fix memory leak
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-JTXTOSRU
+
+commit 3ff7503cad9ca24a3d360dfcbcb877f7202f5ebe
+Merge: 71046c5 db5753d
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #609 from ngtcp2/stream-data-alloc
+    
+    Tweak stream data buffer allocation
+
+commit db5753d45a5e32c6dd58b947af9ae80db85447aa
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    Tweak stream data buffer allocation
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UYWZI658
+
+commit 71046c50171e477d39baa2851b67a4362f9b99cf
+Merge: 2499a86 d69b1ec
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #608 from ngtcp2/fix-mem-leak
+    
+    Fix memory leak with the direct QPACK API use
+
+commit d69b1ec46012fc8014f131d1895b8548cdda50cb
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    Fix memory leak with the direct QPACK API use
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UY9YALLP
+
+commit 2499a8668dbecb20d57f3ce7ba3a3f13562db791
+Merge: a04f49e f9def50
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #607 from ngtcp2/fix-qpack-dyn-table-size-update
+    
+    Fix QPACK dynamic table size update with direct QPACK API use
+
+commit f9def50304141a26a17801585a6671158e21cc6f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    Fix QPACK dynamic table size update with direct QPACK API use
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-LO78B0X5
+
+commit a04f49ebbc82e6aafbd657f86da787ae4c0a3ae3
+Merge: 3750d0f ed6bedd
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #606 from ngtcp2/add-missing-error-handling
+    
+    Fix missing error handling
+
+commit ed6bedd786963601aa0ea6a7cd5c9d2d15c3fd0a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    Fix missing error handling
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-LGYPS0PV
+
+commit 3750d0f765e29b289cba354617bdf8808ff6ed6a
+Merge: c6d068a 051121a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #605 from ngtcp2/stream-type-init-unknown
+    
+    Initialize stream type to unknown
+
+commit 051121a258641222cc8dc87f02ea7e4152156c56
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Initialize stream type to unknown
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-6U3D2OMD
+
+commit c6d068a03f2eb35ae95797a41b9445eea059dc92
+Merge: 05b73fd c73c3c8
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #604 from ngtcp2/glitch-rejected-streams
+    
+    Charge glitch counter to the rejected streams
+
+commit c73c3c8fbcd60a6a96da5aa6bb655f25637753bf
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Charge glitch counter to the rejected streams
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-ZB1OPG24
+
+commit 05b73fd08069333af5502fe4326cea249865fc61
+Merge: 1a77eff aa28bfa
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #603 from ngtcp2/force-never-indexing
+    
+    Set QPACK N bit set if the library selects never indexing
+
+commit aa28bfadd5b4ecdb2d13510b445cbe0ef668d85e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Set QPACK N bit set if the library selects never indexing
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OQLZMXW3
+
+commit 1a77eff8b81be0a6b19515d44936cb72d9cced0f
+Merge: 0981d76 c77bd76
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #602 from ngtcp2/no-callback-after-shut-rd
+    
+    Do not call the later callbacks after stream read side closed
+
+commit c77bd7643cb5554a7e4e59fe908b0483fc210f5f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Do not call the later callbacks after stream read side closed
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-VWTDC7NC
+
+commit 0981d764104cbccce7eb22cb0e587329da9343f8
+Merge: d4e3457 bd735f0
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #601 from ngtcp2/no-empty-heders
+    
+    Do not allow empty headers in request and response
+
+commit bd735f058541940e7b223f880e3f0b885bbfcafb
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Do not allow empty headers in request and response
+
+commit d4e34579e4a143cbe7ef0382f7f832bb2f026752
+Merge: d28dfa2 9ecc646
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #600 from ngtcp2/empty-field-block-transmission
+    
+    Deal with empty field block on transmission
+
+commit 9ecc646ef150275859b8c9eea0186f9ced5cde6f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Deal with empty field block on transmission
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BB0ODDS3
+
+commit d28dfa2d39499e9503c0bf9e821532b1736b35d0
+Merge: 792e3ad bef58eb
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #599 from ngtcp2/glitch-origin
+    
+    Charge glitch limiter per the origin included in ORIGIN frame
+
+commit bef58eb4f8ab25ee9855b19b2a8a708d1598671c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Charge glitch limiter per the origin included in ORIGIN frame
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1K05LO0O
+
+commit 792e3adc33ff28f53d5a202cb3f027a0be124386
+Merge: 45c47e0 8737162
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #598 from ngtcp2/glitch-repeated-goaway-and-max-push-id
+    
+    Charge glitch counter for the repeated GOAWAY and MAX_PUSH_ID
+
+commit 8737162283d5437c8780597a1479513a6c9b6cdf
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Charge glitch counter for the repeated GOAWAY and MAX_PUSH_ID
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BFJSLJU1
+
+commit 45c47e09e8fcb7dc62f3e4941b7138221812ece1
+Merge: 22eda04 97de924
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #597 from ngtcp2/glitch-max-field-section-size
+    
+    Charge glitch counter if max_field_section_size limit is exceeded
+
+commit 97de9240b79791a9a6eef9293c6cc75a03914034
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Charge glitch counter if max_field_section_size limit is exceeded
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-8S605E6Q
+
+commit 22eda04eb2f181ea28dd72802d75b43a0fa494ed
+Merge: adab2d4 294ad45
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #596 from ngtcp2/field-section-prefix-only
+    
+    Deal with HEADERS with only field section prefix with fin
+
+commit 294ad45f18f61fcf623b789a348fd1e7e42b1d78
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Deal with HEADERS with only field section prefix with fin
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-VFCHJZ8O
+
+commit adab2d41abe7bc07b3c67eb8d3d2c0002751a0f0
+Merge: a8f83b5 11fcc5d
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #595 from ngtcp2/empty-uni-stream-glitch
+    
+    Charge glitch counter to empty uni stream
+
+commit 11fcc5d00a1d24bdfafb7b2041c16477bb2060f9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Charge glitch counter to empty uni stream
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CLSI6EBZ
+
+commit a8f83b59aa109fc34a82d2cfe34979bfed66a07f
+Merge: f8b3086 08ac736
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #594 from ngtcp2/client-defer-qpack-blocked-stream-closure
+    
+    Defer stream closure if blocked by QPACK on client
+
+commit 08ac736f2ac7716817a773666f2f6554f6409b5a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-14
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Defer stream closure if blocked by QPACK on client
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BE7DWS8M
+
+commit f8b30867f9de1015a65f4fa836359dbc410d20f5
+Merge: a78f2be 233918a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #593 from ngtcp2/cancelled-blocked-streams
+    
+    Deal with cancelled blocked streams
+
+commit 233918a50b1c4d1935850f786ec41d571a524eed
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-14
+
+    Deal with cancelled blocked streams
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-GKSA7N3U
+
+commit a78f2be48a53bffc46560c8bc5af852083672415
+Merge: 5158f9a c539ee4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-14
+
+    Merge pull request #592 from ngtcp2/validate-protocol
+    
+    Validate :protocol value
+
+commit c539ee47a2410ce8fd66ea792f6ae00f6a069db4
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-13
+
+    Validate :protocol value
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-N79NBI3I
+
+commit 5158f9a5ee8a94c5a1651d86a563294c262d5626
+Merge: 1500a97 b8d3fc4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-13
+
+    Merge pull request #591 from ngtcp2/fix-qpack-dyn-table-eviction
+    
+    Fix QPACK encoder dynamic table eviction
+
+commit b8d3fc4e9d2369f89ba27fc0b3755791bf35c2c1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-13
+
+    Fix QPACK encoder dynamic table eviction
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-F4X19WYG
+
+commit 1500a971d74dd9383d03bb1e02b6a73642076e9d
+Merge: 00e3a5e 50df4b7
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-13
+
+    Merge pull request #590 from ngtcp2/multi-conn-shutdown
+    
+    Deal with the multiple calls of nghttp3_conn_shutdown
+
+commit 50df4b726d271d938b1b948e3e22dccef372846b
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-13
+
+    Deal with the multiple calls of nghttp3_conn_shutdown
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-6EZSABX5
+
+commit 00e3a5e46fc82fdb9ce27a6cc1d0df14da9aaf77
+Merge: a6c5eb6 a0d859c
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-13
+
+    Merge pull request #589 from ngtcp2/fix-qpack-field-section-prefix
+    
+    Fix QPACK encoder field section prefix
+
+commit a0d859c9e4a6c937a248b0493fb8f0d04179702c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-13
+
+    Fix QPACK encoder field section prefix
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-MJ3GBM7K
+
+commit a6c5eb61586188705dafdc82af2f82f708b90604
+Merge: 621b929 1ba73ee
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #588 from ngtcp2/unschedule-stream-before-deletion
+    
+    Unschedule stream just before deletion
+
+commit 1ba73eec78654651c5f63724bfdf178663104d3e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Unschedule stream just before deletion
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-2E49IBUL
+
+commit 621b92972cc7bb976fe53974e808a15cb0539c52
+Merge: 6658d38 d266fe4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #587 from ngtcp2/count-removed-header-glitch
+    
+    Count a removed header to glitch counter
+
+commit 6658d38313115c5c7c1299e92a78efbfa1f533d7
+Merge: dc6a8d3 22ed5ee
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #586 from ngtcp2/cap-num-streams
+    
+    Cap the number of streams that can be created by PRIORITY_UPDATE
+
+commit d266fe4b15325c50b08c678d1c3d3efbe8662ef7
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Count a removed header to glitch counter
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CYJ3HWG1
+
+commit 22ed5ee19556cb026d0a945ba275bb6ea53e6b99
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Cap the number of streams that can be created by PRIORITY_UPDATE
+
+commit dc6a8d34cf59cfa006e9d5f04760d1455b98374e
+Merge: 60bf9fc f89c597
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #585 from ngtcp2/limit-num-streams
+    
+    Limit the number of streams to be created
+
+commit f89c597dc277d64a4c7ea8523cd9af5bf4bcc9a2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Limit the number of streams to be created
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-L1VATF2U
+
+commit 60bf9fcbe5cc003c3bbb67362862dc3123b1318d
+Merge: c9637d1 f5aa4e9
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #584 from ngtcp2/qpack-limit-unacked-encoder-stream-length
+    
+    Limit unacked encoder stream length
+
+commit f5aa4e9749fab03234aa7adf1aa7a8cd6c3f80b9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Limit unacked encoder stream length
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-9BNDNU8P
+
+commit c9637d141f72a529aeaaadf7f223051b07ac4674
+Merge: da9a555 0815774
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #583 from ngtcp2/32bits-index-overflow
+    
+    Fix QPACK table index overflow on 32bit system
+
+commit 08157743cf23c7f0fdec6b241c1b3226ee8e234d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Fix QPACK table index overflow on 32bit system
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-HV7GWXT9
+
+commit da9a55588c0a3228b7fd924910ce389d9fca597e
+Merge: a1a435b ae386c8
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-12
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-12
+
+    Merge pull request #582 from ngtcp2/qpack-limit-unacked-decoder-stream-length
+    
+    Limit unacked decoder stream length
+
+commit ae386c8c7e756ed442b712a1210888b93d70f649
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-12
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-12
+
+    Limit unacked decoder stream length
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CIK0FFV6
+
+commit a1a435bf85dc1cf1f18d799ca81d1e75ac27b7a1
+Merge: e37dc6b ab15f46
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #581 from ngtcp2/oss-scanner
+    
+    Add oss-scanner files
+
+commit ab15f46064342f7d6fa21f5901204789447c4a8c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    Add oss-scanner files
+
+commit e37dc6bbc6085f973087278d764c4f7dd51c6323
+Merge: 48e556f eb666e6
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #580 from ngtcp2/drop-cl-connect
+    
+    Drop content-length if the method is CONNECT
+
+commit eb666e6afb3fe25eab76ea78f221f0ed85aab656
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Drop content-length if the method is CONNECT
+
+commit 48e556fe32fa4102dca70de1905dae26ff89897e
+Merge: 96e959f 1f01b5a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #579 from ngtcp2/fix-field-name-check
+    
+    Fix field name check
+
+commit 1f01b5a1a99ffb1997955a0287b97e8688c23cc7
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix field name check
+
+commit 96e959ffebf281f3c696d7341fcfcd833290a2bc
+Merge: 4364fb1 d807d0f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #578 from ngtcp2/limit-priority-field-length
+    
+    Limit the length of priority field to parse
+
+commit d807d0f11e23c8abba0db388f52470c5d0fe6695
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Limit the length of priority field to parse
+
+commit 4364fb1bd3ebeb3951df961a43ff22225aae0878
+Merge: 1c58e49 803b9e4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-05
+
+    Merge pull request #577 from ngtcp2/enforce-max-field-section-size
+    
+    Enforce max_field_section_size
+
+commit 803b9e4e71f3677374f6b439eb1466a8e61885b2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-05
+
+    Enforce max_field_section_size
+
+commit 1c58e497849df1d292858f1fc393742f3d3cca0b
+Merge: a1ed65e 792b22b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-05
+
+    Merge pull request #576 from ngtcp2/verify-connect-non-2xx-resp-cl
+    
+    Verify content-length for non-2xx CONNECT response
+
+commit 792b22b489dd8d33507f476d2f3292d9c0ed4df0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-05
+
+    Verify content-length for non-2xx CONNECT response
+
+commit a1ed65e7e1ac3c00e145fa5beefff4c5bd2fdc0b
+Merge: 6d1dc6f 8c93b73
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-03
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-03
+
+    Merge pull request #575 from ngtcp2/qpack-encoder-max-concurrent-streams
+    
+    Add nghttp3_qpack_encoder_set_max_concurrent_streams
+
+commit 8c93b738f3649b4dcfaaaa98336a88d753e824ec
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-03
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-03
+
+    Add nghttp3_qpack_encoder_set_max_concurrent_streams
+
+commit 6d1dc6fec80e7a95d9b9c0a68d917ee705b03493
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-02
 
     Bump package version

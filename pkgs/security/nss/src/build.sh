@@ -34,6 +34,7 @@ argsfile="$dist_dir/build_args"
 source "$cwd/coreconf/nspr.sh"
 source "$cwd/coreconf/sanitizers.sh"
 GYP=${GYP:-gyp}
+gyp_format=ninja
 
 # Usage info
 show_help()
@@ -81,8 +82,18 @@ fuzz_oss=0
 no_local_nspr=0
 sslkeylogfile=1
 static_libs=0
+clang_cl=0
 
 gyp_params=(--depth="$cwd" --generator-output=".")
+
+relative_to_cwd()
+{
+    local py
+    for py in "$python" python3 python; do
+        [ -n "$py" ] && command -v "$py" >/dev/null 2>&1 && break
+    done
+    "$py" -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$1" "$cwd"
+}
 ninja_params=()
 
 # Assume that MSVC is wanted if this is running on windows.
@@ -113,9 +124,17 @@ while [ $# -gt 0 ]; do
         -t|--target) target_arch="$2"; shift ;;
         --target=*) target_arch="${1#*=}" ;;
         --build-tools-cc=*) build_tools_cc="${1#*=}" ;;
+        --target-os=*) target_os="${1#*=}" ;;
+        --android-ndk=*) android_ndk="${1#*=}" ;;
+        --android-api=*) android_api="${1#*=}" ;;
+        --ios-sdk=*) ios_sdk="${1#*=}" ;;
+        --ios-version-min=*) ios_version_min="${1#*=}" ;;
+        --macos-sdk=*) macos_sdk="${1#*=}" ;;
+        --macos-version-min=*) macos_version_min="${1#*=}" ;;
         --clang) export CC=clang; export CCC=clang++; export CXX=clang++; msvc=0 ;;
         --gcc) export CC=gcc; export CCC=g++; export CXX=g++; msvc=0 ;;
         --msvc) msvc=1 ;;
+        --clang-cl) msvc=1; clang_cl=1 ;;
         --scan-build) enable_scanbuild  ;;
         --scan-build=?*) enable_scanbuild "${1#*=}" ;;
         --disable-tests) gyp_params+=(-Ddisable_tests=1) ;;
@@ -176,6 +195,19 @@ if [ -n "$python" ]; then
     gyp_params+=(-Dpython="$python")
 fi
 
+# Cross-compiling for another OS sets up the toolchain, and picks a default
+# target architecture for that OS.
+case "$target_os" in
+    "") ;;
+    android) source "$cwd/coreconf/android.sh" ;;
+    ios) source "$cwd/coreconf/ios.sh" ;;
+    macos) source "$cwd/coreconf/macos.sh" ;;
+    *)
+        echo "Unknown --target-os: $target_os; use android, ios or macos." 1>&2
+        exit 2
+        ;;
+esac
+
 if [ -z "$target_arch" ]; then
     # Assume that the target architecture is the same as the host by default.
     host_arch=$(${python:-python3} "$cwd/coreconf/detect_host_arch.py")
@@ -201,13 +233,36 @@ gyp_params+=(-Denable_sslkeylogfile="$sslkeylogfile")
 if [ "$fuzz" = 1 ]; then
     source "$cwd/coreconf/fuzz.sh"
 fi
-nspr_set_flags $sanitizer_flags
-if [ ! -z "$sanitizer_flags" ]; then
-    gyp_params+=(-Dsanitizer_flags="$sanitizer_flags")
-fi
 
 if [ "$msvc" = 1 ]; then
     source "$cwd/coreconf/msvc.sh"
+fi
+
+# clang-cl compiles against the headers and libraries msvc.sh just set up.
+if [ "$clang_cl" = 1 ]; then
+    if ! clang_cl_path=$(command -v clang-cl); then
+        echo "Can't find clang-cl on the path, aborting" 1>&2
+        exit 1
+    fi
+    # ninja runs the tools natively and gyp would prefix a relative path, so
+    # gyp needs the directory as an absolute Windows path.
+    gyp_params+=(-Dclang_cl=1 -Dcc_is_clang=1)
+    gyp_params+=(-Dllvm_bindir="$(cygpath -m "$(dirname "$clang_cl_path")")")
+    # NSPR's configure takes the compiler from the environment.
+    case "$target_arch" in
+        ia32) CC="clang-cl -m32" ;;
+        arm64|aarch64) CC="clang-cl --target=aarch64-pc-windows-msvc" ;;
+        *) CC=clang-cl ;;
+    esac
+    export CC CCC="$CC" CXX="$CC"
+    if [ -n "$sanitizer_flags" ]; then
+        clang_cl_sanitizers
+    fi
+fi
+
+nspr_set_flags $sanitizer_flags
+if [ ! -z "$sanitizer_flags" ]; then
+    gyp_params+=(-Dsanitizer_flags="$sanitizer_flags")
 fi
 
 # -c = clean first
@@ -223,10 +278,12 @@ if [ "$clean" = 1 -o "$clean_only" = 1 ]; then
 fi
 
 # Setup build paths.
-target_dir="$cwd/out/$target"
+target_dir="$cwd/out/$target$out_dir_suffix"
 mkdir -p "$target_dir"
 dist_dir=$(mkdir -p "$dist_dir"; cd "$dist_dir"; pwd -P)
-gyp_params+=(-Dnss_dist_dir="$dist_dir")
+# Pass include directories to gyp relative to the checkout, so that compile
+# commands carry no absolute paths and compiler caches hit across checkouts.
+gyp_params+=(-Dnss_dist_dir="<(DEPTH)/$(relative_to_cwd "$dist_dir")")
 
 # This saves a canonical representation of arguments that we are passing to gyp
 # or the NSPR build so that we can work out if a rebuild is needed.
@@ -264,17 +321,26 @@ if check_config "$nspr_config" \
                  nspr_cflags="$(Q "$nspr_cflags")" \
                  nspr_cxxflags="$(Q "$nspr_cxxflags")" \
                  nspr_ldflags="$(Q "$nspr_ldflags")" \
+                 nspr_dllflags="$(Q "$nspr_dllflags")" \
                  nspr_opt="$(Q "$nspr_opt")"; then
     rebuild_nspr=1
 fi
 
-if check_config "$gyp_config" "$(Q "${gyp_params[@]}")"; then
+if check_config "$gyp_config" "$(Q "${gyp_params[@]}")" gyp_format="$gyp_format" \
+                 CPPFLAGS="$(Q "$CPPFLAGS")" CFLAGS="$(Q "$CFLAGS")" \
+                 CXXFLAGS="$(Q "$CXXFLAGS")" LDFLAGS="$(Q "$LDFLAGS")"; then
     rebuild_gyp=1
 fi
 
 # Save the chosen target.
 echo "$target" > "$dist_dir/latest"
 for i in "${all_args[@]}"; do echo "$i"; done > "$argsfile"
+
+# Install the asan runtime next to the executables for easier discovery.
+if [ -n "$asan_runtime_dll" ]; then
+    mkdir -p "$dist_dir/$target/bin"
+    cp -f "$asan_runtime_dll" "$dist_dir/$target/bin/"
+fi
 
 # Build.
 # NSPR.
@@ -301,7 +367,7 @@ if [ "$rebuild_gyp" = 1 ]; then
         set_nspr_path "$obj_dir/include/nspr:$obj_dir/lib"
     fi
 
-    run_verbose run_scanbuild ${GYP} -f ninja "${gyp_params[@]}" "$cwd/nss.gyp"
+    run_verbose run_scanbuild ${GYP} -f "$gyp_format" "${gyp_params[@]}" "$cwd/nss.gyp"
 
     mv -f "$gyp_config.new" "$gyp_config"
 fi

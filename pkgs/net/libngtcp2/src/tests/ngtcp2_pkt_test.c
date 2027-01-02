@@ -136,7 +136,7 @@ void test_ngtcp2_pkt_decode_version_cid(void) {
   assert_ptr_equal(&buf[6 + NGTCP2_MAX_CIDLEN + 1], vc.scid);
 
   /* Fail if header is truncated. */
-  for (i = 1; i < (size_t)(p - buf); ++i) {
+  for (i = 0; i < (size_t)(p - buf); ++i) {
     rv = ngtcp2_pkt_decode_version_cid(&vc, buf, i, 0);
 
     assert_ptrdiff(NGTCP2_ERR_INVALID_ARGUMENT, ==, rv);
@@ -162,7 +162,7 @@ void test_ngtcp2_pkt_decode_version_cid(void) {
   assert_ptr_equal(&buf[6 + NGTCP2_MAX_CIDLEN + 1], vc.scid);
 
   /* Fail if header is truncated. */
-  for (i = 1; i < (size_t)(p - buf); ++i) {
+  for (i = 0; i < (size_t)(p - buf); ++i) {
     rv = ngtcp2_pkt_decode_version_cid(&vc, buf, i, 0);
 
     assert_ptrdiff(NGTCP2_ERR_INVALID_ARGUMENT, ==, rv);
@@ -232,7 +232,7 @@ void test_ngtcp2_pkt_decode_version_cid(void) {
   assert_ptr_equal(&buf[6 + NGTCP2_MAX_CIDLEN + 1], vc.scid);
 
   /* Fail if header is truncated. */
-  for (i = 1; i < (size_t)(p - buf); ++i) {
+  for (i = 0; i < (size_t)(p - buf); ++i) {
     rv = ngtcp2_pkt_decode_version_cid(&vc, buf, i, 0);
 
     assert_ptrdiff(NGTCP2_ERR_INVALID_ARGUMENT, ==, rv);
@@ -286,7 +286,7 @@ void test_ngtcp2_pkt_decode_version_cid(void) {
   assert_size(0, ==, vc.scidlen);
 
   /* Fail if header is truncated. */
-  for (i = 1; i < (size_t)(p - buf); ++i) {
+  for (i = 0; i < (size_t)(p - buf); ++i) {
     rv = ngtcp2_pkt_decode_version_cid(&vc, buf, i, NGTCP2_MAX_CIDLEN);
 
     assert_ptrdiff(NGTCP2_ERR_INVALID_ARGUMENT, ==, rv);
@@ -1367,7 +1367,7 @@ void test_ngtcp2_pkt_encode_data_blocked_frame(void) {
 
   fr = (ngtcp2_data_blocked){
     .type = NGTCP2_FRAME_DATA_BLOCKED,
-    .offset = 0x31F2F3F4F5F6F7F8ULL,
+    .max_data = 0x31F2F3F4F5F6F7F8ULL,
   };
 
   rv = ngtcp2_pkt_encode_data_blocked_frame(buf, sizeof(buf), &fr);
@@ -1378,7 +1378,7 @@ void test_ngtcp2_pkt_encode_data_blocked_frame(void) {
 
   assert_ptrdiff((ngtcp2_ssize)framelen, ==, rv);
   assert_uint64(fr.type, ==, nfr.type);
-  assert_uint64(fr.offset, ==, nfr.offset);
+  assert_uint64(fr.max_data, ==, nfr.max_data);
 
   /* Fail if a frame is truncated. */
   for (i = 1; i < framelen; ++i) {
@@ -1398,7 +1398,7 @@ void test_ngtcp2_pkt_encode_stream_data_blocked_frame(void) {
   fr = (ngtcp2_stream_data_blocked){
     .type = NGTCP2_FRAME_STREAM_DATA_BLOCKED,
     .stream_id = 0xF1F2F3F4U,
-    .offset = 0x35F6F7F8F9FAFBFCULL,
+    .max_stream_data = 0x35F6F7F8F9FAFBFCULL,
   };
 
   rv = ngtcp2_pkt_encode_stream_data_blocked_frame(buf, sizeof(buf), &fr);
@@ -1410,7 +1410,7 @@ void test_ngtcp2_pkt_encode_stream_data_blocked_frame(void) {
   assert_ptrdiff((ngtcp2_ssize)framelen, ==, rv);
   assert_uint64(fr.type, ==, nfr.type);
   assert_int64(fr.stream_id, ==, nfr.stream_id);
-  assert_uint64(fr.offset, ==, nfr.offset);
+  assert_uint64(fr.max_stream_data, ==, nfr.max_stream_data);
 
   /* Fail if a frame is truncated. */
   for (i = 1; i < framelen; ++i) {
@@ -1859,6 +1859,12 @@ void test_ngtcp2_pkt_adjust_pkt_num(void) {
                ngtcp2_pkt_adjust_pkt_num(NGTCP2_MAX_PKT_NUM, 0xAB, 1));
   assert_int64(0x4000000000000000ULL, ==,
                ngtcp2_pkt_adjust_pkt_num(NGTCP2_MAX_PKT_NUM, 0x00, 1));
+  assert_int64(0x3FFFFFFF00000000ULL, ==,
+               ngtcp2_pkt_adjust_pkt_num(0x3FFFFFFF80000000ULL, 0x00, 4));
+  assert_int64(0x3FFFFFFFFFFFFF00ULL, ==,
+               ngtcp2_pkt_adjust_pkt_num(NGTCP2_MAX_PKT_NUM - 1, 0x00, 1));
+  assert_int64(0x3FFFFFFFFFFFFF00ULL, ==,
+               ngtcp2_pkt_adjust_pkt_num(0x3FFFFFFFFFFFFEFEULL, 0x00, 1));
   assert_int64(250, ==, ngtcp2_pkt_adjust_pkt_num(255, 250, 1));
   assert_int64(8, ==, ngtcp2_pkt_adjust_pkt_num(50, 8, 1));
   assert_int64(0, ==, ngtcp2_pkt_adjust_pkt_num(-1, 0, 1));
@@ -2168,7 +2174,7 @@ void test_ngtcp2_pkt_stream_max_datalen(void) {
 
   len = ngtcp2_pkt_stream_max_datalen(63, 0, 1073741824, 1073741834);
 
-  assert_size(1073741824, ==, len);
+  assert_size(1073741823, ==, len);
 
   len = ngtcp2_pkt_stream_max_datalen(63, 0, 1073741824, 1073741833);
 

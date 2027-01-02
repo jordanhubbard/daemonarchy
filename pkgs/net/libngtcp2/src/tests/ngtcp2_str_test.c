@@ -39,6 +39,8 @@ static const MunitTest tests[] = {
   munit_void_test(test_ngtcp2_encode_uint_hex),
   munit_void_test(test_ngtcp2_encode_uint_hexlen),
   munit_void_test(test_ngtcp2_secure_clear),
+  munit_void_test(test_ngtcp2_encode_hex_byte),
+  munit_void_test(test_ngtcp2_encode_duration_msf),
   munit_test_end(),
 };
 
@@ -304,4 +306,96 @@ void test_ngtcp2_secure_clear(void) {
   ngtcp2_secure_clear(a, sizeof(a));
 
   assert_memory_equal(sizeof(b), b, a);
+}
+
+void test_ngtcp2_encode_hex_byte(void) {
+  uint8_t dest[256];
+
+  {
+    *ngtcp2_encode_hex_byte(dest, 0x00) = '\0';
+
+    assert_string_equal("00", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_hex_byte(dest, 0xff) = '\0';
+
+    assert_string_equal("ff", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_hex_byte(dest, 0x0e) = '\0';
+
+    assert_string_equal("0e", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_hex_byte(dest, 0x92) = '\0';
+
+    assert_string_equal("92", (const char *)dest);
+  }
+}
+
+void test_ngtcp2_encode_duration_msf(void) {
+  uint8_t dest[256];
+
+  {
+    *ngtcp2_encode_duration_msf(dest, NGTCP2_MILLISECONDS) = '\0';
+
+    assert_string_equal("1.000000", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 100000) = '\0';
+
+    assert_string_equal("0.100000", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 10000) = '\0';
+
+    assert_string_equal("0.010000", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 1000) = '\0';
+
+    assert_string_equal("0.001000", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 100) = '\0';
+
+    assert_string_equal("0.000100", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 10) = '\0';
+
+    assert_string_equal("0.000010", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 1) = '\0';
+
+    assert_string_equal("0.000001", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 0) = '\0';
+
+    assert_string_equal("0.000000", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, 1234567) = '\0';
+
+    assert_string_equal("1.234567", (const char *)dest);
+  }
+
+  {
+    *ngtcp2_encode_duration_msf(dest, UINT64_MAX) = '\0';
+
+    assert_string_equal("18446744073709.551615", (const char *)dest);
+  }
 }

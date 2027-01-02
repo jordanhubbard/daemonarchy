@@ -114,7 +114,7 @@ mkinstalldirs = $(install_sh) -d
 CONFIG_HEADER = $(top_builddir)/common/config.h
 CONFIG_CLEAN_FILES = include/libcaes/definitions.h \
 	include/libcaes/features.h include/libcaes/types.h \
-	dpkg/changelog libcaes.pc libcaes.spec setup.cfg
+	dpkg/changelog libcaes.pc libcaes.spec pyproject.toml
 CONFIG_CLEAN_VPATH_FILES =
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -199,7 +199,7 @@ am__define_uniq_tagged_files = \
   done | $(am__uniquify_input)`
 DIST_SUBDIRS = $(SUBDIRS)
 am__DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/libcaes.pc.in \
-	$(srcdir)/libcaes.spec.in $(srcdir)/setup.cfg.in \
+	$(srcdir)/libcaes.spec.in $(srcdir)/pyproject.toml.in \
 	$(top_srcdir)/dpkg/changelog.in \
 	$(top_srcdir)/include/libcaes/definitions.h.in \
 	$(top_srcdir)/include/libcaes/features.h.in \
@@ -273,6 +273,7 @@ CXX = @CXX@
 CXXCPP = @CXXCPP@
 CXXDEPMODE = @CXXDEPMODE@
 CXXFLAGS = @CXXFLAGS@
+CYGPATH = @CYGPATH@
 CYGPATH_W = @CYGPATH_W@
 DEFS = @DEFS@
 DEPDIR = @DEPDIR@
@@ -292,6 +293,7 @@ GETTEXT_MACRO_VERSION = @GETTEXT_MACRO_VERSION@
 GMSGFMT = @GMSGFMT@
 GMSGFMT_015 = @GMSGFMT_015@
 GREP = @GREP@
+GZIP_COMMAND = @GZIP_COMMAND@
 HAVE_DLLMAIN = @HAVE_DLLMAIN@
 HAVE_INTTYPES_H = @HAVE_INTTYPES_H@
 HAVE_LIBCERROR = @HAVE_LIBCERROR@
@@ -336,7 +338,10 @@ LTLIBINTL = @LTLIBINTL@
 LTLIBOBJS = @LTLIBOBJS@
 LT_SYS_LIBRARY_PATH = @LT_SYS_LIBRARY_PATH@
 MAKEINFO = @MAKEINFO@
+MAN = @MAN@
+MANDOC = @MANDOC@
 MANIFEST_TOOL = @MANIFEST_TOOL@
+MD5SUM = @MD5SUM@
 MKDIR_P = @MKDIR_P@
 MSGFMT = @MSGFMT@
 MSGMERGE = @MSGMERGE@
@@ -375,11 +380,16 @@ SET_MAKE = @SET_MAKE@
 SHELL = @SHELL@
 SPEC_DATE = @SPEC_DATE@
 STRIP = @STRIP@
+TESTS_MANPAGE_LINTER = @TESTS_MANPAGE_LINTER@
+TESTS_USE_MINGW = @TESTS_USE_MINGW@
+TESTS_USE_WINAPI = @TESTS_USE_WINAPI@
 USE_NLS = @USE_NLS@
 VERSION = @VERSION@
+WINEPATH = @WINEPATH@
 XGETTEXT = @XGETTEXT@
 XGETTEXT_015 = @XGETTEXT_015@
 XGETTEXT_EXTRA_OPTIONS = @XGETTEXT_EXTRA_OPTIONS@
+ZCAT = @ZCAT@
 abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
 abs_top_builddir = @abs_top_builddir@
@@ -482,10 +492,9 @@ PKGCONFIG_FILES = \
 	libcaes.pc.in
 
 SETUP_PY_FILES = \
+	_build.py \
 	pyproject.toml \
-	setup.cfg \
-	setup.cfg.in \
-	setup.py
+	pyproject.toml.in
 
 SPEC_FILES = \
 	libcaes.spec \
@@ -560,7 +569,7 @@ libcaes.pc: $(top_builddir)/config.status $(srcdir)/libcaes.pc.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 libcaes.spec: $(top_builddir)/config.status $(srcdir)/libcaes.spec.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
-setup.cfg: $(top_builddir)/config.status $(srcdir)/setup.cfg.in
+pyproject.toml: $(top_builddir)/config.status $(srcdir)/pyproject.toml.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 
 mostlyclean-libtool:
@@ -1043,6 +1052,9 @@ uninstall-am: uninstall-pkgconfigDATA
 
 .PRECIOUS: Makefile
 
+
+check-build: all
+	cd $(srcdir)/tests && $(MAKE) check-build $(AM_MAKEFLAGS)
 
 libtool: @LIBTOOL_DEPS@
 	cd $(srcdir) && $(SHELL) ./config.status --recheck

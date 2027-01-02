@@ -31,6 +31,8 @@
 #include <memory>
 #include <fstream>
 #include <iomanip>
+#include <limits>
+#include <utility>
 
 #include <unistd.h>
 #include <getopt.h>
@@ -120,6 +122,10 @@ std::expected<Request, Error> Stream::request_path() {
     req.path = util::get_string(uri, u, URLPARSE_PATH);
     if (req.path.find('%') != std::string::npos) {
       req.path = util::percent_decode(req.path);
+    }
+
+    if (std::ranges::contains(req.path, '\0')) {
+      return std::unexpected{Error::INVALID_ARGUMENT};
     }
 
     assert(!req.path.empty());
@@ -216,6 +222,11 @@ Stream::open_file(const std::filesystem::path &path) {
     close(fd);
   } else {
     fe.fd = fd;
+    // A file larger than the address space cannot be mapped.
+    if (!std::in_range<size_t>(st.st_size)) {
+      close(fd);
+      return std::unexpected{Error::INTEGER_OVERFLOW};
+    }
     fe.len = static_cast<size_t>(st.st_size);
     if (fe.len) {
       fe.map = mmap(nullptr, fe.len, PROT_READ, MAP_SHARED, fd, 0);
@@ -321,9 +332,7 @@ void timeoutcb(struct ev_loop *loop, ev_timer *w, int revents) {
   }
 
   if (auto rv = h->handle_expiry(); !rv) {
-    if (rv.error() == Error::CLOSE_WAIT) {
-      ev_timer_stop(loop, w);
-    } else {
+    if (rv.error() != Error::CLOSE_WAIT) {
       s->remove(h);
     }
 
@@ -357,10 +366,6 @@ Handler::~Handler() {
 
   ev_timer_stop(loop_, &timer_);
   ev_io_stop(loop_, &wev_);
-
-  if (qlog_) {
-    fclose(qlog_);
-  }
 }
 
 namespace {
@@ -714,11 +719,6 @@ void write_qlog(void *user_data, uint32_t flags, const void *data,
 }
 } // namespace
 
-void Handler::write_qlog(const void *data, size_t datalen) {
-  assert(qlog_);
-  fwrite(data, 1, datalen, qlog_);
-}
-
 std::expected<void, Error>
 Handler::init(const Endpoint &ep, const Address &local_addr,
               const Address &remote_addr, const ngtcp2_cid *dcid,
@@ -773,6 +773,7 @@ Handler::init(const Endpoint &ep, const Address &local_addr,
   settings.handshake_timeout = config.handshake_timeout;
   settings.no_pmtud = config.no_pmtud;
   settings.ack_thresh = config.ack_thresh;
+  settings.write_stream_data_thresh = config.write_stream_data_thresh;
   if (config.max_udp_payload_size) {
     settings.max_tx_udp_payload_size = config.max_udp_payload_size;
     settings.no_tx_udp_payload_size_shaping = 1;
@@ -1449,12 +1450,6 @@ std::expected<int, Error> create_sock(Address &local_addr, const char *addr,
       continue;
     }
 
-    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &val,
-                   static_cast<socklen_t>(sizeof(val))) == -1) {
-      close(fd);
-      continue;
-    }
-
     fd_set_recv_ecn(fd, rp->ai_family);
     fd_set_ip_mtu_discover(fd, rp->ai_family);
     fd_set_ip_dontfrag(fd, family);
@@ -1539,12 +1534,6 @@ std::expected<void, Error> add_endpoint(std::vector<Endpoint> &endpoints,
   } else if (setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &val,
                         static_cast<socklen_t>(sizeof(val))) == -1) {
     std::println(stderr, "setsockopt: {}", strerror(errno));
-    close(fd);
-    return std::unexpected{Error::SYSCALL};
-  }
-
-  if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &val,
-                 static_cast<socklen_t>(sizeof(val))) == -1) {
     close(fd);
     return std::unexpected{Error::SYSCALL};
   }
@@ -1705,7 +1694,9 @@ void Server::on_read(const Endpoint &ep) {
           stderr,
           "Received packet: local={} remote={} if={} ecn={:#x} {} bytes",
           util::straddr(*local_addr), util::straddr(remote_addr),
-          if_indextoname(local_addr->ifindex, ifname.data()), pi.ecn, datalen);
+          if_indextoname(local_addr->ifindex, ifname.data()) ? ifname.data()
+                                                             : "(unknown)",
+          pi.ecn, datalen);
       }
 
       // Packets less than 21 bytes never be a valid QUIC packet.
@@ -1735,6 +1726,11 @@ void Server::read_pkt(const Endpoint &ep, const Address &local_addr,
                                                   NGTCP2_SV_SCIDLEN);
           rv) {
   case 0:
+    if ((data[0] & 0x80U) && vc.version == 0) {
+      // Version Negotiation packet was received.
+      return;
+    }
+
     break;
   case NGTCP2_ERR_VERSION_NEGOTIATION:
     (void)send_version_negotiation(vc.version, {vc.scid, vc.scidlen},
@@ -1848,6 +1844,7 @@ void Server::read_pkt(const Endpoint &ep, const Address &local_addr,
     }
 
     if (!h->on_write()) {
+      remove(h.release());
       return;
     }
 
@@ -2658,6 +2655,15 @@ Options:
               to send  per an event  loop in a single  connection.  It
               defaults  to 0,  which means  it is  not limited  by the
               configuration.
+  --write-stream-data-thresh=<SIZE>
+              The  threshold for  the length  of STREAM  frame payload
+              that the  local endpoint sends.   If there is  data more
+              than this value  to send, and the flow  control does not
+              allow sending  more than  this length,  the data  is not
+              sent,  waiting for  the  window update  from the  remote
+              endpoint.
+              Default: )"
+            << config.write_stream_data_thresh << R"(
   -h, --help  Display this help and exit.
 
 ---
@@ -2732,6 +2738,7 @@ int main(int argc, char **argv) {
       {"no-gso", no_argument, &flag, 35},
       {"show-stat", no_argument, &flag, 36},
       {"gso-burst", required_argument, &flag, 37},
+      {"write-stream-data-thresh", required_argument, &flag, 38},
       {},
     };
 
@@ -3121,9 +3128,9 @@ int main(int argc, char **argv) {
         // --origin
         auto origin = std::string_view{optarg};
 
-        if (auto max = std::numeric_limits<uint16_t>::max();
-            max < origin.size()) {
-          std::println(stderr, "origin: must be less than or equal to {}", max);
+        if (!std::in_range<uint16_t>(origin.size())) {
+          std::println(stderr, "origin: must be less than or equal to {}",
+                       std::numeric_limits<uint16_t>::max());
           exit(EXIT_FAILURE);
         }
 
@@ -3163,6 +3170,26 @@ int main(int argc, char **argv) {
 
         break;
       }
+      case 38: {
+        // --write-stream-data-thresh
+        auto n = util::parse_uint_iec(optarg);
+        if (!n) {
+          std::println(stderr, "write-stream-data-thresh: invalid argument");
+          exit(EXIT_FAILURE);
+        }
+
+        if (!std::in_range<size_t>(*n)) {
+          std::println(
+            stderr,
+            "write-stream-data-thresh: must be less than or equal to {}",
+            std::numeric_limits<size_t>::max());
+          exit(EXIT_FAILURE);
+        }
+
+        config.write_stream_data_thresh = static_cast<size_t>(*n);
+
+        break;
+      }
       }
       break;
     default:
@@ -3184,7 +3211,7 @@ int main(int argc, char **argv) {
   if (auto n = util::parse_uint(port); !n) {
     std::println(stderr, "port: invalid port number");
     exit(EXIT_FAILURE);
-  } else if (*n > 65535) {
+  } else if (!std::in_range<uint16_t>(*n)) {
     std::println(stderr, "port: must not exceed 65535");
     exit(EXIT_FAILURE);
   } else {

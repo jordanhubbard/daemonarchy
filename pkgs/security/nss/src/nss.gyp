@@ -68,7 +68,6 @@
             'lib/cryptohi/cryptohi.gyp:cryptohi',
             'lib/dev/dev.gyp:nssdev',
             'lib/freebl/freebl.gyp:freebl',
-            'lib/jar/jar.gyp:jar',
             'lib/libpkix/libpkix.gyp:libpkix',
             # mozpkix and mozpkix-testlib are static C++ libs
             'lib/mozpkix/mozpkix.gyp:mozpkix',
@@ -116,6 +115,17 @@
             'cmd/pk12util/pk12util.gyp:pk12util',
           ],
           'conditions': [
+            # Diagnostic shim for the ASan test suites only. Not built for fuzz
+            # builds (also ASan), where it is unused and would only bloat the
+            # fuzz artifacts. Linux only: it is an LD_PRELOAD shim written
+            # against dlfcn/pthread/mmap, and the test harness only loads it
+            # there.
+            [ 'OS=="linux" and sanitizer_flags!=0 and fuzz==0', {
+              'dependencies': [
+                'cmd/dangling/dangling.gyp:dangling',
+                'cmd/dangling/dangling.gyp:dangling_canary',
+              ],
+            }],
             [ 'comm_client==1', {
               'dependencies': [
                 'cmd/smimetools/smimetools.gyp:cmsutil',
@@ -131,7 +141,6 @@
                 'cmd/nssdefaults/nssdefaults.gyp:nssdefaults',
                 'cmd/pwdecrypt/pwdecrypt.gyp:pwdecrypt',
                 'cmd/shlibsign/shlibsign.gyp:shlibsign',
-                'cmd/signtool/signtool.gyp:signtool',
                 'cmd/signver/signver.gyp:signver',
                 'cmd/smimetools/smimetools.gyp:cmsutil',
                 'cmd/ssltap/ssltap.gyp:ssltap',

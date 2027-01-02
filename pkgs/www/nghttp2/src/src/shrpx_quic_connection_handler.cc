@@ -44,24 +44,9 @@
 
 namespace shrpx {
 
-namespace {
-void stateless_reset_bucket_regen_timercb(struct ev_loop *loop, ev_timer *w,
-                                          int revents) {
-  auto quic_conn_handler = static_cast<QUICConnectionHandler *>(w->data);
-
-  quic_conn_handler->on_stateless_reset_bucket_regen();
-}
-} // namespace
-
-QUICConnectionHandler::QUICConnectionHandler(Worker *worker) : worker_{worker} {
-  ev_timer_init(&stateless_reset_bucket_regen_timer_,
-                stateless_reset_bucket_regen_timercb, 0., 1.);
-  stateless_reset_bucket_regen_timer_.data = this;
-}
-
-QUICConnectionHandler::~QUICConnectionHandler() {
-  ev_timer_stop(worker_->get_loop(), &stateless_reset_bucket_regen_timer_);
-}
+QUICConnectionHandler::QUICConnectionHandler(Worker *worker)
+  : worker_{worker},
+    rate_limit_bucket_last_update_{std::chrono::steady_clock::now()} {}
 
 void QUICConnectionHandler::handle_packet(const UpstreamAddr *faddr,
                                           const Address &remote_addr,
@@ -85,6 +70,11 @@ void QUICConnectionHandler::handle_packet(const UpstreamAddr *faddr,
     return;
   }
 
+  if ((data[0] & 0x80U) && vc.version == 0) {
+    // Version Negotiation packet was received.
+    return;
+  }
+
   auto config = get_config();
 
   ngtcp2_cid dcid_key;
@@ -96,33 +86,37 @@ void QUICConnectionHandler::handle_packet(const UpstreamAddr *faddr,
 
   auto &quicconf = config->quic;
 
-  auto it = connections_.find(dcid_key);
-  if (it == std::ranges::end(connections_)) {
-    auto cwit = close_waits_.find(dcid_key);
-    if (cwit != std::ranges::end(close_waits_)) {
-      auto cw = (*cwit).second;
+  auto it = std::ranges::end(connections_);
 
-      cw->handle_packet(faddr, remote_addr, local_addr, pi, data);
+  if (vc.dcidlen == SHRPX_QUIC_SCIDLEN) {
+    it = connections_.find(dcid_key);
+    if (it == std::ranges::end(connections_)) {
+      auto cwit = close_waits_.find(dcid_key);
+      if (cwit != std::ranges::end(close_waits_)) {
+        auto cw = (*cwit).second;
 
+        cw->handle_packet(faddr, remote_addr, local_addr, pi, data);
+
+        return;
+      }
+    }
+  }
+
+  if (it == std::ranges::end(connections_) && (data[0] & 0x80)) {
+    if (!generate_quic_hashed_connection_id(dcid_key, remote_addr, local_addr,
+                                            dcid_key)) {
       return;
     }
 
-    if (data[0] & 0x80) {
-      if (!generate_quic_hashed_connection_id(dcid_key, remote_addr, local_addr,
-                                              dcid_key)) {
+    it = connections_.find(dcid_key);
+    if (it == std::ranges::end(connections_)) {
+      auto cwit = close_waits_.find(dcid_key);
+      if (cwit != std::ranges::end(close_waits_)) {
+        auto cw = (*cwit).second;
+
+        cw->handle_packet(faddr, remote_addr, local_addr, pi, data);
+
         return;
-      }
-
-      it = connections_.find(dcid_key);
-      if (it == std::ranges::end(connections_)) {
-        auto cwit = close_waits_.find(dcid_key);
-        if (cwit != std::ranges::end(close_waits_)) {
-          auto cw = (*cwit).second;
-
-          cw->handle_packet(faddr, remote_addr, local_addr, pi, data);
-
-          return;
-        }
       }
     }
   }
@@ -160,17 +154,6 @@ void QUICConnectionHandler::handle_packet(const UpstreamAddr *faddr,
 
     // new connection
 
-    auto &upstreamconf = config->conn.upstream;
-    if (worker_->get_worker_stat()->num_connections >=
-        upstreamconf.worker_connections) {
-      if (log_enabled(INFO)) {
-        Log{INFO} << "Too many connections >="
-                  << upstreamconf.worker_connections;
-      }
-
-      return;
-    }
-
     ngtcp2_pkt_hd hd;
     ngtcp2_cid odcid, *podcid = nullptr;
     std::span<const uint8_t> token;
@@ -178,6 +161,17 @@ void QUICConnectionHandler::handle_packet(const UpstreamAddr *faddr,
 
     switch (ngtcp2_accept(&hd, data.data(), data.size())) {
     case 0: {
+      auto &upstreamconf = config->conn.upstream;
+      if (worker_->get_worker_stat()->num_connections >=
+          upstreamconf.worker_connections) {
+        if (log_enabled(INFO)) {
+          Log{INFO} << "Too many connections >="
+                    << upstreamconf.worker_connections;
+        }
+
+        return;
+      }
+
       // If we get Initial and it has the Worker ID of this worker, it
       // is likely that client is intentionally use the prefix.  Just
       // drop it.
@@ -480,6 +474,10 @@ std::expected<void, Error> QUICConnectionHandler::send_retry(
   const UpstreamAddr *faddr, uint32_t version,
   std::span<const uint8_t> ini_dcid, std::span<const uint8_t> ini_scid,
   const Address &remote_addr, const Address &local_addr, size_t max_pktlen) {
+  if (!drain_retry_bucket()) {
+    return {};
+  }
+
   std::array<char, NI_MAXHOST> host;
   std::array<char, NI_MAXSERV> port;
 
@@ -535,40 +533,19 @@ std::expected<void, Error> QUICConnectionHandler::send_retry(
   assert(nwrite);
 
   auto retrylen = as_unsigned(nwrite);
-  auto retry = std::make_unique_for_overwrite<uint8_t[]>(retrylen);
 
-  std::ranges::copy_n(std::ranges::begin(buf), as_signed(retrylen),
-                      retry.get());
-
-  (void)quic_send_packet(faddr, remote_addr, local_addr,
-                         {retry.get(), retrylen});
-
-  if (auto rv = generate_quic_hashed_connection_id(idcid, remote_addr,
-                                                   local_addr, idcid);
-      !rv) {
-    return rv;
-  }
-
-  auto d =
-    static_cast<ev_tstamp>(NGTCP2_DEFAULT_INITIAL_RTT * 3) / NGTCP2_SECONDS;
-
-  if (log_enabled(INFO)) {
-    Log{INFO} << "Enter close-wait period " << d << "s with " << retrylen
-              << " bytes sentinel packet";
-  }
-
-  auto cw = std::make_unique<CloseWait>(worker_, std::vector<ngtcp2_cid>{idcid},
-                                        std::move(retry), retrylen, d);
-
-  add_close_wait(cw.release());
-
-  return {};
+  return quic_send_packet(faddr, remote_addr, local_addr,
+                          std::span{buf}.first(retrylen));
 }
 
 std::expected<void, Error> QUICConnectionHandler::send_version_negotiation(
   const UpstreamAddr *faddr, uint32_t version,
   std::span<const uint8_t> ini_dcid, std::span<const uint8_t> ini_scid,
   const Address &remote_addr, const Address &local_addr) {
+  if (!drain_version_negotiation_bucket()) {
+    return {};
+  }
+
   auto sv = std::to_array({
     generate_reserved_version(remote_addr, version),
     NGTCP2_PROTO_VER_V1,
@@ -592,21 +569,97 @@ std::expected<void, Error> QUICConnectionHandler::send_version_negotiation(
   return quic_send_packet(faddr, remote_addr, local_addr, pkt);
 }
 
+namespace {
+void update_rate_limit_bucket(uint64_t &tokens, uint64_t &carry, uint64_t burst,
+                              uint64_t rate, uint64_t duration) {
+  if (rate <= (std::numeric_limits<uint64_t>::max() - carry) / duration) {
+    auto gain = rate * duration + carry;
+    auto gps = gain / 1'000'000'000;
+
+    if (gps < burst && tokens < burst - gps) {
+      tokens += gps;
+      carry = gain % 1'000'000'000;
+      return;
+    }
+  }
+
+  tokens = burst;
+  carry = 0;
+}
+} // namespace
+
+void QUICConnectionHandler::update_rate_limit_bucket() {
+  auto now = std::chrono::steady_clock::now();
+  auto elapsed = std::chrono::floor<std::chrono::nanoseconds>(
+    now - rate_limit_bucket_last_update_);
+  if (elapsed.count() == 0) {
+    return;
+  }
+
+  auto duration = static_cast<uint64_t>(elapsed.count());
+  rate_limit_bucket_last_update_ = now;
+
+  shrpx::update_rate_limit_bucket(stateless_reset_bucket_,
+                                  stateless_reset_bucket_carry_,
+                                  SHRPX_QUIC_STATELESS_RESET_BURST,
+                                  SHRPX_QUIC_STATELESS_RESET_RATE, duration);
+
+  shrpx::update_rate_limit_bucket(connection_close_bucket_,
+                                  connection_close_bucket_carry_,
+                                  SHRPX_QUIC_CONNECTION_CLOSE_BURST,
+                                  SHRPX_QUIC_CONNECTION_CLOSE_RATE, duration);
+
+  shrpx::update_rate_limit_bucket(
+    version_negotiation_bucket_, version_negotiation_bucket_carry_,
+    SHRPX_QUIC_VERSION_NEGOTIATION_BURST, SHRPX_QUIC_VERSION_NEGOTIATION_RATE,
+    duration);
+
+  shrpx::update_rate_limit_bucket(retry_bucket_, retry_bucket_carry_,
+                                  SHRPX_QUIC_RETRY_BURST, SHRPX_QUIC_RETRY_RATE,
+                                  duration);
+}
+
+namespace {
+bool drain_rate_limit(uint64_t &bucket) {
+  if (bucket == 0) {
+    return false;
+  }
+
+  --bucket;
+
+  return true;
+}
+} // namespace
+
+bool QUICConnectionHandler::drain_stateless_reset_bucket() {
+  update_rate_limit_bucket();
+
+  return drain_rate_limit(stateless_reset_bucket_);
+}
+
+bool QUICConnectionHandler::drain_connection_close_bucket() {
+  update_rate_limit_bucket();
+
+  return drain_rate_limit(connection_close_bucket_);
+}
+
+bool QUICConnectionHandler::drain_version_negotiation_bucket() {
+  update_rate_limit_bucket();
+
+  return drain_rate_limit(version_negotiation_bucket_);
+}
+
+bool QUICConnectionHandler::drain_retry_bucket() {
+  update_rate_limit_bucket();
+
+  return drain_rate_limit(retry_bucket_);
+}
+
 std::expected<void, Error> QUICConnectionHandler::send_stateless_reset(
   const UpstreamAddr *faddr, size_t pktlen, std::span<const uint8_t> dcid,
   const Address &remote_addr, const Address &local_addr) {
-  if (stateless_reset_bucket_ == 0) {
-    if (log_enabled(INFO)) {
-      Log{INFO} << "Stateless Reset bucket has been depleted";
-    }
-
+  if (!drain_stateless_reset_bucket()) {
     return {};
-  }
-
-  --stateless_reset_bucket_;
-
-  if (!ev_is_active(&stateless_reset_bucket_regen_timer_)) {
-    ev_timer_again(worker_->get_loop(), &stateless_reset_bucket_regen_timer_);
   }
 
   ngtcp2_stateless_reset_token token;
@@ -668,6 +721,10 @@ std::expected<void, Error> QUICConnectionHandler::send_connection_close(
   const UpstreamAddr *faddr, uint32_t version, const ngtcp2_cid &ini_dcid,
   const ngtcp2_cid &ini_scid, const Address &remote_addr,
   const Address &local_addr, uint64_t error_code, size_t max_pktlen) {
+  if (!drain_connection_close_bucket()) {
+    return {};
+  }
+
   std::array<uint8_t, NGTCP2_MAX_UDP_PAYLOAD_SIZE> buf;
 
   max_pktlen = std::min(max_pktlen, buf.size());
@@ -712,14 +769,6 @@ void QUICConnectionHandler::add_close_wait(CloseWait *cw) {
 void QUICConnectionHandler::remove_close_wait(const CloseWait *cw) {
   for (auto &cid : cw->scids) {
     close_waits_.erase(cid);
-  }
-}
-
-void QUICConnectionHandler::on_stateless_reset_bucket_regen() {
-  assert(stateless_reset_bucket_ < SHRPX_QUIC_STATELESS_RESET_BURST);
-
-  if (++stateless_reset_bucket_ == SHRPX_QUIC_STATELESS_RESET_BURST) {
-    ev_timer_stop(worker_->get_loop(), &stateless_reset_bucket_regen_timer_);
   }
 }
 

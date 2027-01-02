@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/jarun/ddgr/tar.gz/v2.2",
- "sha256": "a858e0477ea339b64ae0427743ebe798a577c4d942737d8b3460bce52ac52524",
- "strip_prefix": "ddgr-2.2",
- "version": "v2.2",
+ "url": "https://codeload.github.com/jarun/ddgr/tar.gz/v2.3",
+ "sha256": "d3c51d5e0e6a793b0c926647af2c3026dede57cf871a43dc03d495242f7edf69",
+ "strip_prefix": "ddgr-2.3",
+ "version": "v2.3",
  "license": "GPLv3+",
  "origin": "www/ddgr",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "cb9c495ce1e182127f27052008310a8784aa9068caa60050e31f50f0aa8011c9",
+ "result_digest": "d20e9223de2c287cb53f72bcfa2d0335cfcb95e829a2661cebc969b0d64fa04e",
  "dropped_files": [
   ".gitignore"
  ]

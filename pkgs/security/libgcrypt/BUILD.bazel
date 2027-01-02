@@ -1,4 +1,4 @@
-# libgcrypt 1.12.4: general-purpose crypto library (libsecret, WebKitGTK).
+# libgcrypt 1.12.5: general-purpose crypto library (libsecret, WebKitGTK).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -29,7 +29,7 @@ rm -rf "$TMPDIR"
     pname = "libgcrypt",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.12.4",
+    version = "1.12.5",
     deps = ["//pkgs/security/libgpg-error"],
     tools = ["//pkgs/security/libgpg-error"],
 )

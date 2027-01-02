@@ -1,7 +1,7 @@
 /*
  * Python definition of the libcaes crypt functions
  *
- * Copyright (C) 2010-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -54,8 +54,8 @@ PyObject *pycaes_crypt_cbc(
 	char *initialization_vector_data              = NULL;
 	char *input_data                              = NULL;
 	char *output_data                             = NULL;
-        Py_ssize_t initialization_vector_data_size    = 0;
-        Py_ssize_t input_data_size                    = 0;
+	Py_ssize_t initialization_vector_data_size    = 0;
+	Py_ssize_t input_data_size                    = 0;
 	int mode                                      = 0;
 	int result                                    = 0;
 
@@ -155,6 +155,10 @@ PyObject *pycaes_crypt_cbc(
 #endif
 	Py_BEGIN_ALLOW_THREADS
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_context->mutex ) );
+#endif
 	result = libcaes_crypt_cbc(
 	          pycaes_context->context,
 	          mode,
@@ -166,6 +170,10 @@ PyObject *pycaes_crypt_cbc(
 	          (size_t) input_data_size,
 	          &error );
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_context->mutex ) );
+#endif
 	Py_END_ALLOW_THREADS
 
 	if( result != 1 )
@@ -207,8 +215,8 @@ PyObject *pycaes_crypt_ccm(
 	char *nonce_data                    = NULL;
 	char *input_data                    = NULL;
 	char *output_data                   = NULL;
-        Py_ssize_t nonce_data_size          = 0;
-        Py_ssize_t input_data_size          = 0;
+	Py_ssize_t nonce_data_size          = 0;
+	Py_ssize_t input_data_size          = 0;
 	int mode                            = 0;
 	int result                          = 0;
 
@@ -308,6 +316,10 @@ PyObject *pycaes_crypt_ccm(
 #endif
 	Py_BEGIN_ALLOW_THREADS
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_context->mutex ) );
+#endif
 	result = libcaes_crypt_ccm(
 	          pycaes_context->context,
 	          mode,
@@ -319,6 +331,171 @@ PyObject *pycaes_crypt_ccm(
 	          (size_t) input_data_size,
 	          &error );
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_context->mutex ) );
+#endif
+	Py_END_ALLOW_THREADS
+
+	if( result != 1 )
+	{
+		pycaes_error_raise(
+		 error,
+		 PyExc_IOError,
+		 "%s: unable to crypt data.",
+		 function );
+
+		libcerror_error_free(
+		 &error );
+
+		Py_DecRef(
+		 (PyObject *) output_data_string_object );
+
+		return( NULL );
+	}
+	return( output_data_string_object );
+}
+
+/* De- or encrypts a block of data using only the Counter (CTR) mode of AES-CCM (Counter with CBC-MAC)
+ * Note that the key must be set in encryption mode (LIBCAES_CRYPT_MODE_ENCRYPT) for both de- and encryption.
+ * Returns 1 if successful or -1 on error
+ */
+PyObject *pycaes_crypt_ccm_ctr_only(
+           PyObject *self PYCAES_ATTRIBUTE_UNUSED,
+           PyObject *arguments,
+           PyObject *keywords )
+{
+	libcerror_error_t *error            = NULL;
+	pycaes_context_t *pycaes_context    = NULL;
+	PyObject *context_object            = NULL;
+	PyObject *nonce_string_object       = NULL;
+	PyObject *input_data_string_object  = NULL;
+	PyObject *output_data_string_object = NULL;
+	static char *function               = "pycaes_crypt_ccm_ctr_only";
+	static char *keyword_list[]         = { "context", "mode", "nonce", "data", NULL };
+	char *nonce_data                    = NULL;
+	char *input_data                    = NULL;
+	char *output_data                   = NULL;
+	Py_ssize_t nonce_data_size          = 0;
+	Py_ssize_t input_data_size          = 0;
+	int mode                            = 0;
+	int result                          = 0;
+
+	PYCAES_UNREFERENCED_PARAMETER( self )
+
+	if( PyArg_ParseTupleAndKeywords(
+	     arguments,
+	     keywords,
+	     "OiOO",
+	     keyword_list,
+	     &context_object,
+	     &mode,
+	     &nonce_string_object,
+	     &input_data_string_object ) == 0 )
+	{
+		return( NULL );
+	}
+	result = PyObject_IsInstance(
+	          context_object,
+	          (PyObject *) &pycaes_context_type_object );
+
+	if( result == -1 )
+	{
+		return( NULL );
+	}
+	else if( result != 1 )
+	{
+		PyErr_Format(
+		 PyExc_TypeError,
+		 "%s: unsupported type of argument context value.",
+		 function );
+
+		return( NULL );
+	}
+	pycaes_context = (pycaes_context_t *) context_object;
+
+#if PY_MAJOR_VERSION >= 3
+	nonce_data = PyBytes_AsString(
+	              nonce_string_object );
+
+	nonce_data_size = PyBytes_Size(
+	                   nonce_string_object );
+#else
+	nonce_data = PyString_AsString(
+	              nonce_string_object );
+
+	nonce_data_size = PyString_Size(
+	                   nonce_string_object );
+#endif
+	if( ( nonce_data_size < 0 )
+	 || ( nonce_data_size > (Py_ssize_t) SSIZE_MAX ) )
+	{
+		PyErr_Format(
+		 PyExc_ValueError,
+		 "%s: invalid argument nonce data size value out of bounds.",
+		 function );
+
+		return( NULL );
+	}
+#if PY_MAJOR_VERSION >= 3
+	input_data = PyBytes_AsString(
+	              input_data_string_object );
+
+	input_data_size = PyBytes_Size(
+	                   input_data_string_object );
+#else
+	input_data = PyString_AsString(
+	              input_data_string_object );
+
+	input_data_size = PyString_Size(
+	                   input_data_string_object );
+#endif
+	if( ( input_data_size < 0 )
+	 || ( input_data_size > (Py_ssize_t) SSIZE_MAX ) )
+	{
+		PyErr_Format(
+		 PyExc_ValueError,
+		 "%s: invalid argument input data size value out of bounds.",
+		 function );
+
+		return( NULL );
+	}
+#if PY_MAJOR_VERSION >= 3
+	output_data_string_object = PyBytes_FromStringAndSize(
+	                             NULL,
+	                             input_data_size );
+
+	output_data = PyBytes_AsString(
+	               output_data_string_object );
+#else
+	output_data_string_object = PyString_FromStringAndSize(
+	                             NULL,
+	                             input_data_size );
+
+	output_data = PyString_AsString(
+	               output_data_string_object );
+#endif
+	Py_BEGIN_ALLOW_THREADS
+
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_context->mutex ) );
+#endif
+	result = libcaes_crypt_ccm_ctr_only(
+	          pycaes_context->context,
+	          mode,
+	          (uint8_t *) nonce_data,
+	          (size_t) nonce_data_size,
+	          (uint8_t *) input_data,
+	          (size_t) input_data_size,
+	          (uint8_t *) output_data,
+	          (size_t) input_data_size,
+	          &error );
+
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_context->mutex ) );
+#endif
 	Py_END_ALLOW_THREADS
 
 	if( result != 1 )
@@ -361,8 +538,8 @@ PyObject *pycaes_crypt_cfb(
 	char *initialization_vector_data              = NULL;
 	char *input_data                              = NULL;
 	char *output_data                             = NULL;
-        Py_ssize_t initialization_vector_data_size    = 0;
-        Py_ssize_t input_data_size                    = 0;
+	Py_ssize_t initialization_vector_data_size    = 0;
+	Py_ssize_t input_data_size                    = 0;
 	int mode                                      = 0;
 	int result                                    = 0;
 
@@ -462,6 +639,10 @@ PyObject *pycaes_crypt_cfb(
 #endif
 	Py_BEGIN_ALLOW_THREADS
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_context->mutex ) );
+#endif
 	result = libcaes_crypt_cfb(
 	          pycaes_context->context,
 	          mode,
@@ -473,6 +654,10 @@ PyObject *pycaes_crypt_cfb(
 	          (size_t) input_data_size,
 	          &error );
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_context->mutex ) );
+#endif
 	Py_END_ALLOW_THREADS
 
 	if( result != 1 )
@@ -513,7 +698,7 @@ PyObject *pycaes_crypt_ecb(
 	static char *keyword_list[]         = { "context", "mode", "data", NULL };
 	char *input_data                    = NULL;
 	char *output_data                   = NULL;
-        Py_ssize_t input_data_size          = 0;
+	Py_ssize_t input_data_size          = 0;
 	int mode                            = 0;
 	int result                          = 0;
 
@@ -589,6 +774,10 @@ PyObject *pycaes_crypt_ecb(
 #endif
 	Py_BEGIN_ALLOW_THREADS
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_context->mutex ) );
+#endif
 	result = libcaes_crypt_ecb(
 	          pycaes_context->context,
 	          mode,
@@ -598,6 +787,10 @@ PyObject *pycaes_crypt_ecb(
 	          (size_t) input_data_size,
 	          &error );
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_context->mutex ) );
+#endif
 	Py_END_ALLOW_THREADS
 
 	if( result != 1 )
@@ -627,21 +820,21 @@ PyObject *pycaes_crypt_xts(
            PyObject *arguments,
            PyObject *keywords )
 {
-	libcerror_error_t *error                 = NULL;
-	pycaes_tweaked_context_t *pycaes_context = NULL;
-	PyObject *context_object                 = NULL;
-	PyObject *tweak_value_string_object      = NULL;
-	PyObject *input_data_string_object       = NULL;
-	PyObject *output_data_string_object      = NULL;
-	static char *function                    = "pycaes_crypt_xts";
-	static char *keyword_list[]              = { "context", "mode", "tweak_value", "data", NULL };
-	char *tweak_value_data                   = NULL;
-	char *input_data                         = NULL;
-	char *output_data                        = NULL;
-        Py_ssize_t tweak_value_data_size         = 0;
-        Py_ssize_t input_data_size               = 0;
-	int mode                                 = 0;
-	int result                               = 0;
+	libcerror_error_t *error                         = NULL;
+	pycaes_tweaked_context_t *pycaes_tweaked_context = NULL;
+	PyObject *context_object                         = NULL;
+	PyObject *tweak_value_string_object              = NULL;
+	PyObject *input_data_string_object               = NULL;
+	PyObject *output_data_string_object              = NULL;
+	static char *function                            = "pycaes_crypt_xts";
+	static char *keyword_list[]                      = { "context", "mode", "tweak_value", "data", NULL };
+	char *tweak_value_data                           = NULL;
+	char *input_data                                 = NULL;
+	char *output_data                                = NULL;
+	Py_ssize_t tweak_value_data_size                 = 0;
+	Py_ssize_t input_data_size                       = 0;
+	int mode                                         = 0;
+	int result                                       = 0;
 
 	PYCAES_UNREFERENCED_PARAMETER( self )
 
@@ -674,7 +867,7 @@ PyObject *pycaes_crypt_xts(
 
 		return( NULL );
 	}
-	pycaes_context = (pycaes_tweaked_context_t *) context_object;
+	pycaes_tweaked_context = (pycaes_tweaked_context_t *) context_object;
 
 #if PY_MAJOR_VERSION >= 3
 	tweak_value_data = PyBytes_AsString(
@@ -739,8 +932,12 @@ PyObject *pycaes_crypt_xts(
 #endif
 	Py_BEGIN_ALLOW_THREADS
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Lock(
+	 &( pycaes_tweaked_context->mutex ) );
+#endif
 	result = libcaes_crypt_xts(
-	          pycaes_context->tweaked_context,
+	          pycaes_tweaked_context->tweaked_context,
 	          mode,
 	          (uint8_t *) tweak_value_data,
 	          (size_t) tweak_value_data_size,
@@ -750,6 +947,10 @@ PyObject *pycaes_crypt_xts(
 	          (size_t) input_data_size,
 	          &error );
 
+#if defined( Py_GIL_DISABLED )
+	PyMutex_Unlock(
+	 &( pycaes_tweaked_context->mutex ) );
+#endif
 	Py_END_ALLOW_THREADS
 
 	if( result != 1 )

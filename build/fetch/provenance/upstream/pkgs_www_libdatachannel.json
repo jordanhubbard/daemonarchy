@@ -1,11 +1,11 @@
 {
-  "url": "https://codeload.github.com/paullouisageneau/libdatachannel/tar.gz/v0.24.6",
-  "version": "0.24.6",
-  "license": "LGPL-2.1-or-later",
-  "origin": "www/libdatachannel",
-  "package": "//pkgs/www/libdatachannel",
-  "tarball_sha256": "22a66aebebd8dae561d8e5181da96f2fcc203e067c5b2186c07b39af913464c0",
-  "imported_patches": [],
-  "result_digest": "0b3d82aac0d28adc29c5111a7c74ad06583de738dd313c0dc6b7dff748435d71",
-  "dropped_build_files": []
+ "url": "https://codeload.github.com/paullouisageneau/libdatachannel/tar.gz/v0.25.0",
+ "version": "0.25.0",
+ "license": "LGPL-2.1-or-later",
+ "origin": "www/libdatachannel",
+ "package": "//pkgs/www/libdatachannel",
+ "tarball_sha256": "319a49bce81255bbac4ee28d1e3a8e12b1466030705319de4a4ed566541dc34a",
+ "imported_patches": [],
+ "result_digest": "a6d0be51692d3c58be95136c63656bdde4e911404d37c41c3ac0214be7431dac",
+ "dropped_build_files": []
 }

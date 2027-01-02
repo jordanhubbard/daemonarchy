@@ -4,7 +4,7 @@ FastCGI Developer's Kit
 -----------------------
 
 Copyright (c) 1996 Open Market, Inc.
-See the file "[LICENSE](LICENSE)" for information on usage and redistribution
+See the file "[LICENSE](LICENSE.md)" for information on usage and redistribution
 of this file, and for a DISCLAIMER OF ALL WARRANTIES.
 
 Documentations
@@ -22,6 +22,11 @@ You need to install gcc, gnu make, m4, aclocal, autoconf, automake and libtool p
 *Example on ubuntu :*
 ```
 # apt install gcc make m4 autoconf automake libtool
+```
+
+*Example on openSUSE :*
+```
+# zypper install gcc make m4 autoconf automake libtool
 ```
 
 #### *Unix:*

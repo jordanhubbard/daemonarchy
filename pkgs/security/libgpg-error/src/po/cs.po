@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libgpg-error 1.42\n"
 "Report-Msgid-Bugs-To: translations@gnupg.org\n"
-"POT-Creation-Date: 2026-05-07 10:24+0200\n"
+"POT-Creation-Date: 2026-11-30 14:03+0100\n"
 "PO-Revision-Date: 2021-10-15 21:07+02:00\n"
 "Last-Translator: Petr Pisar <petr.pisar@atlas.cz>\n"
 "Language-Team: Czech <translation-team-cs@lists.sourceforge.net>\n"
@@ -2034,7 +2034,7 @@ msgstr "Poznámka: přepínač „--%s“ se ignoruje kvůli globální konfigur
 msgid "Please report bugs to <https://bugs.gnupg.org>.\n"
 msgstr "Chyby hlaste (anglicky) na <https://bugs.gnupg.org>.\n"
 
-#: src/gpg-error.c:892
+#: src/gpg-error.c:908
 #, c-format
 msgid "warning: could not recognize %s\n"
 msgstr "pozor: %s nebylo možné rozpoznat\n"

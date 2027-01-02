@@ -309,6 +309,23 @@ copy_data (char **buffer, const char *line, int lineno)
 }
 #endif
 
+#ifdef NEED_MISMATCH
+static void
+mismatch (const void *expected, size_t expectedlen,
+          const void *computed, size_t computedlen)
+{
+  const unsigned char *ptr;
+
+  fprintf (stderr, "expected:");
+  for (ptr = expected; expectedlen; ptr++, expectedlen--)
+    fprintf (stderr, " %02x", *ptr);
+  fprintf (stderr, "\ncomputed:");
+  for (ptr = computed; computedlen; ptr++, computedlen--)
+    fprintf (stderr, " %02x", *ptr);
+  fprintf (stderr, "\n");
+}
+#endif
+
 #ifdef NEED_HEX2BUFFER
 /* Convert STRING consisting of hex characters into its binary
    representation and return it as an allocated buffer. The valid
@@ -350,5 +367,60 @@ reverse_buffer (unsigned char *buffer, unsigned int length)
       buffer[i] = buffer[length-1-i];
       buffer[length-1-i] = tmp;
     }
+}
+#endif
+
+#ifdef NEED_XSTRCONCAT
+static char *
+t_common_stpcpy (char *a, const char *b)
+{
+  while (*b)
+    *a++ = *b++;
+  *a = 0;
+
+  return a;
+}
+
+static char *
+t_common_vstrconcat (const char *s1, va_list arg_ptr)
+{
+  const char *argv[48];
+  size_t argc;
+  size_t needed;
+  char *buffer, *p;
+
+  argc = 0;
+  argv[argc++] = s1;
+  needed = strlen (s1);
+  while (((argv[argc] = va_arg (arg_ptr, const char *))))
+    {
+      needed += strlen (argv[argc]);
+      if (argc >= DIM (argv)-1)
+        die ("fatal: too many args for xstrconcat\n");
+      argc++;
+    }
+  needed++;
+  buffer = xmalloc (needed);
+  for (p = buffer, argc=0; argv[argc]; argc++)
+    p = t_common_stpcpy (p, argv[argc]);
+  return buffer;
+}
+
+
+static char *
+xstrconcat (const char *s1, ...)
+{
+  va_list arg_ptr;
+  char *result;
+
+  if (!s1)
+    result = xstrdup ("");
+  else
+    {
+      va_start (arg_ptr, s1);
+      result = t_common_vstrconcat (s1, arg_ptr);
+      va_end (arg_ptr);
+    }
+  return result;
 }
 #endif

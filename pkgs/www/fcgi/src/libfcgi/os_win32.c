@@ -222,7 +222,7 @@ static int Win32NewDescriptor(FILE_TYPE type, int fd, int desiredFd)
 static void StdinThread(void * startup) 
 {
     int doIo = TRUE;
-    unsigned long fd;
+    ULONG_PTR fd;       /* GetQueuedCompletionStatus() stores a ULONG_PTR */
     unsigned long bytesRead;
     POVERLAPPED_REQUEST pOv;
 
@@ -642,22 +642,27 @@ static void Win32FreeDescriptor(int fd)
     return;
 }
 
-static short getPort(const char * bindPath)
+/*
+ * The TCP port of "[host]:port": 0 if there is none (the path is the name of
+ * a pipe), -1 if it is not a valid port (more than 65535).
+ *
+ * The port is an int: as a short, the ports above 32767 were negative.
+ */
+static int getPort(const char * bindPath)
 {
-    short port = 0;
+    long port = 0;
     char * p = strchr(bindPath, ':');
 
-    if (p && *++p) 
+    if (p && *++p)
     {
-        char buf[6];
-
-        strncpy(buf, p, 6);
-        buf[5] = '\0';
-
-        port = (short) atoi(buf);
+        port = strtol(p, NULL, 10);
+        if (port < 0 || port > 65535)
+        {
+            return -1;
+        }
     }
- 
-    return port;
+
+    return (int) port;
 }
 
 /*
@@ -681,7 +686,14 @@ static short getPort(const char * bindPath)
 int OS_CreateLocalIpcFd(const char *bindPath, int backlog)
 {
     int pseudoFd = -1;
-    short port = getPort(bindPath);
+    int port = getPort(bindPath);
+    u_long listenAddr = INADDR_ANY;
+
+    if (port < 0)
+    {
+        fprintf(stderr, "Invalid TCP port in \"%s\".\n", bindPath);
+        return -13;
+    }
 
     if (acceptMutex == INVALID_HANDLE_VALUE)
     {
@@ -692,13 +704,30 @@ int OS_CreateLocalIpcFd(const char *bindPath, int backlog)
 
     // There's nothing to be gained (at the moment) by a shutdown Event    
 
-    if (port && *bindPath != ':' && strncmp(bindPath, LOCALHOST, strlen(LOCALHOST)))
+    if (port)
     {
-	    fprintf(stderr, "To start a service on a TCP port can not "
-			    "specify a host name.\n"
-			    "You should either use \"localhost:<port>\" or "
-			    " just use \":<port>.\"\n");
-	    exit(1);
+        /* The host decides which interfaces are listened on: "localhost"
+         * only the loopback one, and "*" or no host all of them. */
+        size_t hostLen = (size_t) (strchr(bindPath, ':') - bindPath);
+
+        if (hostLen == 0 || (hostLen == 1 && *bindPath == '*'))
+        {
+            listenAddr = INADDR_ANY;
+        }
+        else if (hostLen == strlen(LOCALHOST)
+                 && _strnicmp(bindPath, LOCALHOST, hostLen) == 0)
+        {
+            listenAddr = INADDR_LOOPBACK;
+        }
+        else
+        {
+	        fprintf(stderr, "To start a service on a TCP port can not "
+			        "specify a host name.\n"
+			        "You should either use \"localhost:<port>\" "
+			        "(the local interface only), \"*:<port>\" or "
+			        "just \":<port>\" (all the interfaces).\n");
+	        exit(1);
+        }
     }
 
     listenType = (port) ? FD_SOCKET_SYNC : FD_PIPE_ASYNC;
@@ -711,8 +740,8 @@ int OS_CreateLocalIpcFd(const char *bindPath, int backlog)
         
         memset(&sockAddr, 0, sizeof(sockAddr));
         sockAddr.sin_family = AF_INET;
-        sockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-        sockAddr.sin_port = htons(port);
+        sockAddr.sin_addr.s_addr = htonl(listenAddr);
+        sockAddr.sin_port = htons((u_short) port);
 
         listenSock = socket(AF_INET, SOCK_STREAM, 0);
         if (listenSock == INVALID_SOCKET) 
@@ -803,9 +832,15 @@ int OS_CreateLocalIpcFd(const char *bindPath, int backlog)
  */
 int OS_FcgiConnect(char *bindPath)
 {
-    short port = getPort(bindPath);
+    int port = getPort(bindPath);
     int pseudoFd = -1;
-    
+
+    if (port < 0)
+    {
+        fprintf(stderr, "Invalid TCP port in \"%s\".\n", bindPath);
+        return -1;
+    }
+
     if (port) 
     {
 	    struct hostent *hp;
@@ -839,7 +874,7 @@ int OS_FcgiConnect(char *bindPath)
         memset(&sockAddr, 0, sizeof(sockAddr));
         sockAddr.sin_family = AF_INET;
 	    memcpy(&sockAddr.sin_addr, hp->h_addr, hp->h_length);
-	    sockAddr.sin_port = htons(port);
+	    sockAddr.sin_port = htons((u_short) port);
 
 	    sock = socket(AF_INET, SOCK_STREAM, 0);
         if (sock == INVALID_SOCKET)
@@ -1467,7 +1502,7 @@ int OS_CloseRead(int fd)
  */
 int OS_DoIo(struct timeval *tmo)
 {
-    unsigned long fd;
+    ULONG_PTR fd;       /* GetQueuedCompletionStatus() stores a ULONG_PTR */
     unsigned long bytes;
     POVERLAPPED_REQUEST pOv;
     struct timeb tb;
@@ -1546,7 +1581,7 @@ static int CALLBACK isAddrOKCallback(LPWSABUF  lpCallerId,
                                      LPWSABUF  dc3,
                                      LPWSABUF  dc4,
                                      GROUP     *dc5,
-                                     DWORD     data)
+                                     DWORD_PTR data)
 {
     struct sockaddr_in *sockaddr = (struct sockaddr_in *) lpCallerId->buf;
 
@@ -1674,11 +1709,11 @@ static int acceptSocket(const char *webServerAddrs)
 
         closesocket(hSock);
 #else
-        hSock = WSAAccept((unsigned int) hListen,                    
-                          &sockaddr,  
-                          &sockaddrLen,               
-                          isAddrOKCallback,  
-                          (DWORD) webServerAddrs);
+        hSock = WSAAccept((SOCKET) hListen,
+                          &sockaddr,
+                          &sockaddrLen,
+                          isAddrOKCallback,
+                          (DWORD_PTR) webServerAddrs);
 
         if (hSock != INVALID_SOCKET)
         {

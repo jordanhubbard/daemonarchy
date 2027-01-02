@@ -10,6 +10,7 @@
 #include "secerr.h"
 #include "ssl.h"
 #include "sslerr.h"
+#include "sslexp.h"
 #include "sslproto.h"
 
 extern "C" {
@@ -19,6 +20,7 @@ extern "C" {
 #include "gtest_utils.h"
 #include "nss_scoped_ptrs.h"
 #include "tls_connect.h"
+#include "pk11_import.h"
 
 namespace nss_test {
 
@@ -131,6 +133,59 @@ TEST_P(ReconfigTest, ReconfigServerCert) {
   CheckKeys(ssl_auth_rsa_sign);
 }
 
+static PRBool ReconfigCertificateRequestWriter(PRFileDesc* fd,
+                                               SSLHandshakeType message,
+                                               PRUint8* data, unsigned int* len,
+                                               unsigned int maxLen, void* arg) {
+  if (message != ssl_hs_certificate_request) {
+    return PR_FALSE;
+  }
+  if (arg) {
+    ++*reinterpret_cast<size_t*>(arg);
+  }
+  *len = 0;
+  return PR_TRUE;
+}
+
+static SECStatus ReconfigNoopExtensionHandler(
+    PRFileDesc* fd, SSLHandshakeType message, const PRUint8* data,
+    unsigned int len, SSLAlertDescription* alert, void* arg) {
+  return SECSuccess;
+}
+
+// ReconfigFD copies extension hooks from the model. Because it runs from the
+// SNI callback, those hooks arrive after the server has sized its record of
+// advertised extensions.
+TEST_P(ReconfigTest, ReconfigExtensionHooks) {
+  if (version_ < SSL_LIBRARY_VERSION_TLS_1_3) {
+    GTEST_SKIP();
+  }
+  EnsureTlsSetup();
+  ScopedPRFileDesc model(CreateModel());
+
+  // ReconfigFD replaces the target's options wholesale, so the
+  // CertificateRequest has to be requested on the model.
+  EXPECT_EQ(SECSuccess,
+            SSL_OptionSet(model.get(), SSL_REQUEST_CERTIFICATE, PR_TRUE));
+
+  size_t called = 0;
+  const size_t kHookCount = 16;
+  for (size_t i = 0; i < kHookCount; ++i) {
+    EXPECT_EQ(SECSuccess, SSL_InstallExtensionHooks(
+                              model.get(), static_cast<uint16_t>(0xf000 + i),
+                              ReconfigCertificateRequestWriter, &called,
+                              ReconfigNoopExtensionHandler, nullptr));
+  }
+
+  InstallReconfigSniCallback(model.get());
+
+  StartConnect();
+  client_->Handshake();
+  server_->Handshake();
+
+  EXPECT_EQ(kHookCount, called);
+}
+
 TEST_P(ReconfigTest, ReconfigAlpnNoDoubleFree) {
   EnsureTlsSetup();
   ScopedPRFileDesc model(CreateModel());
@@ -186,9 +241,9 @@ class ReconfigPskTest
     psk_item.type = siBuffer;
     psk_item.len = sizeof(kPskVal_);
     psk_item.data = const_cast<uint8_t*>(kPskVal_);
-    scoped_psk_.reset(PK11_ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
-                                        PK11_OriginUnwrap, CKA_DERIVE,
-                                        &psk_item, nullptr));
+    scoped_psk_.reset(nss_test::ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
+                                             PK11_OriginUnwrap, CKA_DERIVE,
+                                             &psk_item, nullptr));
     ASSERT_NE(nullptr, scoped_psk_.get());
   }
 

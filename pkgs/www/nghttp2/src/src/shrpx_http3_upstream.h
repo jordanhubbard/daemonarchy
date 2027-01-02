@@ -27,6 +27,8 @@
 
 #include "shrpx.h"
 
+#include <netinet/udp.h>
+
 #include <ngtcp2/ngtcp2.h>
 #include <nghttp3/nghttp3.h>
 
@@ -87,25 +89,11 @@ public:
   std::expected<void, Error> send_reply(Downstream *downstream,
                                         std::span<const uint8_t> body) override;
 
-  std::expected<void, Error> initiate_push(Downstream *downstream,
-                                           std::string_view uri) override {
-    return {};
-  }
-
   std::span<struct iovec>
   response_riovec(std::span<struct iovec> iov) const override;
   std::span<const uint8_t> response_peek() const override;
   void response_drain(size_t n) override;
   bool response_empty() const override;
-
-  Downstream *on_downstream_push_promise(Downstream *downstream,
-                                         int32_t promised_stream_id) override;
-  std::expected<void, Error> on_downstream_push_promise_complete(
-    Downstream *downstream, Downstream *promised_downstream) override {
-    return {};
-  }
-  bool push_enabled() const override;
-  void cancel_premature_downstream(Downstream *promised_downstream) override;
 
   std::expected<void, Error>
   init(const UpstreamAddr *faddr, const Address &remote_addr,
@@ -143,7 +131,7 @@ public:
   std::expected<void, Error> handshake_completed();
   std::expected<void, Error> error_reply(Downstream *downstream,
                                          unsigned int status_code);
-  void http_begin_request_headers(int64_t stream_id);
+  std::expected<void, Error> http_begin_request_headers(int64_t stream_id);
   std::expected<void, Error>
   http_recv_request_header(Downstream *downstream, int32_t token,
                            nghttp3_rcbuf *name, nghttp3_rcbuf *value,
@@ -218,6 +206,9 @@ private:
   DownstreamQueue downstream_queue_;
   std::unique_ptr<uint8_t[]> conn_close_;
   size_t conn_closelen_{};
+  // The number of requests seen so far.
+  size_t num_requests_{};
+  bool graceful_shutdown_started_{};
 
   struct {
     bool send_blocked;

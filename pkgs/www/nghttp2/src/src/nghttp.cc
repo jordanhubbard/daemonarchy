@@ -46,6 +46,7 @@
 #include <iomanip>
 #include <tuple>
 #include <print>
+#include <utility>
 
 #include "ssl_compat.h"
 
@@ -300,6 +301,8 @@ void continue_timeout_cb(struct ev_loop *loop, ev_timer *w, int revents) {
   auto client = static_cast<HttpClient *>(ev_userdata(loop));
   auto req = static_cast<Request *>(w->data);
   int error;
+
+  ev_timer_stop(loop, w);
 
   error = nghttp2_submit_data2(client->session, NGHTTP2_FLAG_END_STREAM,
                                req->stream_id, req->data_prd);
@@ -1668,7 +1671,14 @@ void check_response_header(nghttp2_session *session, Request *req) {
     return;
   } else if (req->continue_timer) {
     // A final response stops any pending Expect/Continue handshake.
-    req->continue_timer->stop();
+    if (req->status / 100 != 2) {
+      if (ev_is_active(&req->continue_timer->timer)) {
+        req->continue_timer->stop();
+        req->continue_timer->rejected = true;
+      }
+    } else {
+      req->continue_timer->dispatch_continue();
+    }
   }
 
   if (gzip) {
@@ -1749,19 +1759,22 @@ int on_header_callback(nghttp2_session *session, const nghttp2_frame *frame,
       break;
     }
 
+    // Trailer fields are not stored, but they are counted as well,
+    // because the library validates every field before calling this
+    // callback.
+    if (req->header_buffer_size + namelen + valuelen > 64_k) {
+      // The library resets the stream with INTERNAL_ERROR and skips
+      // the rest of the header block.
+      return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+    }
+
+    req->header_buffer_size += namelen + valuelen;
+
     /* ignore trailer header */
     if (frame->headers.cat == NGHTTP2_HCAT_HEADERS &&
         !req->expect_final_response) {
       break;
     }
-
-    if (req->header_buffer_size + namelen + valuelen > 64_k) {
-      nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE, frame->hd.stream_id,
-                                NGHTTP2_INTERNAL_ERROR);
-      return 0;
-    }
-
-    req->header_buffer_size += namelen + valuelen;
 
     auto nameref = as_string_view(name, namelen);
     auto valueref = as_string_view(value, valuelen);
@@ -1781,10 +1794,7 @@ int on_header_callback(nghttp2_session *session, const nghttp2_frame *frame,
     }
 
     if (req->header_buffer_size + namelen + valuelen > 64_k) {
-      nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE,
-                                frame->push_promise.promised_stream_id,
-                                NGHTTP2_INTERNAL_ERROR);
-      return 0;
+      return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
     }
 
     req->header_buffer_size += namelen + valuelen;
@@ -1800,6 +1810,23 @@ int on_header_callback(nghttp2_session *session, const nghttp2_frame *frame,
   }
   }
   return 0;
+}
+} // namespace
+
+namespace {
+void cancel_unsent_request_body(nghttp2_session *session, Request *req) {
+  if (!req->continue_timer) {
+    return;
+  }
+
+  if (ev_is_active(&req->continue_timer->timer)) {
+    req->continue_timer->stop();
+  } else if (!req->continue_timer->rejected) {
+    return;
+  }
+
+  nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE, req->stream_id,
+                            NGHTTP2_NO_ERROR);
 }
 } // namespace
 
@@ -1825,6 +1852,7 @@ int on_frame_recv_callback2(nghttp2_session *session,
     if (frame->hd.flags & NGHTTP2_FLAG_END_STREAM) {
       req->record_response_end_time();
       ++client->success;
+      cancel_unsent_request_body(session, req);
     }
 
     break;
@@ -1862,6 +1890,7 @@ int on_frame_recv_callback2(nghttp2_session *session,
     if (frame->hd.flags & NGHTTP2_FLAG_END_STREAM) {
       req->record_response_end_time();
       ++client->success;
+      cancel_unsent_request_body(session, req);
     }
 
     break;
@@ -2662,7 +2691,7 @@ int main(int argc, char **argv) {
     case 'M': {
       // peer-max-concurrent-streams option
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<uint32_t>(*n)) {
         std::println(stderr, "-M: Bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2677,7 +2706,7 @@ int main(int argc, char **argv) {
       exit(EXIT_SUCCESS);
     case 'b': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-b: Bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2768,7 +2797,7 @@ int main(int argc, char **argv) {
       break;
     case 'm': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<int>(*n)) {
         std::println(stderr, "-m: Bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2781,7 +2810,7 @@ int main(int argc, char **argv) {
         std::println(stderr, "-c: Bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
-      if (*n > std::numeric_limits<uint32_t>::max()) {
+      if (!std::in_range<uint32_t>(*n)) {
         std::println(
           stderr, "-c: Value too large.  It should be less than or equal to {}",
           std::numeric_limits<uint32_t>::max());
@@ -2863,7 +2892,7 @@ int main(int argc, char **argv) {
       case 12: {
         // max-concurrent-streams option
         auto n = util::parse_uint(optarg);
-        if (!n) {
+        if (!n || !std::in_range<uint32_t>(*n)) {
           std::println(stderr, "--max-concurrent-streams: Bad option value: {}",
                        optarg);
           exit(EXIT_FAILURE);
@@ -2884,7 +2913,7 @@ int main(int argc, char **argv) {
                        optarg);
           exit(EXIT_FAILURE);
         }
-        if (*n > std::numeric_limits<uint32_t>::max()) {
+        if (!std::in_range<uint32_t>(*n)) {
           std::println(stderr,
                        "--encoder-header-table-size: Value too large.  It "
                        "should be less than or equal to {}",
@@ -2905,12 +2934,13 @@ int main(int argc, char **argv) {
         break;
       case 17: {
         // extpri option
-        nghttp2_extpri pri{
+        static constexpr auto defpri = nghttp2_extpri{
           .urgency = NGHTTP2_EXTPRI_DEFAULT_URGENCY,
         };
+        auto pri = defpri;
 
-        if (nghttp2_extpri_parse_priority(
-              &pri, reinterpret_cast<const uint8_t *>(optarg),
+        if (nghttp2_extpri_parse_priority2(
+              &pri, &defpri, reinterpret_cast<const uint8_t *>(optarg),
               strlen(optarg)) != 0) {
           std::println(stderr, "--extpri: Bad option value: {}", optarg);
           exit(EXIT_FAILURE);

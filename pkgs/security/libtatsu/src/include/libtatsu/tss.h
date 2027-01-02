@@ -49,6 +49,8 @@ LIBTATSU_API int tss_request_add_yonkers_tags(plist_t request, plist_t parameter
 LIBTATSU_API int tss_request_add_vinyl_tags(plist_t request, plist_t parameters, plist_t overrides);
 LIBTATSU_API int tss_request_add_rose_tags(plist_t request, plist_t parameters, plist_t overrides);
 LIBTATSU_API int tss_request_add_veridian_tags(plist_t request, plist_t parameters, plist_t overrides);
+LIBTATSU_API int tss_request_add_bora_tags(plist_t request, plist_t parameters, plist_t overrides);
+LIBTATSU_API int tss_request_add_durant_tags(plist_t request, plist_t parameters, plist_t overrides);
 LIBTATSU_API int tss_request_add_tcon_tags(plist_t request, plist_t parameters, plist_t overrides);
 LIBTATSU_API int tss_request_add_timer_tags(plist_t request, plist_t parameters, plist_t overrides);
 LIBTATSU_API int tss_request_add_cryptex_tags(plist_t request, plist_t parameters, plist_t overrides);
@@ -66,6 +68,11 @@ LIBTATSU_API int tss_response_get_baseband_ticket(plist_t response, unsigned cha
 LIBTATSU_API int tss_response_get_path_by_entry(plist_t response, const char* entry, char** path);
 LIBTATSU_API int tss_response_get_blob_by_path(plist_t response, const char* path, unsigned char** blob);
 LIBTATSU_API int tss_response_get_blob_by_entry(plist_t response, const char* entry, unsigned char** blob);
+
+/* Enable (1, default) or disable (0) TLS certificate and host verification.
+ * When enabled, the built-in plain http URLs are not used; however,
+ * a custom URL passed to tss_request_send() is always used as given. */
+LIBTATSU_API void tss_set_ssl_verify(int enable);
 
 LIBTATSU_API void tss_set_debug_level(int level);
 
