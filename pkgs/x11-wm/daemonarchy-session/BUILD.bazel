@@ -8,9 +8,10 @@ daemonarchy_pkg(
     name = "daemonarchy-session",
     files = {
         "rc.d/daemonarchy_desktop": "etc/rc.d:0555",
-        "daemonarchy-session": "usr/bin:0555",
+        "session.sh": "usr/bin:0555",
         "profile": "etc:0444",
     },
+    renames = {"session.sh": "daemonarchy-session"},
     owner = "desktop",
     pname = "daemonarchy-session",
     version = "1.7.0",

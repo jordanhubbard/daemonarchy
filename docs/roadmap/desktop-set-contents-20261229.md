@@ -1,5 +1,20 @@
 # What `desktop_set` must contain (2026-12-29)
 
+## State on 2027-01-02
+
+`desktop_set` on aarch64 now packs the desktop: the roots listed in `_DESKTOP_AARCH64` of `build/nix/world/BUILD.bazel`, each with everything its
+`deps` name (`nix_closure_aspect`). The set build fails when a run-time dependency (`rdeps`) has no package, or when a root of the manifest is
+neither packed nor named in `DESKTOP_GAPS`. The amd64 set has no desktop packages yet; `DESKTOP_GAPS["amd64"]` names each missing root.
+
+Not in the aarch64 set, because no package exists in the monorepo (omarchy and daemonarchy declare no run-time dependencies, so the check above
+does not catch these): a display manager (x11/sddm), a terminal emulator, WirePlumber, xdg-desktop-portal and its backends, UPower,
+ConsoleKit2, xdg-utils, xdg-terminal-exec, xdg-user-dirs, the GNU userland (coreutils, findutils, getopt), gnugrep (ignored in `.bazelignore`),
+flock, setsid, inotify-tools, gum, gnome-keyring, hyprpicker, hyprsunset, slurp, wtype, and the Nerd and Font Awesome fonts.
+
+The session starts from a console login (`pkgs/x11-wm/daemonarchy-session`). On a Pi booted by UEFI/ACPI the display is the firmware framebuffer
+(`efifb_drm`, software rendering). The VideoCore modules are in the set but nothing loads them: ACPI gives them no device to probe, and there is no
+userland loader for Linux modules. The sections below are the 2026-12-29 analysis.
+
 - **Status:** active
 - **Scope / notes:** the intended contents of `desktop_set` against `base_set`; a statement of shape, no rule changes. Evidence: rebuild of both release blockers at 8d8bcf632b.
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)

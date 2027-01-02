@@ -59,7 +59,7 @@ def _stage(ctx, info, d):
     args.add("--rdeps", "\n".join(info.rdeps))
     args.add("--compiled-deps", "\n".join(sorted(info.compiled_deps.to_list())))
     args.add("--aliases", "\n".join(info.aliases))
-    args.add("--license-perms", "\n".join(info.license_perms or []))
+    args.add("--license-perms", "\n".join(getattr(info, "license_perms", None) or []))
 
     for kind, digest_file in info.kbi_requires:
         inputs.append(digest_file)
@@ -114,7 +114,7 @@ def _stage(ctx, info, d):
         version = info.version,
         tree = tree,
         rdeps_names = info.rdeps,
-        license_perms = info.license_perms or [],
+        license_perms = getattr(info, "license_perms", None) or [],
     ), builder
 
 def _nix_pkg_impl(ctx):
