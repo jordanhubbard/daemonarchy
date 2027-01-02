@@ -15,3 +15,7 @@ pkgs/textproc/ripgrep
 
 # boehm-gc-threaded depends on the native boehm-gc (a port_build dep needs PortInfo); rubygem-bullet-rails72: its gem is not in the master distinfo.
 pkgs/devel/boehm-gc-threaded
+
+# Agents' worktrees are whole copies of the repository: without these, //... is them too.
+.worktrees
+.claude/worktrees

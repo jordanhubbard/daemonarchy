@@ -500,7 +500,7 @@ std::string Port::recipe(const std::string& system, const std::string& dest,
   add({"find \"$OUT\" -type d -empty -delete 2>/dev/null || true",
        "if [ -d \"$OUT/usr/lib/pkgconfig\" ]; then mkdir -p \"$OUT/usr/libdata\"; mv \"$OUT/usr/lib/pkgconfig\" \"$OUT/usr/libdata/pkgconfig\"; fi",
        // a makefile that hard-codes /usr/local (BINDIR?=/usr/local/sbin) installed there although PREFIX=/usr was asked for: it moves to /usr
-       "if [ -d \"$OUT/usr/local\" ] && [ \"" + system + "\" = make ]; then (cd \"$OUT/usr/local\" && tar cf - .) | (cd \"$OUT/usr\" && tar xf -); rm -rf \"$OUT/usr/local\"; fi",
+       "if [ -d \"$OUT/usr/local\" ] && [ \"" + system + "\" = make ]; then (set -o pipefail; (cd \"$OUT/usr/local\" && tar cf - .) | (cd \"$OUT/usr\" && tar xf -)); rm -rf \"$OUT/usr/local\"; fi",
        "if [ -d \"$OUT/usr/local\" ]; then echo \"installed under /usr/local; the recipe must use /usr\" >&2; exit 1; fi"});
   return join(W, "\n");
 }

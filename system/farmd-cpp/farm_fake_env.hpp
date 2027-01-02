@@ -116,7 +116,11 @@ struct FakeEnv : Env {
     return ti;
   }
   std::string events;                                              // the build event file of every running chunk
-  std::string read_from(const Worker&, const std::string&, long long offset) override { return offset < static_cast<long long>(events.size()) ? events.substr(static_cast<size_t>(offset)) : ""; }
+  std::string skipped;   // what a chunk's .skipped file holds
+  std::string read_from(const Worker&, const std::string& path, long long offset) override {
+    if (path.size() > 8 && path.compare(path.size() - 8, 8, ".skipped") == 0) return skipped;
+    return offset < static_cast<long long>(events.size()) ? events.substr(static_cast<size_t>(offset)) : "";
+  }
   std::string task_log(const Worker& w, const std::string& id) override {
     if (log_fn) return log_fn(w, id);
     std::lock_guard<std::mutex> l(mu);

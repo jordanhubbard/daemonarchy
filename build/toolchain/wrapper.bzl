@@ -15,6 +15,9 @@ def _impl(rctx):
     # Fixed flags, freestanding: the bytes depend on the compiler version only (see native_cc.c, CACHE PORTABILITY).
     r = rctx.execute([rctx.attr.cc, "-O1", "-fno-ident", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-nostdlib", "-static", "-Wl,--build-id=none", "-Wl,-z,norelro", "-Wl,-s", "-o", "native_cc", str(src)])
     if r.return_code != 0:
+        if rctx.os.name == "freebsd":
+            # On a build host an empty driver would only fail later, far from the reason.
+            fail("native_wrapper: %s cannot compile native_cc.c:\n%s%s" % (rctx.attr.cc, r.stdout, r.stderr))
         # A controller without that compiler (the Linux CI run) never runs the driver: leave an empty file, not a failed fetch.
         rctx.file("native_cc", "")
     for n in _NAMES[1:]:

@@ -210,6 +210,8 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
          "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && { w=$(pwd -P); ob=" + root + "/$(printf %s \"$w\" | md5 -q 2>/dev/null || printf %s \"$w\" | md5sum | cut -c1-32); mkdir -p $ob; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >$ob/steps.events; : >$ob/steps.out; ln -sfn $ob/steps.events " + root + "/steps.events; ln -sfn $ob/steps.out " + root + "/steps.out; } && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
          "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_publish_all_actions --build_event_json_file=" + root + "/events.json " + join(targets, " ") + "; rc=$?; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
+         // Targets --skip_incompatible_explicit_targets left out exit 0: listed beside the output base, so they are not counted built.
+         "grep SKIPPED " + root + "/events.json >" + root + ".skipped; " +
          (base.empty()
               ? "rm -rf " + root + " 2>/dev/null; "   // nothing is kept: the remote cache holds the results
               : "kb=$(du -sk " + root + " 2>/dev/null | cut -f1); [ \"${kb:-0}\" -le " + std::to_string(std::max(0LL, budget_mib) * 1024) + " ] || rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; ") +
@@ -575,6 +577,11 @@ struct FanoutRunner {
         env.log(fmt("chunk %d/%s was cancelled on %s; queued again", ck->idx, ck->abi.c_str(), w->name.c_str()));
       } else if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
         ck->state = "built";
+        const std::string left = env.read_from(*w, dirs(c, *w, c12).second + "/" + ck->base + ".skipped", 0);
+        for (const auto& l : skipped_targets(left)) ck->skipped.push_back(l);
+        if (!ck->skipped.empty())
+          env.log(fmt("WARNING: chunk %d/%s: %zu of %zu targets are incompatible with %s and were NOT built: %s", ck->idx, ck->abi.c_str(), ck->skipped.size(), ck->targets.size(), ck->abi.c_str(),
+                      head(join(ck->skipped, ", "), 200).c_str()));
         report(true, false, Json(Json::Obj{{"worker", Json(w->name)}, {"task", Json(ck->tid)}}));
         if (feed) feed->done(*ck);
       } else if (cd_missing(text) && failed.empty()) {   // the tree vanished from that worker (a gc, a wipe): stop using it
@@ -873,6 +880,19 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
 
 std::string steps_token(const std::string& label, const std::string& abi, int idx) { return "0\t@\t" + label + "-" + abi + "-" + std::to_string(idx); }
 
+std::vector<std::string> skipped_targets(const std::string& events) {
+  std::vector<std::string> out;
+  std::istringstream is(events);
+  std::string line;
+  while (std::getline(is, line)) {
+    Json j;
+    if (!Json::parse(line, &j, nullptr) || j.get("aborted").get("reason").str() != "SKIPPED") continue;
+    const std::string label = j.get("id").get("targetCompleted").get("label").str();
+    if (!label.empty()) out.push_back(label.rfind("@@//", 0) == 0 ? label.substr(2) : label);
+  }
+  return out;
+}
+
 std::set<std::string> built_targets(const std::string& events, long long* consumed) {
   std::set<std::string> out;
   size_t end = events.rfind('\n');
@@ -939,17 +959,17 @@ std::vector<std::string> failed_labels(const std::string& log, const std::vector
 Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets) {
   Json out = Json::object();
   for (const auto& abi : abis) {
-    long long n = 0, built = 0, unfinished = 0, tb = 0;
+    long long n = 0, built = 0, unfinished = 0, tb = 0, skipped = 0;
     std::set<std::string> failed;
     for (const auto& c : chunks) {
       if (c.abi != abi) continue;
       n++;
-      if (c.state == "built") { built++; tb += static_cast<long long>(c.targets.size()); }
+      if (c.state == "built") { built++; tb += static_cast<long long>(c.targets.size() - c.skipped.size()); skipped += static_cast<long long>(c.skipped.size()); }
       if (c.state == "failed") failed.insert(c.failed.begin(), c.failed.end());
       if (c.state == "queued" || c.state == "running") unfinished++;
     }
     Json s = Json::object();
-    s["chunks"] = n; s["built"] = built; s["unfinished"] = unfinished; s["targets_built"] = tb;
+    s["chunks"] = n; s["built"] = built; s["unfinished"] = unfinished; s["targets_built"] = tb; s["targets_skipped"] = skipped;
     s["targets"] = static_cast<long long>(ntargets);
     Json f = Json::array();
     for (const auto& x : failed) f.push(x);
