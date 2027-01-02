@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "sparky",
+  "repository": "jordanhubbard/daemonarchy",
+  "bundle_sha256": "600cec2ccfe002d707109b04ff88a06f0d182383b2b1864a4a4a39b9b79fc06b",
+  "contexts": [
+    {
+      "identity": "e3eb08d4ead5",
+      "head": "9bd42fa985980dce02eae9a45e885f9899f3d47c",
+      "index_sha256": "c970ee5e23f8313c0a21f28bebf54a6e70ed987b8e725134ed1597fb61e800d0",
+      "index_tree": "63716baf458f1b5cae24f8de219d2da2b4ca4acb",
+      "working_tree": "63716baf458f1b5cae24f8de219d2da2b4ca4acb",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "665176d5566cb49f5e712c36b92f3769e06fee00",
+      "working_recovery_commit": "665176d5566cb49f5e712c36b92f3769e06fee00"
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/sparky/e3eb08d4ead5/original-head",
+    "refs/recovery/sparky/e3eb08d4ead5/index"
+  ],
+  "reviewed_nonsecret_blobs": [
+    {
+      "oid": "5ffc1e48dd0c3ee666a44656b021e5e97c801944",
+      "path": "pkgs/sysutils/daemonarchy-install/cc/unit_test.cc",
+      "sha256": "9c756a71e6865415c82e8dccba5cce8b8e7815d6a7ee8170d78ebd30d38f9daa",
+      "reason": "Unit-test JSON input contains only the OPENSSH private-key BEGIN header; the quoted ssh_keys array element closes immediately, with no key body or secret material.",
+      "header_only_no_key_body": true,
+      "provenance": "Exact local immutable blob inspection; redacted marker review retained privately"
+    },
+    {
+      "oid": "b826f3a5275a5a62b05dce80aeb915e5e54728ba",
+      "path": "pkgs/sysutils/daemonarchy-install/cc/unit_test.cc",
+      "sha256": "d942f5afa643d7c2748c3903c80ae63b9cccdf1045b2a71187602428cf81c1ee",
+      "reason": "Unit-test JSON input contains only the OPENSSH private-key BEGIN header; the quoted ssh_keys array element closes immediately, with no key body or secret material.",
+      "header_only_no_key_body": true,
+      "provenance": "Exact local immutable blob inspection; redacted marker review retained privately"
+    }
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 43111051,
+      "sha256": "600cec2ccfe002d707109b04ff88a06f0d182383b2b1864a4a4a39b9b79fc06b"
+    }
+  ]
+}
