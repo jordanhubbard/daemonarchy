@@ -84,6 +84,30 @@
       "default": true
     },
     {
+      "ref": "bazel://pkgs/x11-wm/daemonarchy-session:daemonarchy-session",
+      "arch": [
+        "aarch64"
+      ],
+      "note": "starts the desktop: display device, seatd and the session at the first console login",
+      "default": true
+    },
+    {
+      "ref": "bazel://pkgs/drivers-gpu/drm-612-kmod:drm-612-kmod",
+      "arch": [
+        "aarch64"
+      ],
+      "note": "DRM core and efifb_drm, the display of a Pi booted by UEFI/ACPI",
+      "default": true
+    },
+    {
+      "ref": "port:sysutils/seatd",
+      "arch": [
+        "aarch64"
+      ],
+      "note": "seat daemon the compositor opens its devices through",
+      "default": true
+    },
+    {
       "ref": "port:net/wifi-firmware-kmod",
       "note": "proposal: becomes a //drivers/linux package",
       "default": true

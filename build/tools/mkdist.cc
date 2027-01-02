@@ -30,6 +30,13 @@ Json jstrs(const C &c) { Json a = jarr(); for (const auto &s : c) a.a.push_back(
 const std::set<std::string> kNoRedistribute = {"no-pkg-mirror", "no-dist-mirror"};   // must not be put on release media or in a public cache
 const std::set<std::string> kNoSell = {"no-pkg-sell", "no-dist-sell"};               // may be mirrored free, but not sold: marked in the release metadata
 
+std::string native_ref(const std::string &ref) {
+  if (ref.rfind("port:", 0) != 0) return "";
+  std::string origin = ref.substr(5);
+  size_t s = origin.rfind('/');
+  return s == std::string::npos ? "" : "bazel://pkgs/" + origin + ":" + origin.substr(s + 1);
+}
+
 std::set<std::string> perms_of(const Json &index, const std::string &ref) {
   std::set<std::string> perms;
   if (const Json *e = index.at("packages").find(ref))
@@ -115,7 +122,13 @@ void closure_of(const Json &resolved, const Json &index, bool partial, std::vect
     if (seen.count(ref)) continue;
     seen.insert(ref);
     const Json *entry = pk.find(ref);
-    if (!entry) { missing.insert(ref); continue; }
+    if (!entry) {
+      // a root still named by its port origin is met by the package converted from it: //pkgs/<category>/<port>:<port>
+      std::string native = native_ref(ref);
+      if (!native.empty() && pk.find(native)) { if (root_set.count(ref)) root_set.insert(native); todo.push_back(native); continue; }
+      missing.insert(ref);
+      continue;
+    }
     const Json *store = entry->find("store");
     if (!store || !store->is(Json::String) || store->s.empty()) throw ManifestError("index: " + ref + " has no store path");
     ClosurePkg p;
@@ -366,8 +379,8 @@ int disttool_mkdist_verb(const std::string &verb, const std::vector<std::string>
   static const std::set<std::string> kVerbs = {"resolve", "closure", "set", "apps", "restricted", "catalog", "dist-set"};
   if (!kVerbs.count(verb)) return -1;
   try {
-    Opts o = parse_opts(args, {"--dir", "--arch", "--component", "--index", "--out", "--abi", "--catalog", "--level", "--store-dir", "--list", "--store", "--name", "--report", "--log"},
-                        {"--partial", "--include-restricted", "--no-sell", "--allow-conflicts"});
+    Opts o = parse_opts(args, {"--dir", "--arch", "--component", "--index", "--out", "--abi", "--catalog", "--level", "--store-dir", "--list", "--store", "--name", "--report", "--log", "--allow-missing"},
+                        {"--partial", "--include-restricted", "--no-sell", "--allow-conflicts", "--strict"});
     auto need = [&](std::initializer_list<const char *> req) {
       for (const char *r : req) if (!o.has(r)) throw Fail(std::string("the following arguments are required: ") + r);
     };
@@ -461,6 +474,14 @@ int disttool_mkdist_verb(const std::string &verb, const std::vector<std::string>
       write_file(o.get("--report"), r.set + "\n");
       print_result(r, &log);
       write_file(o.get("--log"), log);
+      if (o.flags.count("--strict")) {
+        auto allowed = o.all("--allow-missing");
+        std::vector<std::string> unexpected;
+        for (const auto &m : r.missing)
+          if (std::find(allowed.begin(), allowed.end(), m) == allowed.end()) unexpected.push_back(m);
+        if (!unexpected.empty())
+          throw Fail("the " + o.get("--name") + " set lacks required roots of its manifest (build them, or list them as known gaps): " + join_lines(unexpected, ", "));
+      }
     } catch (...) {
       std::cerr << log;
       throw;

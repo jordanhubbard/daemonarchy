@@ -1,0 +1,50 @@
+#!/bin/sh
+#
+# PROVIDE: daemonarchy_desktop
+# REQUIRE: FILESYSTEMS kld devd
+# BEFORE: LOGIN
+# KEYWORD: nojail
+
+# What the desktop session needs before anyone logs in: a DRM display device and seatd(8). The session itself starts when a user logs in on
+# the first virtual terminal (/etc/profile). The live installer medium turns this off in its rc.conf.
+# On a Raspberry Pi booted by UEFI/ACPI no GPU driver can probe, so the firmware framebuffer is driven by efifb_drm and rendered in software.
+
+. /etc/rc.subr
+
+name="daemonarchy_desktop"
+desc="Display device and seat daemon of the desktop session"
+rcvar="daemonarchy_desktop_enable"
+start_cmd="daemonarchy_desktop_start"
+stop_cmd="daemonarchy_desktop_stop"
+
+daemonarchy_desktop_start()
+{
+	marker=/var/run/daemonarchy-software-rendering
+	rm -f ${marker}
+	if [ ! -e /dev/dri/card0 ]; then
+		# a virtual machine's virtio GPU, if there is one
+		pciconf -l 2>/dev/null | grep -q 'vendor=0x1af4 device=0x10[15]0' && kldload -n virtio_gpu_drm
+	fi
+	if [ ! -e /dev/dri/card0 ]; then
+		# must be set before the module attaches; never preload efifb_drm from the loader
+		kenv hw.efifb_drm.enable=1 >/dev/null
+		kldxref /boot/modules 2>/dev/null
+		for m in lindebugfs linuxkpi_hdmi linuxkpi_video dmabuf drm; do
+			kldload -n $m
+		done
+		kldload -n efifb_drm && : > ${marker}
+	fi
+	[ -e /dev/dri/card0 ] || warn "no display device: the desktop cannot start (see dmesg)"
+	if ! pgrep -qx seatd; then
+		daemon -f -S -t seatd /usr/bin/seatd -g video
+	fi
+}
+
+daemonarchy_desktop_stop()
+{
+	pkill -x seatd || true
+}
+
+load_rc_config $name
+: ${daemonarchy_desktop_enable:="YES"}
+run_rc_command "$1"

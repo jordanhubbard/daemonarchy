@@ -18,12 +18,15 @@ NixPkgInfo = provider(
         "manifest": "install.list file with store and real modes.",
         "tarball": "Deterministic files.tar.",
         "nix_file": "Generated default.nix.",
+        "version": "Package version.",
+        "tree": "The files directory (store modes applied): what dist_set lays out as a store directory.",
+        "rdeps_names": "The package's declared run-time dependencies (pnames).",
+        "license_perms": "LICENSE_PERMS words of the port; a set leaves out a package that may not be redistributed.",
     },
 )
 
-def _nix_pkg_impl(ctx):
-    info = ctx.attr.pkg[PkgOutputInfo]
-    d = ctx.label.name
+def _stage(ctx, info, d):
+    """Stages one PkgOutputInfo under the directory `d` of the current package; returns the NixPkgInfo and its other outputs."""
 
     tree = ctx.actions.declare_directory(d + "/files")
     tarball = ctx.actions.declare_file(d + "/files.tar")
@@ -94,29 +97,37 @@ def _nix_pkg_impl(ctx):
             "@ORIGIN@": info.origin,
             "@OWNER@": info.owner,
             "@STRATUM@": info.stratum,
-            "@SYSTEM@": ctx.attr.system,
+            "@SYSTEM@": ctx.attr.system if hasattr(ctx.attr, "system") else "",
         },
     )
 
+    return NixPkgInfo(
+        pname = info.pname,
+        pkg_dir = d,
+        meta = meta,
+        needs = needs,
+        provides = provides,
+        rdeps = rdeps,
+        manifest = manifest,
+        tarball = tarball,
+        nix_file = nix,
+        version = info.version,
+        tree = tree,
+        rdeps_names = info.rdeps,
+        license_perms = info.license_perms or [],
+    ), builder
+
+def _nix_pkg_impl(ctx):
+    n, builder = _stage(ctx, ctx.attr.pkg[PkgOutputInfo], ctx.label.name)
     return [
-        DefaultInfo(files = depset([tree, tarball, manifest, needs, provides, rdeps, meta, builder, nix])),
+        DefaultInfo(files = depset([n.tree, n.tarball, n.manifest, n.needs, n.provides, n.rdeps, n.meta, builder, n.nix_file])),
         OutputGroupInfo(
-            manifest = depset([manifest]),
-            meta = depset([meta]),
-            nix = depset([nix]),
-            tarball = depset([tarball]),
+            manifest = depset([n.manifest]),
+            meta = depset([n.meta]),
+            nix = depset([n.nix_file]),
+            tarball = depset([n.tarball]),
         ),
-        NixPkgInfo(
-            pname = info.pname,
-            pkg_dir = d,
-            meta = meta,
-            needs = needs,
-            provides = provides,
-            rdeps = rdeps,
-            manifest = manifest,
-            tarball = tarball,
-            nix_file = nix,
-        ),
+        n,
     ]
 
 nix_pkg = rule(
@@ -189,5 +200,47 @@ nix_system_index = rule(
             doc = "Fail closed by default; set True only for diagnostic partial-closure inspections.",
         ),
         "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
+    },
+)
+
+NixClosureInfo = provider(
+    doc = "The packages of a target and of everything its `deps` name, for a distribution set.",
+    fields = {"rows": "depset of struct(ref, pname, version, tree, manifest, needs, provides, rdeps, license_perms)."},
+)
+
+def _row(ref, n):
+    return struct(
+        ref = ref,
+        pname = n.pname,
+        version = n.version,
+        tree = n.tree,
+        manifest = n.manifest,
+        needs = n.needs,
+        provides = n.provides,
+        rdeps = tuple(n.rdeps_names),
+        license_perms = tuple(n.license_perms),
+    )
+
+def _nix_closure_impl(target, ctx):
+    deps = getattr(ctx.rule.attr, "deps", None) or []
+    below = [d[NixClosureInfo].rows for d in deps if NixClosureInfo in d]
+    ref = "bazel://%s:%s" % (target.label.package, target.label.name)
+    direct = []
+    if NixPkgInfo in target:  # a nix_pkg target: its outputs are the package, under its own label
+        direct = [_row(ref, target[NixPkgInfo])]
+    elif PkgOutputInfo in target:
+        n, _ = _stage(ctx, target[PkgOutputInfo], target.label.name + ".setpkg")
+        direct = [_row(ref, n)]
+    return [NixClosureInfo(rows = depset(direct, transitive = below))]
+
+# Packages a set root and, through `deps` (not `tools`), every package it was built and linked against. Build-only libraries come along;
+# what a recipe needs only at run time is not in `deps` and must be named as a root of its own (checked against `rdeps` by dist_set).
+nix_closure_aspect = aspect(
+    implementation = _nix_closure_impl,
+    attr_aspects = ["deps"],
+    attrs = {
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
+        "_builder": attr.label(default = "//build/nix:builder.sh", allow_single_file = True),
+        "_template": attr.label(default = "//build/nix:pkg.nix.tpl", allow_single_file = True),
     },
 )

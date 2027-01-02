@@ -1,0 +1,5 @@
+# /etc/profile of the Daemonarchy desktop: a login on the first virtual terminal starts the desktop; every other login is a plain shell.
+# `touch ~/.no-desktop` turns that off for one account.
+if [ "$(id -u)" -ne 0 ] && [ ! -e "$HOME/.no-desktop" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty 2>/dev/null)" = /dev/ttyv0 ] && [ -x /usr/bin/Hyprland ]; then
+	/usr/bin/daemonarchy-session >"$HOME/.daemonarchy-session.log" 2>&1 || echo "the desktop exited with an error: see ~/.daemonarchy-session.log"
+fi
