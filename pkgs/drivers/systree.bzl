@@ -5,7 +5,9 @@ appear as src components are converted, so a glob in any one package misses file
 headers and sources from nearly everywhere below sys/ (and the .PATH search of a module Makefile reaches any of
 them), so this repository rule makes a symlink forest of sys/ without its BUILD files:
   :all      every file;
-  :SYSROOT  a marker file at the top, for the rule to find the directory.
+  :SYSROOT  a marker file at the top, for the rule to find the directory;
+  :index    the files by path, and those a compile may include (kmod.bzl): headers, .inc, .ini and the .c and .S files that
+            another source #includes.
 """
 
 # sys/compat/linux and sys/compat/linuxkpi live in kernel/linuxabi and kernel/linuxdrv in the monorepo; the kernel
@@ -48,6 +50,19 @@ def _overlay(rctx, ws):
                 elif e.basename not in ("BUILD.bazel", "BUILD") and not e.basename.endswith(".bzl"):
                     rctx.symlink(e, r)
 
+def _included(rctx, dirs):
+    """The names ending in .c or .S that some source includes, found in the sources with grep."""
+    r = rctx.execute(["grep", "-rhE", "--include=*.[chS]", "--include=*.inc", "^[[:space:]]*#[[:space:]]*include[[:space:]]*[\"<][^\">]*\\.[cS][\">]"] + dirs, timeout = 600)
+    if r.return_code != 0:
+        fail("systree: cannot list the sources that other sources include (grep exit %d): %s" % (r.return_code, r.stderr))
+    names = {}
+    for line in r.stdout.split("\n"):
+        words = line.replace("<", "\"").replace(">", "\"").split("\"")
+        if len(words) > 2:
+            # the name as it is written, without leading ../ and ./ (the search is by path suffix, so it only errs to more files)
+            names["/".join([c for c in words[1].split("/") if c not in ("", ".", "..")])] = True
+    return sorted(names)
+
 def _impl(rctx):
     top = rctx.path(Label("//:BUILD.bazel")).dirname.get_child("pkgs", "kernel", "core")
     work = [(top, "")]
@@ -66,7 +81,18 @@ def _impl(rctx):
                 n += 1
     _overlay(rctx, rctx.path(Label("//:BUILD.bazel")).dirname)
     rctx.file("SYSROOT", "")
-    rctx.file("BUILD.bazel", 'filegroup(name = "all", srcs = glob(["**"], exclude = ["BUILD.bazel"]), visibility = ["//visibility:public"])\nexports_files(["SYSROOT"], visibility = ["//visibility:public"])\n')
+    root = rctx.path(Label("//:BUILD.bazel")).dirname
+    names = _included(rctx, [str(top)] + [str(root.get_child(*src.split("/"))) for src, _ in _OVERLAYS + _module_overlays(rctx, root)])
+    patterns = ["**/*.h", "**/*.inc", "**/*.ini"]
+    for n in names:
+        if n.endswith(".c") or n.endswith(".S"):
+            patterns += [n, "**/" + n]
+    rctx.file("BUILD.bazel", """load("%s", "systree_index")
+
+filegroup(name = "all", srcs = glob(["**"], exclude = ["BUILD.bazel"]), visibility = ["//visibility:public"])
+systree_index(name = "index", srcs = [":all"], headers = glob(%r, allow_empty = True), sysroot = "SYSROOT", visibility = ["//visibility:public"])
+exports_files(["SYSROOT"], visibility = ["//visibility:public"])
+""" % (Label("//pkgs/drivers:kmod.bzl"), patterns))
 
 systree = repository_rule(
     implementation = _impl,

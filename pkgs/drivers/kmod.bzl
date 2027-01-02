@@ -1,4 +1,4 @@
-"""A FreeBSD kernel module the way sys/conf/kmod.mk (bsd.kmod.mk) builds it, as one Bazel action.
+"""A FreeBSD kernel module the way sys/conf/kmod.mk (bsd.kmod.mk) builds it.
 
 kmod(name = "accf_data", srcs = ["s:netinet/accf_data.c"]) produces :accf_data.ko. Each module's BUILD.bazel is
 written by sys/modules/gen_kmod.py from the module's Makefile; this macro carries what kmod.mk and kern.mk add.
@@ -22,6 +22,17 @@ The action follows kmod.mk: compile every .c/.S with the kernel CFLAGS (kern.mk 
 ldscript.kmod.amd64) and, where kmod.mk makes the module shared (every architecture but amd64), a second
 `ld -Bshareable -znotext -znorelro`; export_syms is applied with kmod_syms.awk (everything not listed becomes
 local); then objcopy --strip-debug. A debug build (DEBUG_FLAGS, .debug split) is not made.
+
+Actions (all sandboxed):
+  KernelModuleGen  the generated files of the object directory (offset.inc, opt_*.h, *_if.[ch], ...), one tree artifact;
+  KernelModuleCc   one per source file (and per firmware object);
+  KernelModule     ld, ctfmerge, export_syms and the debug split.
+A compile declares every header below sys/ (not the other ~23,000 files there), its own source and the module's files, and
+reports the headers the depfile does not name as unused inputs.  The remote cache key still covers every declared header:
+a header edit misses the remote cache for every module and is pruned only by the local action cache.
+
+Paths compiled into the objects are mapped to /usr/src/sys (sys/) and /usr/obj/kmod* (everything else), so that the bytes do
+not depend on the output base or the sandbox.
 """
 
 load("//build/toolchain:toolbox.bzl", "ToolboxInfo")
@@ -145,7 +156,7 @@ def _gen_cmd(name, ctx, m_files):
     if name in ctx.attr.gen_rules and name not in ctx.attr.firmw_paths:
         return "{ " + _xt(ctx, ctx.attr.gen_rules[name]) + "\n}"
     if name.startswith("opt_") and name.endswith(".h"):
-        return 'if [ -e "$K/%s" ]; then ln -s "$K/%s" %s; else : > %s; fi' % (name, name, name, name)  # KERNBUILDDIR links; a header the kernel configuration does not make is empty
+        return 'if [ -e "$K/%s" ]; then cp "$K/%s" %s; else : > %s; fi' % (name, name, name, name)  # KERNBUILDDIR's; a header the kernel configuration does not make is empty
     if name in ("vnode_if.h", "vnode_if_newproto.h", "vnode_if_typedef.h") or (name.endswith("_if.h") and name[:-2] in m_files):
         return ": "  # in KERNBUILDDIR
     if name == "opt_global.h":
@@ -223,23 +234,151 @@ def _tool_prelude(ctx):
         'B="$(mktemp -d "${TMPDIR:-/tmp}/kbin.XXXXXX")"',
     ] + ['ln -s "$X/%s" "$B/%s"' % (f.path, n) for n, f in links] + ['PATH="$B:$X/%s"; export PATH' % tb.bin, 'RPCGEN_CPP="$B/cpp"; export RPCGEN_CPP']
 
+SystreeInfo = provider(
+    doc = "@systree, indexed once so that a module does not walk 33,000 files to find its few.",
+    fields = {
+        "files": "path below sys/ -> File",
+        "hdrs": "depset: the files a compile may include",
+        "hlist": "File: the paths of hdrs, one per line, in C-locale order",
+    },
+)
+
+def _systree_index_impl(ctx):
+    n = len(ctx.file.sysroot.dirname) + 1
+    hdrs = ctx.files.headers
+    hlist = ctx.actions.declare_file(ctx.label.name + ".hdrs.txt")
+    ctx.actions.write(hlist, "".join([p + "\n" for p in sorted({f.path: True for f in hdrs})]))
+    return [SystreeInfo(files = {f.path[n:]: f for f in ctx.files.srcs}, hdrs = depset(hdrs), hlist = hlist)]
+
+systree_index = rule(
+    implementation = _systree_index_impl,
+    attrs = {
+        "srcs": attr.label_list(allow_files = True),
+        "headers": attr.label_list(allow_files = True),
+        "sysroot": attr.label(allow_single_file = True),
+    },
+)
+
+def _norm(p):
+    """Lexical normalisation, as the awk program of _PRUNE does it."""
+    out = []
+    for c in p.split("/"):
+        if c in ("", "."):
+            continue
+        if c == ".." and out and out[-1] != "..":
+            out.pop()
+        else:
+            out.append(c)
+    return "/".join(out)
+
+def _systree_refs(index, text):
+    """The files below sys/ that a shell rule names as $S/<path> (a directory or a glob stands for everything below it)."""
+    out = []
+    for part in text.split("$S/")[1:]:
+        for stop in (" ", "\n", "\t", "'", '"', ";", "|", ")", "<", ">"):
+            part = part.partition(stop)[0]
+        head, glob, _ = part.partition("*")
+        p = _norm(head)
+        if not glob and p in index.files:
+            out.append(index.files[p])
+            continue
+        if not glob or head.endswith("/"):
+            p += "/"
+        out += [f for k, f in index.files.items() if k.startswith(p)]
+    return out
+
+def _lookup(index, paths):
+    # A path that is not there is left out: the action that needs it fails with the name of the file.
+    return [index.files[_norm(p)] for p in paths if _norm(p) in index.files]
+
+# Dependency files -> the declared headers that were not read (unused_inputs_list).  Every step writes a file and set -e is on, so
+# a failing tool fails the action; the checks then reject a depfile that was not understood, which would otherwise mark every
+# header unused: it must name the source, a C source must include something below sys/, nothing may be outside the execution root,
+# and every file below sys/ that was read must be a declared one.
+_PRUNE = """prune() { # <unused list> <sources, relative, space separated> <object directory, relative> <c|other> <depfile>...
+    u=$1 src=$2 wrel=$3 kind=$4; shift 4
+    for d in "$@"; do test -s "$d"; done
+    cat "$@" > "$T/dep"
+    tr -s ' \\\\\\n' '\\n\\n\\n' < "$T/dep" > "$T/words"
+    awk -v x="$X/" -v w="$wrel/" -v s="$SREL/" -v links="$LINKS" '
+        BEGIN { nl = split(links, l, " ") }
+        /:$/ || $0 == "" { next }
+        {
+            p = $0
+            if (index(p, x) == 1) p = substr(p, length(x) + 1)
+            if (substr(p, 1, 1) == "/") { print "kmod: read outside the execution root: " p > "/dev/stderr"; bad = 1; next }
+            for (i = 1; i <= nl; i++) {
+                split(l[i], kv, "=")
+                if (index(p, w kv[1] "/") == 1) p = s kv[2] "/" substr(p, length(w kv[1]) + 2)
+            }
+            n = split(p, c, "/"); m = 0
+            for (i = 1; i <= n; i++) {
+                if (c[i] == "" || c[i] == ".") continue
+                if (c[i] == ".." && m > 0 && st[m] != "..") m--; else st[++m] = c[i]
+            }
+            r = st[1]
+            for (i = 2; i <= m; i++) r = r "/" st[i]
+            print r
+        }
+        END { exit bad }
+    ' "$T/words" > "$T/paths"
+    LC_ALL=C sort -u "$T/paths" > "$T/deps"
+    printf '%s\\n' $src > "$T/src"
+    while read -r one; do
+        grep -qxF -- "$one" "$T/deps" || { echo "kmod: the depfile does not name $one" >&2; exit 1; }
+    done < "$T/src"
+    awk -v s="$SREL/" 'index($0, s) == 1' "$T/deps" > "$T/sysdeps"
+    test "$kind" != c || test -s "$T/sysdeps" || { echo "kmod: the depfile names nothing below sys/" >&2; exit 1; }
+    LC_ALL=C sort -u "$ALL" "$T/src" > "$T/declared"
+    LC_ALL=C comm -23 "$T/sysdeps" "$T/declared" > "$T/undeclared"
+    test ! -s "$T/undeclared" || { echo "kmod: read but not declared:" >&2; cat "$T/undeclared" >&2; exit 1; }
+    LC_ALL=C comm -23 "$ALL" "$T/deps" > "$u"
+}"""
+
+def _script(ctx, name, body, outputs, inputs, mnemonic, message, unused = None):
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    sf = ctx.actions.declare_file("%s_kmod/%s.sh" % (ctx.label.name, name))
+    ctx.actions.write(sf, "\n".join(body) + "\n")
+    ctx.actions.run(
+        outputs = outputs,
+        inputs = depset(inputs.files + [sf], transitive = inputs.depsets + [_tool_inputs(ctx)]),
+        executable = tb.sh,
+        arguments = [sf.path],
+        mnemonic = mnemonic,
+        progress_message = message,
+        unused_inputs_list = unused,
+    )
+
+# A tree artifact must not point into the sandbox: a link a gen rule left behind becomes a copy of the file, or goes.
+_UNLINK = """unlink_tree() {
+    for f in "$1"/* "$1"/.[!.]*; do
+        if [ -h "$f" ]; then
+            if [ -f "$f" ]; then cp "$f" "$T/link" && rm "$f" && mv "$T/link" "$f"; else rm "$f"; fi
+        elif [ -d "$f" ]; then
+            ( unlink_tree "$f" )
+        fi
+    done
+}"""
+
 def _kmod_impl(ctx):
     a = _ARCH[ctx.attr.arch]
+    index = ctx.attr.sys[SystreeInfo]
     sysroot = ctx.file.sysroot.dirname
+    kdir = ctx.files.kdir[0]
     ko = ctx.actions.declare_file(ctx.attr.kmod + ".ko")
     dbg = ctx.actions.declare_file(ctx.attr.kmod + ".ko.debug") if ctx.attr.debug else None
+    gendir = ctx.actions.declare_directory(ctx.label.name + "_kmod/gen")
     local = {f.basename: f for f in ctx.files.local}
 
-    gens = []
-    objs = []
-    compile = []
     cflags = ["-O2", "-pipe"] + [_xt(ctx, c) for c in ctx.attr.copts_pre] + ["-fno-strict-aliasing", "-Werror", "-D_KERNEL", "-DKLD_MODULE", "-DKLD_TIED", "-nostdinc"]
     cflags += [_xt(ctx, i) for i in ctx.attr.incs]
     cflags += ["-DHAVE_KERNEL_OPTION_HEADERS", "-include", "$K/opt_global.h", "-I$W", "-I$S", "-I$S/contrib/ck/include", "-fno-common"]
     if ctx.attr.debug:
         cflags += ["-g"]  # DEBUG_FLAGS of a kernel configuration with makeoptions DEBUG=-g
     cflags += ["-I$K"] + a.cflags + ["-ffreestanding", "-fwrapv", "-fstack-protector-strong", "-std=gnu17"] + (["-gdwarf-4"] if ctx.attr.debug else [])
-    cflags += ["-ffile-prefix-map=$S=/usr/src/sys"]
+
+    # The last map that matches wins, and $K, $W and $S are all below $X.
+    cflags += ["-ffile-prefix-map=$X=/usr/obj/kmod-root", "-ffile-prefix-map=$K=/usr/obj/kmod-kern", "-ffile-prefix-map=$W=/usr/obj/kmod/" + ctx.attr.kmod, "-ffile-prefix-map=$S=/usr/src/sys"]
     cflags += (ctx.attr.cwarn or CWARN_DEFAULT) + [_xt(ctx, c) for c in ctx.attr.copts]
 
     def qflag(f):
@@ -261,15 +400,22 @@ def _kmod_impl(ctx):
 
     cf = " ".join([qflag(f) for f in cflags])
     gencmds = [f for f in ctx.attr.firmw_paths if f in ctx.attr.gen_rules]
-    needed = {}
-    dcompile = []
-    inputs = list(ctx.files.sys) + list(ctx.files.local) + [ctx.file.sysroot] + ctx.files.kdir + ctx.files.firmw_srcs
+
     # firmw_paths values "L:<path>" name a file of firmw_srcs (a reference component's tree) by its path below "/tree/".
-    fwsrc = {f.path.partition("/tree/")[2]: f.path for f in ctx.files.firmw_srcs}
-    optcopy = []
+    fwfiles = {f.path.partition("/tree/")[2]: f for f in ctx.files.firmw_srcs}
+    fwsrc = {k: f.path for k, f in fwfiles.items()}
+
+    # A module that compiles or includes from the reference tree declares all of it; a firmware module only the file it embeds.
+    xtree = bool(ctx.attr.xobjs) or any([s.startswith("x:") for s in ctx.attr.srcs]) or "$XT" in str([ctx.attr.incs, ctx.attr.copts, ctx.attr.copts_pre, ctx.attr.file_copts, ctx.attr.gen_rules])
+    extfiles = list(ctx.files.local) + (ctx.files.firmw_srcs if xtree else [])
+
+    needed = {}
+    dsrcs = []
+    compiles = []  # (object, source path in the script, source File or None, .c or .S, extra flags, flags dropped)
     for s in ctx.attr.srcs:
         kind, _, p = s.partition(":")
         base = p.rsplit("/", 1)[-1]
+        f = None
         if kind == "g":
             if p not in needed:
                 needed[p] = True
@@ -281,11 +427,11 @@ def _kmod_impl(ctx):
             p, _, objname = p.partition("=")
             path = "$S/" + p
             base = objname or base
-            fbase = p.rsplit("/", 1)[-1]
+            f = index.files.get(_norm(p))
         elif kind == "d":
             # DPSRCS: compiled only so that a rule can make a header from the object (genassym)
             p, _, _x = p.partition("=")
-            dcompile.append('cc -c %s -o "$W/%s.o" "$S/%s"' % (cf, base.rsplit(".", 1)[0], p))
+            dsrcs.append((base.partition("=")[0].rsplit(".", 1)[0], p))
             continue
         elif kind == "x":
             if p not in fwsrc:
@@ -294,65 +440,176 @@ def _kmod_impl(ctx):
         elif kind == "l":
             if base not in local:
                 fail("%s: local source %s is not in the package" % (ctx.label, p))
-            path = local[base].path
+            path = "$X/" + local[base].path
         else:
             fail("bad srcs entry " + s)
         if not (base.endswith(".c") or base.endswith(".S")):
             continue
-        o = base.rsplit(".", 1)[0] + ".o"
-        objs.append(o)
-        if "/" in o:
-            compile.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
-        extra = (ctx.attr.acflags if base.endswith(".S") else []) + [_xt(ctx, c) for c in ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])]
-        ef = " ".join([qflag(f) for f in extra])
-        drop = ctx.attr.file_drop.get(base.rsplit("/", 1)[-1], [])
-        cfo = " ".join([qflag(f) for f in cflags if f not in drop]) if drop else cf
-        compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cfo, ef, o, path))
-        if ctx.attr.ctf:
-            compile.append('ctfconvert -L VERSION -g "$W/%s"%s' % (o, "" if base.endswith(".c") else " || :"))
+        compiles.append((base.rsplit(".", 1)[0] + ".o", path, f, base))
 
-    # MODULE_TIED (make buildkernel): sys/systm.h includes offset.inc, which kmod.mk makes with genoffset.
-    gen = []
+    # Shell common to the actions: the tools, sys/ ($S), the kernel build directory ($K) and an object directory ($W) of the
+    # action's own with the machine/x86/i386 links of kmod.mk's _ILINKS.
+    def prelude(out, ilinks = True):
+        return _tool_prelude(ctx) + [
+            'SREL="%s"' % sysroot,
+            'S="$X/$SREL"',
+            'K="$X/%s"' % kdir.path,
+            'WREL="%s.w"' % out.path,
+            'W="$X/$WREL"',
+            'T="$(mktemp -d "${TMPDIR:-/tmp}/kdep.XXXXXX")"',
+            'rm -rf "$W"; mkdir -p "$W"',
+            'trap \'rm -rf "$W" "$T" "$B"\' EXIT',
+            "export LC_ALL=C",
+            'LINKS="%s"' % " ".join(["%s=%s" % kv for kv in sorted(a.links.items())]),
+        ] + (['ln -s "$S/%s" "$W/%s"' % (v, k) for k, v in sorted(a.links.items())] if ilinks else [])
+
+    # ---- the generated files
     early = [g for g in gencmds if g.startswith("opt_")]
     late = [g for g in gencmds if not g.startswith("opt_")]
+    gen = []
+    # The standard generators run with $S as the relative link .sys: the awk scripts write the path of their input into their
+    # output, which must not name the sandbox.  A module's own gen_rules keep the absolute $S (they change directory).
+    def generate(g, c):
+        return '( cd "$W" && %s{ %s\n} ) || exit 1' % ("" if g in ctx.attr.gen_rules else "S=.sys && ", c)
+
     for g in early:
         c = _gen_cmd(g, ctx, ctx.attr.m_files)
         if c:
-            gen.append('( cd "$W" && %s ) || exit 1' % c)
+            gen.append(generate(g, c))
+    deps = []
+
+    gensrcs = []
+
+    def gencc(obj, src):
+        deps.append('"$T/%s.d"' % obj)
+        gensrcs.append(_norm(src.replace("$S/", sysroot + "/")))
+        return 'cc -c %s -fcommon -MD -MF "$T/%s.d" -MT x -o "$W/%s.o" "%s"' % (cf, obj, obj, src)
+
+    # MODULE_TIED (make buildkernel): sys/systm.h includes offset.inc, which kmod.mk makes with genoffset.
     gen += [
-        'cc -c %s -fcommon -o "$W/genoffset.o" "$S/kern/genoffset.c"' % cf,
+        gencc("genoffset", "$S/kern/genoffset.c"),
         '( cd "$W" && sh "$S/kern/genoffset.sh" genoffset.o > offset.inc )',
     ]
-    gen += dcompile
+    for obj, p in dsrcs:
+        gen.append(gencc(obj, "$S/" + p).replace(" -fcommon", ""))
     for g in late:
         if g == "assym.inc":
-            gen.append('cc -c %s -fcommon -o "$W/genassym.o" "$S/%s/%s/genassym.c"' % (cf, a.machine, a.machine))
+            gen.append(gencc("genassym", "$S/%s/%s/genassym.c" % (a.machine, a.machine)))
             gen.append('( cd "$W" && sh "$S/kern/genassym.sh" genassym.o > assym.inc )')
             continue
         c = ctx.attr.gen_rules[g] if g in ctx.attr.firmw_paths else _gen_cmd(g, ctx, ctx.attr.m_files)
         if c:
-            gen.append('( cd "$W" && %s ) || exit 1' % c)
+            gen.append(generate(g, c))
+    temps = ["genoffset", "genassym"] + [o for o, _ in dsrcs]
+    gen += ['rm -f %s' % " ".join(['"$W/%s.o"' % o for o in temps])]
+    gen += ['rm "$W/%s"' % k for k in sorted(a.links)] + ['rm "$W/.sys"', _UNLINK, 'unlink_tree "$W"', 'D="$X/%s"' % gendir.path, 'mkdir -p "$D"', 'cp -R "$W/." "$D/"']
+
+    # Only the standard generators are pruned: what a module's own gen_rules read is not in any depfile.
+    gen_unused = None
+    if not ctx.attr.gen_rules:
+        gen_unused = ctx.actions.declare_file(ctx.label.name + "_kmod/gen.unused")
+        gen.append('ALL="$X/%s"' % index.hlist.path)
+        gen.append(_PRUNE)
+        gen.append('prune "$X/%s" "%s" "$WREL" c %s' % (gen_unused.path, " ".join(gensrcs), " ".join(deps)))
+
+    rules = "\n".join(ctx.attr.gen_rules.values() + ctx.attr.firmw_paths.values())
+    geninputs = _lookup(index, [
+        "kern/genoffset.c",
+        "kern/genoffset.sh",
+        "kern/genassym.sh",
+        "kern/vnode_if.src",
+        "%s/%s/genassym.c" % (a.machine, a.machine),
+        "%s/conf/DEFAULTS" % ctx.attr.arch,
+        "dev/mii/miidevs",
+        "dev/usb/usbdevs",
+        "dev/sdio/sdiodevs",
+        "dev/acpica/acpi_quirks",
+        "dev/bhnd/nvram/nvram_map",
+        "dev/bhnd/tools/nvram_map_gen.sh",
+        "dev/bhnd/tools/nvram_map_gen.awk",
+    ] + [p for _, p in dsrcs] + ctx.attr.m_files.values()) + [f for k, f in index.files.items() if k.startswith("tools/") and k.endswith(".awk")] + _systree_refs(index, rules)
+    _script(
+        ctx,
+        "gen",
+        prelude(gendir) + ['ln -s "$S" "$W/.sys"'] + gen,
+        [gendir] + ([gen_unused] if gen_unused else []),
+        struct(files = geninputs + extfiles + [ctx.file.sysroot, kdir] + ([index.hlist] if gen_unused else []), depsets = [index.hdrs]),
+        "KernelModuleGen",
+        "Generating the sources of kernel module %s.ko" % ctx.attr.kmod,
+        gen_unused,
+    )
+
+    # ---- one compile per object
+    def compile(o, src, f, extra, command, pruned = True):
+        obj = ctx.actions.declare_file("%s_kmod/obj/%s" % (ctx.label.name, o))
+        unused = ctx.actions.declare_file("%s_kmod/unused/%s" % (ctx.label.name, o))
+        srel = src.replace("$S/", sysroot + "/").replace("$W/", obj.path + ".w/").replace("$X/", "")
+        body = prelude(obj) + ['ln -s "$X/%s"/* "$W/"' % gendir.path, 'ALL="$X/%s"' % index.hlist.path, _PRUNE]
+        if "/" in o:
+            body.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
+        body.append('OBJ="$X/%s"' % obj.path)
+        body += command
+        body.append('prune "$X/%s" "%s" "$WREL" %s "$T/cc.d"' % (unused.path, _norm(srel), "c" if src.endswith(".c") else "other"))
+        _script(
+            ctx,
+            "obj/" + o,
+            body,
+            [obj, unused],
+            struct(files = extfiles + ([f] if f else []) + extra + [ctx.file.sysroot, kdir, gendir, index.hlist], depsets = [index.hdrs]),
+            "KernelModuleCc",
+            "Compiling %s for kernel module %s.ko" % (o, ctx.attr.kmod),
+            unused,
+        )
+        return obj
+
+    mdflags = '-MD -MF "$T/cc.d" -MT x'
 
     # firmware objects (kmod.mk FIRMWS): .fwo come first on the link line
-    fwo = []
+    objs = []
     for w in ctx.attr.firmws:
-        f = w.split(":")[0]
-        sym = f.replace("-", "_").replace(".", "_").replace("/", "_").replace("@", "_")
-        fo = f.rsplit("/", 1)[-1] + ".fwo"
-        fwo.append(fo)
-        compile.insert(0, 'cc -c -x assembler-with-cpp -DLOCORE %s -Werror "-DFIRMW_FILE=\\"%s\\"" -DFIRMW_SYMBOL=%s "$S/kern/firmw.S" -o "$W/%s"' % (cf, ("$X/" + fwsrc[ctx.attr.firmw_paths[f][2:]]) if ctx.attr.firmw_paths[f].startswith("L:") else ctx.attr.firmw_paths[f], sym, fo))
-    objs = fwo + objs
+        name = w.split(":")[0]
+        sym = name.replace("-", "_").replace(".", "_").replace("/", "_").replace("@", "_")
+        fo = name.rsplit("/", 1)[-1] + ".fwo"
+        value = ctx.attr.firmw_paths[name]
+        if value.startswith("L:"):
+            data = [fwfiles[value[2:]]]
+            value = "$X/" + fwsrc[value[2:]]
+        else:
+            data = _systree_refs(index, value)
+        cmd = 'cc -c -x assembler-with-cpp -DLOCORE %s -Werror "-DFIRMW_FILE=\\"%s\\"" -DFIRMW_SYMBOL=%s %s -o "$OBJ" "$S/kern/firmw.S"' % (cf, value, sym, mdflags)
+        objs.append((fo, compile(fo, "$S/kern/firmw.S", index.files.get("kern/firmw.S"), data, [cmd])))
+
+    for o, path, f, base in compiles:
+        extra = (ctx.attr.acflags if base.endswith(".S") else []) + [_xt(ctx, c) for c in ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])]
+        ef = " ".join([qflag(x) for x in extra])
+        drop = ctx.attr.file_drop.get(base.rsplit("/", 1)[-1], [])
+        cfo = " ".join([qflag(x) for x in cflags if x not in drop]) if drop else cf
+        cmd = ['cc -c %s %s %s -o "$OBJ" "%s"' % (cfo, ef, mdflags, path)]
+        if ctx.attr.ctf:
+            cmd.append('ctfconvert -L VERSION -g "$OBJ"%s' % ("" if base.endswith(".c") else " || :"))
+        objs.append((o, compile(o, path, f, [], cmd)))
+
+    # ---- link
+    linkfiles = [o for _, o in objs] + [ctx.file.sysroot]
     xo = []
     for p in ctx.attr.xobjs:  # prebuilt objects of the reference tree, linked as they are (NVIDIA's nv-kernel.o)
         if p not in fwsrc:
             fail("%s: %s is not in firmw_srcs" % (ctx.label, p))
         xo.append('"$X/%s"' % fwsrc[p])
+        linkfiles.append(fwfiles[p])
     ld = "ld -m %s %s" % (a.emul, " ".join(["--build-id=sha1", "-warn-common"] + a.ldflags))
-    objlist = " ".join(['"$W/%s"' % o for o in objs] + xo)
+    objlist = " ".join(['"$W/%s"' % o for o, _ in objs] + xo)
     full = "$W/%s.ko.full" % ctx.attr.kmod if ctx.attr.debug else "$W/%s.ko" % ctx.attr.kmod
     first = "$W/%s.kld" % ctx.attr.kmod if a.shared else full
     link = []
-    script_flag = (' -T "$S/%s"' % a.ldscript) if a.ldscript else ""
+    for o, f in objs:
+        if "/" in o:
+            link.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
+        link.append('ln -s "$X/%s" "$W/%s"' % (f.path, o))
+    script_flag = ""
+    if a.ldscript:
+        script_flag = ' -T "$S/%s"' % a.ldscript
+        linkfiles += _lookup(index, [a.ldscript])
     link.append('%s%s -r -o "%s" %s' % (ld, script_flag, first, objlist))
     if ctx.attr.ctf:
         link.append('ctfmerge -L VERSION -g -o "%s" %s' % (first, objlist))
@@ -363,43 +620,35 @@ def _kmod_impl(ctx):
     elif ek == "list":
         link.append("printf '%%s\\n' %s > \"$W/export_syms\"" % " ".join([_q(x) for x in items]))
     elif ek == "file":
-        link.append('grep -v "^#" < "%s" > "$W/export_syms"' % (local[items[0]].path if items[0] in local else "$S/" + items[0]))
+        if items[0] in local:
+            linkfiles.append(local[items[0]])
+            link.append('grep -v "^#" < "$X/%s" > "$W/export_syms"' % local[items[0]].path)
+        else:
+            linkfiles += _lookup(index, [items[0]])
+            link.append('grep -v "^#" < "$S/%s" > "$W/export_syms"' % items[0])
     if ek != "yes":
+        linkfiles += _lookup(index, ["conf/kmod_syms.awk"])
         link.append('awk -f "$S/conf/kmod_syms.awk" "%s" "$W/export_syms" | xargs -J %% objcopy %% "%s"' % (first, first))
     if ctx.attr.prefix_syms:
+        linkfiles += _lookup(index, ["conf/kmod_syms_prefix.awk"])
         link.append('awk -v prefix=%s -f "$S/conf/kmod_syms_prefix.awk" "%s" /dev/null | xargs -J %% objcopy %% "%s"' % (_q(ctx.attr.prefix_syms), first, first))
     if a.shared:
         link.append('%s -Bshareable -znotext -znorelro -o "%s" "%s"' % (ld, full, first))
-        if not ctx.attr.debug:
-            link.append('objcopy --strip-debug "%s"' % full)
-    elif not ctx.attr.debug:
+    if not ctx.attr.debug:
         link.append('objcopy --strip-debug "%s"' % full)
-    if ctx.attr.debug:
+    else:
         link.append('( cd "$W" && objcopy --only-keep-debug %s.ko.full %s.ko.debug && objcopy --strip-debug --add-gnu-debuglink=%s.ko.debug %s.ko.full %s.ko )' % ((ctx.attr.kmod,) * 5))
-
-    # Object directory machine/x86/i386 links, as kmod.mk's _ILINKS.
-    ilinks = ['ln -s "$S/%s" "$W/%s"' % (v, k) for k, v in sorted(a.links.items())]
-
-    script = "\n".join(
-        _tool_prelude(ctx) + [
-            'S="$X/%s"' % sysroot,
-            'K="$X/%s"' % ctx.files.kdir[0].path,
-            'W="$(mktemp -d "${TMPDIR:-/tmp}/kmod.XXXXXX")"',
-            'trap \'rm -rf "$W" "$B"\' EXIT',
-            "export LC_ALL=C",
-        ] + ilinks + optcopy + gen + compile + link + ['cp "$W/%s.ko" "%s"' % (ctx.attr.kmod, ko.path)] + (['cp "$W/%s.ko.debug" "%s"' % (ctx.attr.kmod, dbg.path)] if dbg else []),
-    )
-    tb = ctx.attr._toolbox[ToolboxInfo]
-    sf = ctx.actions.declare_file(ctx.label.name + ".build.sh")
-    ctx.actions.write(sf, script + "\n")
-    ctx.actions.run(
-        outputs = [ko] + ([dbg] if dbg else []),
-        inputs = depset(inputs + [sf], transitive = [_tool_inputs(ctx)]),
-        executable = tb.sh,
-        arguments = [sf.path],
-        mnemonic = "KernelModule",
-        progress_message = "Linking kernel module %s.ko" % ctx.attr.kmod,
-        execution_requirements = {"no-sandbox": "1"},
+    link.append('cp "$W/%s.ko" "$X/%s"' % (ctx.attr.kmod, ko.path))
+    if dbg:
+        link.append('cp "$W/%s.ko.debug" "$X/%s"' % (ctx.attr.kmod, dbg.path))
+    _script(
+        ctx,
+        "link",
+        prelude(ko, ilinks = False) + link,
+        [ko] + ([dbg] if dbg else []),
+        struct(files = linkfiles, depsets = []),
+        "KernelModule",
+        "Linking kernel module %s.ko" % ctx.attr.kmod,
     )
     return [DefaultInfo(files = depset([ko])), OutputGroupInfo(debug = depset([dbg] if dbg else []))]
 
@@ -430,16 +679,17 @@ kmod_rule = rule(
         "prefix_syms": attr.string(),
         "debug": attr.bool(default = True, doc = "DEBUG_FLAGS=-g as a GENERIC kernel build: -g, a .ko.debug file (output group debug) and a gnu debuglink in the .ko."),
         "ctf": attr.bool(default = True, doc = "WITH_CTF: ctfconvert every object and ctfmerge the module (.SUNW_ctf)."),
-        "sys": attr.label(default = "@systree//:all", allow_files = True),
+        "sys": attr.label(default = "@systree//:index", providers = [SystreeInfo]),
         "sysroot": attr.label(default = "@systree//:SYSROOT", allow_single_file = True),
     }),
 )
 
 def _kdir_impl(ctx):
     """KERNBUILDDIR: the opt_*.h files of the kernel configuration and every *_if.h/vnode_if*.h the kernel build makes."""
+    index = ctx.attr.sys[SystreeInfo]
     sysroot = ctx.file.sysroot.dirname
     out = ctx.actions.declare_directory(ctx.label.name)
-    cmds = _tool_prelude(ctx) + ['S="$X/%s"' % sysroot, 'D="$X/%s"' % out.path, "export LC_ALL=C", 'mkdir -p "$D"', 'cd "$D"']
+    cmds = _tool_prelude(ctx) + ['S="$X/%s"' % sysroot, 'D="$X/%s"' % out.path, "export LC_ALL=C", 'mkdir -p "$D"', 'cd "$D"', 'ln -s "$S" .sys']
     gen_in = []
     if ctx.attr.gen:
         # The opt_*.h files are the ones config(8) wrote for the kernel that these modules are loaded into (kernel_gen), not a
@@ -453,19 +703,20 @@ def _kdir_impl(ctx):
         else:
             cmds.append(": > " + _q(h))
     for base, m in sorted(ctx.attr.m_files.items()):
-        cmds.append('awk -f "$S/tools/makeobjops.awk" "$S/%s" -h' % m)
+        cmds.append('awk -f "$S/tools/makeobjops.awk" ".sys/%s" -h' % m)
     for opt in ["-h", "-p", "-q"]:
-        cmds.append('awk -f "$S/tools/vnode_if.awk" "$S/kern/vnode_if.src" ' + opt)
+        cmds.append('awk -f "$S/tools/vnode_if.awk" ".sys/kern/vnode_if.src" ' + opt)
+    cmds.append("rm .sys")
+    sysin = _lookup(index, ctx.attr.m_files.values() + ["kern/vnode_if.src", "tools/makeobjops.awk", "tools/vnode_if.awk"])
     tb = ctx.attr._toolbox[ToolboxInfo]
     sf = ctx.actions.declare_file(ctx.label.name + ".build.sh")
     ctx.actions.write(sf, "\n".join(cmds) + "\n")
     ctx.actions.run(
         outputs = [out],
-        inputs = depset(ctx.files.sys + [ctx.file.sysroot, sf] + gen_in, transitive = [_tool_inputs(ctx)]),
+        inputs = depset(sysin + [ctx.file.sysroot, sf] + gen_in, transitive = [_tool_inputs(ctx)]),
         executable = tb.sh,
         arguments = [sf.path],
         mnemonic = "KernelBuildDir",
-        execution_requirements = {"no-sandbox": "1"},
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -475,7 +726,7 @@ kernel_build_dir = rule(
         "gen": attr.label(doc = "The kernel_gen target of the kernel the modules are built for: its opt_*.h files are this directory's."),
         "headers": attr.string_dict(),
         "m_files": attr.string_dict(),
-        "sys": attr.label(default = "@systree//:all", allow_files = True),
+        "sys": attr.label(default = "@systree//:index", providers = [SystreeInfo]),
         "sysroot": attr.label(default = "@systree//:SYSROOT", allow_single_file = True),
     }),
     doc = "KERNBUILDDIR of make buildkernel for a kernel configuration (GENERIC): its opt_*.h and generated interface headers.",

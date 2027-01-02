@@ -104,6 +104,7 @@ for k in GENERIC:generic FUNCTION:functions TYPE:types; do
 done
 : > "$W/conftest/macros.h"
 : > "$W/conftest/symbols.h"
+rm -rf "$CT" "$W/bsdsrc"
 """
 
 _CT = _CONFTEST.replace("@CONF_INCS@", " ".join(_CONF_INCS)).replace("@CONF_DEFS@", " ".join(_CONF_DEFS))
