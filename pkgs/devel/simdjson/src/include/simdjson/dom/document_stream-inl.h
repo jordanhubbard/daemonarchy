@@ -122,6 +122,38 @@ simdjson_inline document_stream::document_stream() noexcept
 {
 }
 
+simdjson_inline document_stream::document_stream(document_stream &&other) noexcept
+  : document_stream() {
+  *this = std::move(other);
+}
+
+simdjson_inline document_stream &document_stream::operator=(document_stream &&other) noexcept {
+  if (this == &other) { return *this; }
+#ifdef SIMDJSON_THREADS_ENABLED
+  // The stage 1 thread reads the fields of its stream and writes its
+  // stage1_thread_parser and stage1_thread_error: stop ours and let the
+  // pending batch of the other stream complete before touching either.
+  worker.reset();
+  if (other.worker) { other.worker->finish(); }
+#endif
+  parser = other.parser;
+  buf = other.buf;
+  len = other.len;
+  batch_size = other.batch_size;
+  format = other.format;
+  error = other.error;
+  batch_start = other.batch_start;
+  doc_index = other.doc_index;
+  stage2_next_fn = other.stage2_next_fn;
+#ifdef SIMDJSON_THREADS_ENABLED
+  use_thread = other.use_thread;
+  stage1_thread_error = other.stage1_thread_error;
+  worker = std::move(other.worker);
+  stage1_thread_parser = std::move(other.stage1_thread_parser);
+#endif
+  return *this;
+}
+
 simdjson_inline document_stream::~document_stream() noexcept {
 #ifdef SIMDJSON_THREADS_ENABLED
   worker.reset();
@@ -202,11 +234,20 @@ inline void document_stream::start() noexcept {
     error = run_stage1(*parser, batch_start);
   }
   if (error) { return; }
+  load_stage2();
 #ifdef SIMDJSON_THREADS_ENABLED
   if (use_thread && next_batch_start() < len) {
     // Kick off the first thread if needed
+    // load_from_stage1_thread() swaps *parser with stage1_thread_parser, which
+    // then parses every other batch: give it the same settings.
+    stage1_thread_parser.set_max_capacity(parser->max_capacity());
+    stage1_thread_parser.set_allocator(parser->get_allocator());
+    stage1_thread_parser.number_as_string(parser->number_as_string());
+    error = stage1_thread_parser.allocate(batch_size, parser->max_depth());
+    if (error) { return; }
     error = stage1_thread_parser.ensure_capacity(batch_size);
     if (error) { return; }
+    stage1_thread_parser.implementation->_number_as_string = parser->number_as_string();
     worker->start_thread();
     start_stage1_thread();
     if (error) { return; }
@@ -278,7 +319,7 @@ inline void document_stream::next() noexcept {
 
   // Load the next document from the batch
   doc_index = batch_start + parser->implementation->structural_indexes[parser->implementation->next_structural_index];
-  error = parser->implementation->stage2_next(parser->doc);
+  error = stage2_next_fn(*parser->implementation, parser->doc);
   // If that was the last document in the batch, load another batch (if available)
   while (error == EMPTY) {
     batch_start = next_batch_start();
@@ -294,9 +335,10 @@ inline void document_stream::next() noexcept {
     error = run_stage1(*parser, batch_start);
 #endif
     if (error) { continue; } // If the error was EMPTY, we may want to load another batch.
+    load_stage2();
     // Run stage 2 on the first document in the batch
     doc_index = batch_start + parser->implementation->structural_indexes[parser->implementation->next_structural_index];
-    error = parser->implementation->stage2_next(parser->doc);
+    error = stage2_next_fn(*parser->implementation, parser->doc);
   }
 }
 inline size_t document_stream::size_in_bytes() const noexcept {
@@ -315,9 +357,40 @@ inline size_t document_stream::next_batch_start() const noexcept {
   return batch_start + parser->implementation->structural_indexes[parser->implementation->n_structural_indexes];
 }
 
+// Stage 1 cuts the batch after the last document that looks complete, and
+// leaves a sentinel structural index past it: stage 2 validates the documents,
+// and stops an invalid one at the sentinel because the byte there cannot
+// continue a document. That byte is not part of the batch, though: it is the
+// start of the next document, padding (which the caller need not initialize)
+// or the `]` that comma_delimited_array strips. When it is ',', ':', ']' or
+// '}', or when the batch ends where a value is expected, an invalid document
+// such as `[2` (before a truncated `[["`) could be accepted and run past the
+// batch, into stale indexes such as the quote of an unclosed string, and so
+// past the buffer. Stage 2 then walks this batch with an explicit bound (see
+// load_stage2). Other batches keep the unchecked walk.
+//
+// set_bounded_batch() makes that decision for the batch stage 1 just indexed.
+// Out of line: it runs once per batch, and inlined it would weigh on next().
+simdjson_never_inline void set_bounded_batch(internal::dom_parser_implementation &impl, const uint8_t *batch) noexcept {
+  bool bounded = false;
+  const uint32_t n = impl.n_structural_indexes;
+  if (n > 0) {
+    const uint8_t next = batch[impl.structural_indexes[n]];
+    const uint8_t last = batch[impl.structural_indexes[n - 1]];
+    bounded = next == ',' || next == ':' || next == ']' || next == '}' ||
+              last == ',' || last == ':' || last == '[' || last == '{';
+  }
+  impl._bounded_batch = bounded;
+}
+
+inline void document_stream::load_stage2() noexcept {
+  stage2_next_fn = parser->implementation->stage2_next_function(parser->implementation->_bounded_batch);
+}
+
 inline error_code document_stream::run_stage1(dom::parser &p, size_t _batch_start) noexcept {
   size_t remaining = len - _batch_start;
   stage1_mode mode;
+  size_t batch_len;
   if (remaining <= batch_size) {
     // Final batch
     switch (format) {
@@ -331,7 +404,7 @@ inline error_code document_stream::run_stage1(dom::parser &p, size_t _batch_star
         mode = stage1_mode::streaming_final;
         break;
     }
-    return p.implementation->stage1(&buf[_batch_start], remaining, mode);
+    batch_len = remaining;
   } else {
     // Partial batch
     switch (format) {
@@ -345,8 +418,11 @@ inline error_code document_stream::run_stage1(dom::parser &p, size_t _batch_star
         mode = stage1_mode::streaming_partial;
         break;
     }
-    return p.implementation->stage1(&buf[_batch_start], batch_size, mode);
+    batch_len = batch_size;
   }
+  error_code err = p.implementation->stage1(&buf[_batch_start], batch_len, mode);
+  if (!err) { set_bounded_batch(*p.implementation, &buf[_batch_start]); }
+  return err;
 }
 
 #ifdef SIMDJSON_THREADS_ENABLED
@@ -357,7 +433,12 @@ inline void document_stream::load_from_stage1_thread() noexcept {
   // enough memory to swap to, as well.
   std::swap(*parser, stage1_thread_parser);
   error = stage1_thread_error;
-  if (error) { return; }
+  // An EMPTY batch (no complete document in it, e.g. a run of white space at
+  // least batch_size long) is not the end of the stream: next() moves on to
+  // the batch after it, so queue that batch now as we would after a success.
+  // Returning here would leave no job for the next call, which then swaps
+  // the stale previous batch back in and ends the stream early.
+  if (error && error != EMPTY) { return; }
 
   // If there's anything left, start the stage 1 thread!
   if (next_batch_start() < len) {

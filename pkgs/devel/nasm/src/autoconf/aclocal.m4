@@ -1,6 +1,6 @@
-# generated automatically by aclocal 1.16.5 -*- Autoconf -*-
+# generated automatically by aclocal 1.18.1 -*- Autoconf -*-
 
-# Copyright (C) 1996-2021 Free Software Foundation, Inc.
+# Copyright (C) 1996-2025 Free Software Foundation, Inc.
 
 # This file is free software; the Free Software Foundation
 # gives unlimited permission to copy and/or distribute it,
@@ -22,20 +22,25 @@ m4_include([autoconf/m4/pa_arg_bool.m4])
 m4_include([autoconf/m4/pa_arg_disabled.m4])
 m4_include([autoconf/m4/pa_arg_enabled.m4])
 m4_include([autoconf/m4/pa_attribute_syntax.m4])
-m4_include([autoconf/m4/pa_build_ifelse.m4])
 m4_include([autoconf/m4/pa_c_typeof.m4])
 m4_include([autoconf/m4/pa_check_bad_stdc_inline.m4])
 m4_include([autoconf/m4/pa_common_attributes.m4])
 m4_include([autoconf/m4/pa_cross_compile.m4])
+m4_include([autoconf/m4/pa_csym.m4])
 m4_include([autoconf/m4/pa_endian.m4])
+m4_include([autoconf/m4/pa_find_flags.m4])
+m4_include([autoconf/m4/pa_find_func.m4])
 m4_include([autoconf/m4/pa_flags_langlist.m4])
 m4_include([autoconf/m4/pa_func_attribute.m4])
 m4_include([autoconf/m4/pa_func_attribute_error.m4])
 m4_include([autoconf/m4/pa_func_snprintf.m4])
 m4_include([autoconf/m4/pa_func_vsnprintf.m4])
 m4_include([autoconf/m4/pa_have_func.m4])
+m4_include([autoconf/m4/pa_have_func_name.m4])
+m4_include([autoconf/m4/pa_lang_flagvar.m4])
 m4_include([autoconf/m4/pa_lang_foreach.m4])
 m4_include([autoconf/m4/pa_lang_seen_list.m4])
+m4_include([autoconf/m4/pa_lang_seen_set.m4])
 m4_include([autoconf/m4/pa_libext.m4])
 m4_include([autoconf/m4/pa_option_debug.m4])
 m4_include([autoconf/m4/pa_option_gc.m4])
@@ -43,5 +48,6 @@ m4_include([autoconf/m4/pa_option_lto.m4])
 m4_include([autoconf/m4/pa_option_profiling.m4])
 m4_include([autoconf/m4/pa_option_sanitizer.m4])
 m4_include([autoconf/m4/pa_prog_cc.m4])
+m4_include([autoconf/m4/pa_shsym.m4])
 m4_include([autoconf/m4/pa_sym.m4])
 m4_include([autoconf/m4/pa_variadic_macros.m4])

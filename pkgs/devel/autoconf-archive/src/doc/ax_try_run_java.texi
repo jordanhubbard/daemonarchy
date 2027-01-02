@@ -21,6 +21,13 @@ concept of set of macros, so I had to break it for submission. The
 general documentation, as well as the sample configure.in, is included
 in the AX_PROG_JAVA macro.
 
+@majorheading Bugs
+
+The test source prefixes the requested import with include instead of
+the Java keyword import. Any nonempty import argument produces invalid
+Java source and makes a working Java environment fail the test. [Rating:
+major]
+
 @majorheading Source Code
 
 Download the

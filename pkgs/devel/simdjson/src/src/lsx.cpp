@@ -96,6 +96,10 @@ simdjson_warn_unused error_code implementation::minify(const uint8_t *buf, size_
   return lsx::stage1::json_minifier::minify<64>(buf, len, dst, dst_len);
 }
 
+simdjson_warn_unused error_code implementation::strip_comments(const uint8_t *src, uint8_t *dst, size_t len) const noexcept {
+  return lsx::stage1::json_comment_stripper::strip(src, dst, len);
+}
+
 simdjson_warn_unused error_code dom_parser_implementation::stage1(const uint8_t *_buf, size_t _len, stage1_mode streaming) noexcept {
   this->buf = _buf;
   this->len = _len;
@@ -107,11 +111,15 @@ simdjson_warn_unused bool implementation::validate_utf8(const char *buf, size_t 
 }
 
 simdjson_warn_unused error_code dom_parser_implementation::stage2(dom::document &_doc) noexcept {
-  return stage2::tape_builder::parse_document<false>(*this, _doc);
+  return stage2::tape_builder::parse_document(*this, _doc);
 }
 
 simdjson_warn_unused error_code dom_parser_implementation::stage2_next(dom::document &_doc) noexcept {
-  return stage2::tape_builder::parse_document<true>(*this, _doc);
+  return stage2::tape_builder::next_document</*BOUNDED=*/false>()(*this, _doc);
+}
+
+internal::dom_parser_implementation::stage2_next_function_t dom_parser_implementation::stage2_next_function(bool bounded) const noexcept {
+  return bounded ? stage2::tape_builder::next_document</*BOUNDED=*/true>() : stage2::tape_builder::next_document</*BOUNDED=*/false>();
 }
 
 SIMDJSON_NO_SANITIZE_MEMORY

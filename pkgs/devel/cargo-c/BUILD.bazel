@@ -4,7 +4,7 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"])
 
-# cargo-c 0.10.26 (cargo-cbuild, cargo-cinstall, cargo-capi, cargo-ctest) as a reference component: SOURCE.json here, the tree and the
+# cargo-c 0.10.28 (cargo-cbuild, cargo-cinstall, cargo-capi, cargo-ctest) as a reference component: SOURCE.json here, the tree and the
 # crates of its Cargo.lock (fetched by checksum) from build/fetch/source_ref.bzl.  Built with the in-tree Rust (//pkgs/lang/rust)
 # against the base OpenSSL; needed by librsvg (meson runs cargo-cbuild).  Staged as /usr/bin/cargo-c*.
 alias(
@@ -54,5 +54,5 @@ install -m 0444 LICENSE "$OUT/usr/share/doc/cargo-c/"
     srcs = [":archive"],
     stratum = "app",
     tools = ["//pkgs/lang/rust:rust"],
-    version = "0.10.26",
+    version = "0.10.28",
 )

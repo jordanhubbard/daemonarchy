@@ -33,6 +33,23 @@ Examples:
   AX_PERL_EXT_LDFLAGS([PERLXS_LDFLAGS], [-std Socket])
 @end smallexample
 
+@majorheading Bugs
+
+(1) The output-variable arguments are required, although nothing checks
+this. Omitting one generates a shell assignment with an empty variable
+name, which fails with a command-not-found message, and the
+corresponding flags are not returned. [Rating: minor]
+
+(2) EXTRA-MODULES is passed as one quoted argument containing both --
+and the module list. ExtUtils::Embed expects separate option and module
+arguments, so extra modules are not processed as documented. [Rating:
+major]
+
+(3) Private shell variables such as have_embed lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

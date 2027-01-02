@@ -14,6 +14,13 @@ will be put in JUNIT_CPF as a classpath fragment.
 
 To override the location define JUNIT_JAR to the wanted path.
 
+@majorheading Bugs
+
+Private shell variables such as built_in_hamcrest lack an ax_ prefix.
+They share configure's shell namespace with callers and other macros, so
+they may collide with variables of the same name. These variables should
+use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

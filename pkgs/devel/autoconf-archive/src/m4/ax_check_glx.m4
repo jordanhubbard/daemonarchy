@@ -30,6 +30,12 @@
 #     #  error no glx.h
 #     # endif
 #
+# BUGS
+#
+#   The manual library-search helper ends with AC_LANG_PUSH([C]) instead of
+#   AC_LANG_POP([C]). It leaves the active language set to C and unbalances
+#   the language stack, which can break later C++ checks. [Rating: major]
+#
 # LICENSE
 #
 #   Copyright (c) 2009 Braden McDaniel <braden@endoframe.com>
@@ -61,7 +67,7 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 9
+#serial 12
 
 # example program
 m4_define([_AX_CHECK_GLX_PROGRAM],
@@ -183,7 +189,7 @@ AC_DEFUN([_AX_CHECK_GLX_HEADERS],
 AC_DEFUN([_AX_CHECK_GLX_MANUAL_LIBS_GENERIC],
 [dnl
  ax_check_glx_manual_libs_generic_extra_libs="$1"
- m4_if($1, [], m4_fatal([$0: argument must not be empty]))
+ m4_if($1, [], [m4_fatal([$0: argument must not be empty])])
 
  AC_LANG_PUSH([C])
  _AX_CHECK_GLX_SAVE_FLAGS()
@@ -280,6 +286,9 @@ AC_DEFUN([_AX_CHECK_GLX_PKG_CONFIG],
 # entry point
 AC_DEFUN([AX_CHECK_GLX],dnl
 [
+  m4_warn([syntax],
+    [$0: Manual GLX detection leaves the language set to C and can break
+     later C++ checks.])
  AC_REQUIRE([AX_CHECK_GL])
  AC_REQUIRE([PKG_PROG_PKG_CONFIG])
 

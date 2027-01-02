@@ -544,6 +544,46 @@ namespace number_tests {
     TEST_SUCCEED();
   }
 
+  bool malformed_numbers() {
+    TEST_START();
+    ondemand::parser parser;
+    // For an integer, the error depends on whether the digits fit in 64 bits.
+    const std::pair<const char *, error_code> cases[] = {
+      {"18446744073709551615x", NUMBER_ERROR},
+      {"-9223372036854775808x", NUMBER_ERROR},
+      {"9223372036854775808x", NUMBER_ERROR},
+      {"-0x", NUMBER_ERROR},
+      {"10000000000000000000x", NUMBER_ERROR},
+      {"19999999999999999999x", BIGINT_ERROR},
+      {"20000000000000000000x", BIGINT_ERROR},
+      {"18446744073709551616x", BIGINT_ERROR},
+      {"100000000000000000000x", BIGINT_ERROR},
+      {"-10000000000000000000x", BIGINT_ERROR},
+      {"-9223372036854775809x", BIGINT_ERROR},
+      // Not integers, so that the number of digits does not matter.
+      {"18446744073709551616.", NUMBER_ERROR},
+      {"18446744073709551616e", NUMBER_ERROR},
+      {"18446744073709551616E+", NUMBER_ERROR},
+      {"18446744073709551616e0x", NUMBER_ERROR},
+      {"1.5x", NUMBER_ERROR},
+      {"1e5x", NUMBER_ERROR},
+      {"1.5e3x", NUMBER_ERROR}
+    };
+    for (const auto &test_case : cases) {
+      padded_string docdata = std::string(test_case.first);
+      ondemand::document doc;
+      ASSERT_SUCCESS(parser.iterate(docdata).get(doc));
+      ASSERT_ERROR(doc.get_number(), test_case.second);
+      std::string array = "[";
+      array += test_case.first;
+      array += "]";
+      padded_string arraydata = array;
+      ASSERT_SUCCESS(parser.iterate(arraydata).get(doc));
+      ASSERT_ERROR(doc.at(0).get_number(), test_case.second);
+    }
+    TEST_SUCCEED();
+  }
+
   bool gigantic_big_int() {
     TEST_START();
     ondemand::parser parser;
@@ -819,8 +859,418 @@ namespace number_tests {
     TEST_SUCCEED();
   }
 
+  // A root-level number long enough that its digits reach the end of the
+  // on-stack scratch buffer that get_root_double() and friends copy it into.
+  // The digit scan in numberparsing reads eight bytes at a time and counts on
+  // SIMDJSON_PADDING bytes past the last digit, which the document buffer has
+  // and the scratch buffer did not: the scan ran off the end of the buffer
+  // (an -fsanitize=address stack-buffer-overflow).
+  bool root_number_scratch_padding() {
+    TEST_START();
+    for (size_t len = 1070; len <= 1090; len++) {
+      std::string text = "-0.";
+      text.append(len - text.size(), '1');
+      ASSERT_EQUAL(text.size(), len);
+      simdjson::padded_string json(text);
+      simdjson::padded_string quoted("\"" + text + "\"");
+
+      // Each root-number accessor copies into its own such buffer. Too many
+      // digits to be representable, so the value is rejected either way; what
+      // matters is that deciding that stays inside the buffer.
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        double v;
+        auto error = doc.get_double().get(v);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+        if (error == SUCCESS) { ASSERT_TRUE(v < 0 && v > -1); }
+      }
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        float v;
+        auto error = doc.get_float().get(v);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+      }
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        simdjson::ondemand::number num;
+        auto error = doc.get_number().get(num);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+      }
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        simdjson::ondemand::number_type type;
+        auto error = doc.get_number_type().get(type);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+      }
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(quoted).get(doc));
+        double v;
+        auto error = doc.get_double_in_string().get(v);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+      }
+      {
+        simdjson::ondemand::parser parser;
+        simdjson::ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(quoted).get(doc));
+        float v;
+        auto error = doc.get_float_in_string().get(v);
+        if (error != SUCCESS && error != NUMBER_ERROR) { ASSERT_SUCCESS(error); }
+      }
+    }
+    TEST_SUCCEED();
+  }
+
+  bool root_number_trailing_whitespace() {
+    TEST_START();
+    // More whitespace after the number than the root accessors' scratch
+    // buffers can hold: it must not count toward the length of the number.
+    const std::string spaces(2000, ' ');
+    simdjson::padded_string json("-42" + spaces);
+    simdjson::padded_string quoted("\"42\"" + spaces);
+    simdjson::ondemand::parser parser;
+    simdjson::ondemand::document doc;
+    int64_t i;
+    uint64_t u;
+    double d;
+    bool is_integer;
+    // GCC 11 -Werror=maybe-uninitialized cannot see that get() writes this
+    // before ASSERT_EQUAL streams it through operator<<.
+    simdjson::ondemand::number_type type{};
+    simdjson::ondemand::number num;
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.get_int64().get(i));
+    ASSERT_EQUAL(i, -42);
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.get_double().get(d));
+    ASSERT_EQUAL(d, -42.0);
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.is_integer().get(is_integer));
+    ASSERT_TRUE(is_integer);
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.get_number_type().get(type));
+    ASSERT_EQUAL(type, simdjson::ondemand::number_type::signed_integer);
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.get_number().get(num));
+    ASSERT_EQUAL(num.get_int64(), -42);
+    ASSERT_SUCCESS(parser.iterate(quoted).get(doc));
+    ASSERT_SUCCESS(doc.get_uint64_in_string().get(u));
+    ASSERT_EQUAL(u, 42);
+    // The whitespace between two documents of a stream counts the same way.
+    simdjson::padded_string stream_json("1" + spaces + "2");
+    simdjson::ondemand::document_stream stream;
+    ASSERT_SUCCESS(parser.iterate_many(stream_json).get(stream));
+    int64_t expected = 0;
+    for (auto d_ref : stream) {
+      ASSERT_SUCCESS(d_ref.get_int64().get(i));
+      ASSERT_EQUAL(i, ++expected);
+    }
+    ASSERT_EQUAL(expected, 2);
+    TEST_SUCCEED();
+  }
+
+  bool root_number_stream_delimiters() {
+    TEST_START();
+    // Stage 1 drops the comma or RS from the structural index, but
+    // peek_root_length() still includes it. More separator-side padding than
+    // the scratch buffer holds must not be reported as NUMBER_ERROR, and an
+    // RS glued to the digits is not a valid number finisher.
+    simdjson::ondemand::parser parser;
+    simdjson::ondemand::document_stream stream;
+    const std::string gap(30, ' ');
+    const std::string long_gap(2000, ' ');
+    int64_t i;
+    double d;
+    uint64_t u;
+
+    simdjson::padded_string comma_gap("1" + gap + ",2");
+    ASSERT_SUCCESS(parser.iterate_many(comma_gap, comma_gap.size(), stream_format::comma_delimited).get(stream));
+    int64_t expected = 0;
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_int64().get(i));
+      ASSERT_EQUAL(i, ++expected);
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    simdjson::padded_string comma_tight(std::string("1,2"));
+    ASSERT_SUCCESS(parser.iterate_many(comma_tight, comma_tight.size(), stream_format::comma_delimited).get(stream));
+    expected = 0;
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_int64().get(i));
+      ASSERT_EQUAL(i, ++expected);
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    simdjson::padded_string comma_double("-42" + long_gap + ",-1");
+    ASSERT_SUCCESS(parser.iterate_many(comma_double, comma_double.size(), stream_format::comma_delimited).get(stream));
+    expected = 0;
+    const double double_values[2] = {-42.0, -1.0};
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_double().get(d));
+      ASSERT_EQUAL(d, double_values[expected++]);
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    simdjson::padded_string comma_quoted(std::string("\"18446744073709551615\",1"));
+    ASSERT_SUCCESS(parser.iterate_many(comma_quoted, comma_quoted.size(), stream_format::comma_delimited).get(stream));
+    expected = 0;
+    for (auto doc : stream) {
+      if (expected == 0) {
+        ASSERT_SUCCESS(doc.get_uint64_in_string().get(u));
+        ASSERT_EQUAL(u, (std::numeric_limits<uint64_t>::max)());
+      } else {
+        ASSERT_SUCCESS(doc.get_int64().get(i));
+        ASSERT_EQUAL(i, 1);
+      }
+      expected++;
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    simdjson::padded_string seq_gap(std::string("\x1e") + "1" + gap + "\x1e" + "2");
+    ASSERT_SUCCESS(parser.iterate_many(seq_gap, seq_gap.size(), stream_format::json_sequence).get(stream));
+    expected = 0;
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_int64().get(i));
+      ASSERT_EQUAL(i, ++expected);
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    // The RS sits inside the integer scratch buffer once trailing spaces are
+    // trimmed down to its capacity.
+    simdjson::padded_string seq_rs_inside(std::string("\x1e") + "1\x1e" + gap + "2");
+    ASSERT_SUCCESS(parser.iterate_many(seq_rs_inside, seq_rs_inside.size(), stream_format::json_sequence).get(stream));
+    expected = 0;
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_int64().get(i));
+      ASSERT_EQUAL(i, ++expected);
+    }
+    ASSERT_EQUAL(expected, 2);
+
+    simdjson::padded_string seq_double(std::string("\x1e") + "-1.5\x1e" + gap + "2");
+    ASSERT_SUCCESS(parser.iterate_many(seq_double, seq_double.size(), stream_format::json_sequence).get(stream));
+    expected = 0;
+    for (auto doc : stream) {
+      ASSERT_SUCCESS(doc.get_double().get(d));
+      ASSERT_EQUAL(d, expected == 0 ? -1.5 : 2.0);
+      expected++;
+    }
+    ASSERT_EQUAL(expected, 2);
+    TEST_SUCCEED();
+  }
+
+  bool root_number_rs_outside_stream() {
+    TEST_START();
+    // Outside of a json_sequence stream, RS (0x1E) is not a separator. Some
+    // kernels keep it in the number token: it must not be trimmed away.
+    const std::string inputs[] = {std::string("1\x1e"), std::string("-12\x1e "),
+                                  std::string("1.5\x1e"), std::string("7\x1e\x1e")};
+    simdjson::ondemand::parser parser;
+    simdjson::ondemand::document doc;
+    int64_t i;
+    uint64_t u;
+    double d;
+    simdjson::ondemand::number num;
+    for (const std::string &input : inputs) {
+      simdjson::padded_string json(input);
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      ASSERT_TRUE(doc.get_int64().get(i) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      ASSERT_TRUE(doc.get_uint64().get(u) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      ASSERT_TRUE(doc.get_double().get(d) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      ASSERT_TRUE(doc.get_number().get(num) != SUCCESS);
+    }
+    TEST_SUCCEED();
+  }
+
+#ifdef SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+  bool root_number_rs_incomplete_json() {
+    TEST_START();
+    // iterate_allow_incomplete_json() sets _streaming on a root scalar.
+    // RS (0x1E) is not a separator on that path.
+    const std::string inputs[] = {std::string("1\x1e"), std::string("-12\x1e "),
+                                  std::string("1.5\x1e"), std::string("7\x1e\x1e")};
+    simdjson::ondemand::parser parser;
+    simdjson::ondemand::document doc;
+    int64_t i;
+    uint64_t u;
+    double d;
+    simdjson::ondemand::number num;
+    for (const std::string &input : inputs) {
+      simdjson::padded_string json(input);
+      ASSERT_SUCCESS(parser.iterate_allow_incomplete_json(json).get(doc));
+      ASSERT_TRUE(doc.get_int64().get(i) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate_allow_incomplete_json(json).get(doc));
+      ASSERT_TRUE(doc.get_uint64().get(u) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate_allow_incomplete_json(json).get(doc));
+      ASSERT_TRUE(doc.get_double().get(d) != SUCCESS);
+      ASSERT_SUCCESS(parser.iterate_allow_incomplete_json(json).get(doc));
+      ASSERT_TRUE(doc.get_number().get(num) != SUCCESS);
+    }
+    TEST_SUCCEED();
+  }
+#endif // SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+
+  bool check_stored_double(double actual, double expected) {
+    ASSERT_EQUAL(actual, expected);
+    ASSERT_EQUAL(std::signbit(actual), std::signbit(expected));
+    return true;
+  }
+
+  // Checks get_double(), get_float() and their _in_string variants, at the
+  // root and inside an array. get_number() and the DOM parser go through
+  // parse_exponent; get_double() does not.
+  bool check_long_exponent(const std::string &number, double expected, error_code expected_error = SUCCESS) {
+    simdjson::padded_string root(number);
+    simdjson::padded_string array("[" + number + "]");
+    simdjson::padded_string quoted("\"" + number + "\"");
+    simdjson::padded_string quoted_array("[\"" + number + "\"]");
+    simdjson::ondemand::parser parser;
+    simdjson::ondemand::document doc;
+    double d{};
+    float f{};
+    std::cout << "  " << number << std::endl;
+    ASSERT_SUCCESS(parser.iterate(root).get(doc));
+    ASSERT_ERROR(doc.get_double().get(d), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(d, expected); ASSERT_EQUAL(std::signbit(d), std::signbit(expected)); }
+    ASSERT_SUCCESS(parser.iterate(root).get(doc));
+    ASSERT_ERROR(doc.get_float().get(f), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(f, float(expected)); ASSERT_EQUAL(std::signbit(f), std::signbit(expected)); }
+    ASSERT_SUCCESS(parser.iterate(array).get(doc));
+    ASSERT_ERROR(doc.get_array().at(0).get_double().get(d), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(d, expected); }
+    ASSERT_SUCCESS(parser.iterate(array).get(doc));
+    ASSERT_ERROR(doc.get_array().at(0).get_float().get(f), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(f, float(expected)); }
+    ASSERT_SUCCESS(parser.iterate(quoted).get(doc));
+    ASSERT_ERROR(doc.get_double_in_string().get(d), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(d, expected); }
+    ASSERT_SUCCESS(parser.iterate(quoted).get(doc));
+    ASSERT_ERROR(doc.get_float_in_string().get(f), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(f, float(expected)); }
+    ASSERT_SUCCESS(parser.iterate(quoted_array).get(doc));
+    ASSERT_ERROR(doc.get_array().at(0).get_double_in_string().get(d), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(d, expected); }
+    ASSERT_SUCCESS(parser.iterate(quoted_array).get(doc));
+    ASSERT_ERROR(doc.get_array().at(0).get_float_in_string().get(f), expected_error);
+    if (!expected_error) { ASSERT_EQUAL(f, float(expected)); }
+
+    ondemand::number num;
+    ASSERT_SUCCESS(parser.iterate(root).get(doc));
+    ASSERT_ERROR(doc.get_number().get(num), expected_error);
+    if (!expected_error) {
+      ASSERT_EQUAL(num.get_number_type(), ondemand::number_type::floating_point_number);
+      ASSERT_TRUE(check_stored_double(num.get_double(), expected));
+    }
+    ASSERT_SUCCESS(parser.iterate(array).get(doc));
+    ASSERT_ERROR(doc.get_array().at(0).get_number().get(num), expected_error);
+    if (!expected_error) {
+      ASSERT_EQUAL(num.get_number_type(), ondemand::number_type::floating_point_number);
+      ASSERT_TRUE(check_stored_double(num.get_double(), expected));
+    }
+
+    dom::parser dom_parser;
+    dom::element element;
+    ASSERT_ERROR(dom_parser.parse(root).get(element), expected_error);
+    if (!expected_error) {
+      ASSERT_SUCCESS(element.get_double().get(d));
+      ASSERT_TRUE(check_stored_double(d, expected));
+    }
+    return true;
+  }
+
+  bool long_exponents() {
+    TEST_START();
+    // JSON does not limit the number of exponent digits, and the DOM parser
+    // and get_number() accept an exponent of more than 19 digits.
+    ASSERT_TRUE(check_long_exponent("1e000000000000000000001", 10));
+    ASSERT_TRUE(check_long_exponent("5E-0000000000000000000001", 0.5));
+    ASSERT_TRUE(check_long_exponent("0e9999999999999999999999999999", 0));
+    ASSERT_TRUE(check_long_exponent("-0e+99999999999999999999", -0.0));
+    ASSERT_TRUE(check_long_exponent("1.5e-99999999999999999999", 0));
+    // Nineteen digits, with leading zeroes, then at the limits of 64-bit integers.
+    ASSERT_TRUE(check_long_exponent("1e0000000000000000009", 1e9));
+    ASSERT_TRUE(check_long_exponent("1e-0000000000000000009", 1e-9));
+    ASSERT_TRUE(check_long_exponent("1e-9223372036854775808", 0));
+    ASSERT_TRUE(check_long_exponent("1e-18446744073709551616", 0));
+    // Still infinite, hence an error.
+    ASSERT_TRUE(check_long_exponent("1e99999999999999999999", 0, NUMBER_ERROR));
+    ASSERT_TRUE(check_long_exponent("1e9223372036854775808", 0, NUMBER_ERROR));
+    ASSERT_TRUE(check_long_exponent("1e18446744073709551616", 0, NUMBER_ERROR));
+    TEST_SUCCEED();
+  }
+
+  // parse_integer_digits reads 8 bytes at once and has a separate path for up to
+  // 7 digits, so try every digit count and what may follow 7 and 8 digits.
+  bool integer_digit_counts() {
+    TEST_START();
+    ondemand::parser parser;
+    ondemand::document doc;
+    uint64_t u;
+    int64_t s;
+
+    for (std::string pattern : {"1234567890123456789", "9999999999999999999"}) {
+      uint64_t expected = 0;
+      for (size_t count = 1; count <= pattern.size(); count++) {
+        expected = expected * 10 + uint64_t(pattern[count - 1] - '0');
+        const std::string digits = pattern.substr(0, count);
+
+        padded_string root(digits);
+        ASSERT_SUCCESS(parser.iterate(root).get(doc));
+        ASSERT_SUCCESS(doc.get_uint64().get(u));
+        ASSERT_EQUAL(u, expected);
+
+        // Followed by ',' and by ']'. 19 nines don't fit an int64_t.
+        padded_string array("[" + digits + ",-" + digits + "]");
+        ASSERT_SUCCESS(parser.iterate(array).get(doc));
+        ASSERT_SUCCESS(doc.at_pointer("/0").get_uint64().get(u));
+        ASSERT_EQUAL(u, expected);
+        if (count < 19) {
+          ASSERT_SUCCESS(doc.at_pointer("/0").get_int64().get(s));
+          ASSERT_EQUAL(s, int64_t(expected));
+          ASSERT_SUCCESS(doc.at_pointer("/1").get_int64().get(s));
+          ASSERT_EQUAL(s, -int64_t(expected));
+        }
+      }
+    }
+
+    const std::pair<std::string_view, error_code> errors[] = {
+      {"[-]", INCORRECT_TYPE},
+      {"[01]", NUMBER_ERROR},
+      {"[01234567]", NUMBER_ERROR},
+      {"[1234567.5]", INCORRECT_TYPE},
+      {"[12345678.5]", INCORRECT_TYPE},
+      {"[1234567e3]", INCORRECT_TYPE},
+      {"[12345678e3]", INCORRECT_TYPE},
+      {"[1234567a]", NUMBER_ERROR},
+      {"[12345678a]", NUMBER_ERROR},
+      {"[123456789012345a]", NUMBER_ERROR},
+      {"[1234567890123456a]", NUMBER_ERROR},
+      {"[12345678901234567a]", NUMBER_ERROR},
+      {"[1234567890123456.5]", INCORRECT_TYPE},
+      {"[123456789012345678901]", INCORRECT_TYPE},
+    };
+    for (const auto &[json, error] : errors) {
+      padded_string padded(json);
+      ASSERT_SUCCESS(parser.iterate(padded).get(doc));
+      ASSERT_ERROR(doc.at_pointer("/0").get_uint64().get(u), error);
+    }
+    TEST_SUCCEED();
+  }
+
   bool run() {
-    return get_int32_values() &&
+    return integer_digit_counts() &&
+           get_int32_values() &&
            get_uint32_values() &&
            get_uint16_values() &&
            get_int16_values() &&
@@ -831,6 +1281,7 @@ namespace number_tests {
            big_int_not_zero() &&
            positive_big_int() &&
            negative_big_int() &&
+           malformed_numbers() &&
            issue2099() &&
            issue2093() &&
            issue2045() &&
@@ -843,7 +1294,15 @@ namespace number_tests {
            issue2570() &&
            powers_of_two() &&
            powers_of_ten() &&
-           old_crashes();
+           old_crashes() &&
+           root_number_scratch_padding() &&
+           root_number_trailing_whitespace() &&
+           root_number_stream_delimiters() &&
+           root_number_rs_outside_stream() &&
+#ifdef SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+           root_number_rs_incomplete_json() &&
+#endif
+           long_exponents();
   }
 
 } // namespace number_tests

@@ -5,12 +5,17 @@
 #    include <catch2/matchers/catch_matchers_floating_point.hpp>
 #endif
 
+#include <deque>
 #include <string>
 
 #include <rapidfuzz/distance.hpp>
 #include <rapidfuzz/distance/Indel.hpp>
 
+#include "examples/ocr.hpp"
+#include "examples/pythonLevenshteinIssue9.hpp"
+
 #include "../common.hpp"
+#include "similar_strings.hpp"
 
 using Catch::Matchers::WithinAbs;
 
@@ -281,7 +286,234 @@ TEST_CASE("Indel")
             REQUIRE(indel_distance(s1, s2) == 231);
 
             rapidfuzz::Editops ops = rapidfuzz::indel_editops(s1, s2);
-            REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops, s1, s2));
+            REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
         }
+    }
+}
+
+TEST_CASE("Indel_editops")
+{
+    std::string s = "Lorem ipsum.";
+    std::string d = "XYZLorem ABC iPsum";
+
+    rapidfuzz::Editops ops = rapidfuzz::indel_editops(s, d);
+    REQUIRE(d == ops.apply<std::basic_string<char>>(s, d));
+    REQUIRE(ops.get_src_len() == s.size());
+    REQUIRE(ops.get_dest_len() == d.size());
+}
+
+TEST_CASE("Indel_find_hirschberg_pos")
+{
+    {
+        std::string s1 = str_multiply(std::string("abb"), 2);
+        std::string s2 = str_multiply(std::string("ccccca"), 2);
+
+        auto hpos = rapidfuzz::detail::find_lcs_hirschberg_pos(rapidfuzz::detail::make_range(s1),
+                                                               rapidfuzz::detail::make_range(s2), 14);
+        REQUIRE(hpos.left_sim == 1);
+        REQUIRE(hpos.right_sim == 1);
+        REQUIRE(hpos.s2_mid == 6);
+        REQUIRE(hpos.s1_mid == 1);
+    }
+
+    {
+        std::string s1 = str_multiply(std::string("abb"), 8 * 64);
+        std::string s2 = str_multiply(std::string("ccccca"), 8 * 64);
+
+        auto hpos = rapidfuzz::detail::find_lcs_hirschberg_pos(rapidfuzz::detail::make_range(s1),
+                                                               rapidfuzz::detail::make_range(s2), 3584);
+        REQUIRE(hpos.left_sim == 256);
+        REQUIRE(hpos.right_sim == 256);
+        REQUIRE(hpos.s2_mid == 1536);
+        REQUIRE(hpos.s1_mid == 766);
+    }
+
+    {
+        std::string s1 = "aaaa";
+        std::string s2 = "bbbbbbaaaa";
+
+        auto hpos = rapidfuzz::detail::find_lcs_hirschberg_pos(rapidfuzz::detail::make_range(s1),
+                                                               rapidfuzz::detail::make_range(s2), 6);
+        REQUIRE(hpos.left_sim == 0);
+        REQUIRE(hpos.right_sim == 4);
+        REQUIRE(hpos.s2_mid == 5);
+        REQUIRE(hpos.s1_mid == 0);
+    }
+}
+
+TEST_CASE("Indel_editops[fuzzing_regressions]")
+{
+    /* Test regressions of bugs found through fuzzing */
+    {
+        std::string s1 = "b";
+        std::string s2 = "aaaaaaaaaaaaaaaabbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        rapidfuzz::Editops ops = rapidfuzz::indel_editops(s1, s2);
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+    }
+
+    {
+        std::string s1 = "aa";
+        std::string s2 = "abb";
+        rapidfuzz::Editops ops = rapidfuzz::indel_editops(s1, s2);
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+    }
+
+    {
+        std::string s1 = str_multiply(std::string("abb"), 8 * 64);
+        std::string s2 = str_multiply(std::string("ccccca"), 8 * 64);
+        rapidfuzz::Editops ops = rapidfuzz::indel_editops(s1, s2);
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+    }
+}
+
+TEST_CASE("Indel large band (python-Levenshtein issue 9)")
+{
+    using namespace pythonLevenshteinIssue9;
+
+    REQUIRE(example1.size() == 5227);
+    REQUIRE(example2.size() == 5569);
+
+    {
+        std::vector<uint8_t> s1 = get_subsequence(example1, 3718, 1509);
+        std::vector<uint8_t> s2 = get_subsequence(example2, 2784, 2785);
+
+        REQUIRE(rapidfuzz::indel_distance(s1, s2) == 1608);
+
+        rapidfuzz::Editops ops1 = rapidfuzz::indel_editops(s1, s2);
+        REQUIRE(ops1.size() == 1608);
+        REQUIRE(s2 == ops1.apply<std::vector<uint8_t>>(s1, s2));
+    }
+
+    {
+        REQUIRE(rapidfuzz::indel_distance(example1, example2) == 2618);
+        rapidfuzz::Editops ops1 = rapidfuzz::indel_editops(example1, example2);
+        REQUIRE(ops1.size() == 2618);
+        REQUIRE(example2 == ops1.apply<std::vector<uint8_t>>(example1, example2));
+    }
+}
+
+TEST_CASE("Indel large band (ocr example)")
+{
+    REQUIRE(ocr_example1.size() == 106514);
+    REQUIRE(ocr_example2.size() == 107244);
+
+    {
+        std::vector<uint8_t> s1 = get_subsequence(ocr_example1, 51, 6541);
+        std::vector<uint8_t> s2 = get_subsequence(ocr_example2, 51, 6516);
+
+        REQUIRE(rapidfuzz::indel_distance(s1, s2) == 223);
+
+        rapidfuzz::Editops ops1;
+        rapidfuzz::detail::lcs_align_hirschberg(ops1, rapidfuzz::detail::make_range(s1),
+                                                rapidfuzz::detail::make_range(s2));
+        REQUIRE(s2 == ops1.apply<std::vector<uint8_t>>(s1, s2));
+        rapidfuzz::Editops ops2;
+        rapidfuzz::detail::lcs_align_hirschberg(ops2, rapidfuzz::detail::make_range(s1),
+                                                rapidfuzz::detail::make_range(s2), 0, 0, 0, ops1.size());
+        REQUIRE(ops1 == ops2);
+    }
+
+    {
+        auto dist = rapidfuzz::indel_distance(ocr_example1, ocr_example2);
+        REQUIRE(dist == 8032);
+    }
+    {
+        auto dist = rapidfuzz::indel_distance(ocr_example1, ocr_example2, 2500);
+        REQUIRE(dist == 2501);
+    }
+    {
+        rapidfuzz::Editops ops1 = rapidfuzz::indel_editops(ocr_example1, ocr_example2);
+        REQUIRE(ops1.size() == 8032);
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
+    }
+    {
+        rapidfuzz::Editops ops1 = rapidfuzz::indel_editops(ocr_example1, ocr_example2, 8032);
+        REQUIRE(ops1.size() == 8032);
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
+    }
+    {
+        rapidfuzz::Editops ops1 = rapidfuzz::indel_editops(ocr_example1, ocr_example2, 2000);
+        REQUIRE(ops1.size() == 8032);
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
+    }
+}
+
+/* pointers to the same type use the O(ND) algorithm of Myers for strings with few differences */
+template <typename CharT>
+static void check_indel_pointers()
+{
+    for_each_similar_pair<CharT>([](const std::vector<CharT>& s1, const std::vector<CharT>& s2) {
+        /* iterators of a deque are no pointers (and no contiguous iterators), so they always use the
+         * bit-parallel algorithms */
+        const std::deque<CharT> ref1(s1.begin(), s1.end());
+        const std::deque<CharT> ref2(s2.begin(), s2.end());
+        auto dist_ref = [&](size_t cutoff) {
+            return rapidfuzz::indel_distance(ref1.begin(), ref1.end(), ref2.begin(), ref2.end(), cutoff);
+        };
+        auto dist_ptr = [&](size_t cutoff) {
+            return rapidfuzz::indel_distance(s1.data(), s1.data() + s1.size(), s2.data(),
+                                             s2.data() + s2.size(), cutoff);
+        };
+        auto sim_ref = [&](size_t cutoff) {
+            return rapidfuzz::lcs_seq_similarity(ref1.begin(), ref1.end(), ref2.begin(), ref2.end(), cutoff);
+        };
+        auto sim_ptr = [&](size_t cutoff) {
+            return rapidfuzz::lcs_seq_similarity(s1.data(), s1.data() + s1.size(), s2.data(),
+                                                 s2.data() + s2.size(), cutoff);
+        };
+
+        size_t dist = dist_ref(SIZE_MAX);
+        for (size_t cutoff : cutoffs_around(dist)) {
+            size_t expected = dist <= cutoff ? dist : cutoff + 1;
+            REQUIRE(dist_ref(cutoff) == expected);
+            REQUIRE(dist_ptr(cutoff) == expected);
+        }
+
+        size_t sim = sim_ref(0);
+        REQUIRE(sim == (s1.size() + s2.size() - dist) / 2);
+        for (size_t cutoff : cutoffs_around(sim)) {
+            size_t expected = sim >= cutoff ? sim : 0;
+            REQUIRE(sim_ref(cutoff) == expected);
+            REQUIRE(sim_ptr(cutoff) == expected);
+        }
+    });
+}
+
+TEST_CASE("Indel pointers with few differences")
+{
+    SECTION("uint8_t")
+    {
+        check_indel_pointers<uint8_t>();
+    }
+    SECTION("uint16_t")
+    {
+        check_indel_pointers<uint16_t>();
+    }
+    SECTION("uint32_t")
+    {
+        check_indel_pointers<uint32_t>();
+    }
+    SECTION("char")
+    {
+        check_indel_pointers<char>();
+    }
+}
+
+TEST_CASE("Myers bidirectional Indel distance")
+{
+    std::mt19937_64 gen(42);
+    for (int i = 0; i < 20000; ++i) {
+        size_t alphabet = 1 + gen() % 4;
+        auto s1 = random_string<char>(gen() % 80, alphabet, gen);
+        auto s2 = (i % 2) ? mutate_string(s1, gen() % 10, alphabet, gen)
+                          : random_string<char>(gen() % 80, alphabet, gen);
+        size_t dist = rapidfuzz::indel_distance(s1.begin(), s1.end(), s2.begin(), s2.end());
+        auto r1 = rapidfuzz::detail::make_range(s1.data(), s1.data() + s1.size());
+        auto r2 = rapidfuzz::detail::make_range(s2.data(), s2.data() + s2.size());
+
+        REQUIRE(rapidfuzz::detail::lcs_seq_myers_bidirectional(r1, r2, s1.size() + s2.size()) == dist);
+        size_t cutoff = gen() % 25;
+        REQUIRE(rapidfuzz::detail::lcs_seq_myers_bidirectional(r1, r2, cutoff) ==
+                (dist <= cutoff ? dist : cutoff + 1));
     }
 }

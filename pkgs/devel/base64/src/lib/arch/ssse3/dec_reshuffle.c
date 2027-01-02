@@ -1,4 +1,4 @@
-static inline __m128i
+static BASE64_FORCE_INLINE __m128i
 dec_reshuffle (const __m128i in)
 {
 	// in, bits, upper case are most significant bits, lower case are least significant bits
@@ -19,7 +19,7 @@ dec_reshuffle (const __m128i in)
 	// 00000000 DDDDDDdd EEEEeeee FFffffff
 	// 00000000 AAAAAAaa BBBBbbbb CCcccccc
 
-	// Pack bytes together:
+	// Pack bytes together.
 	return  _mm_shuffle_epi8(out, _mm_setr_epi8(
 		 2,  1,  0,
 		 6,  5,  4,

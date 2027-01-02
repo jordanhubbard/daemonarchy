@@ -1,4 +1,4 @@
-# libgit2 1.9.7, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots (no host libraries, no /usr/local
+# libgit2 1.9.8, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots (no host libraries, no /usr/local
 # libraries), staged under /usr.  Part of the nix library chain (MONO-001).
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -32,5 +32,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.lo
     pname = "libgit2",
     srcs = glob(["src/**"], exclude = ["src/tests/resources/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "1.9.7",
+    version = "1.9.8",
 )

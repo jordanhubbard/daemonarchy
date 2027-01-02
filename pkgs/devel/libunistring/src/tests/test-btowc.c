@@ -37,12 +37,27 @@ main (int argc, char *argv[])
 
   ASSERT (btowc (EOF) == WEOF);
 
+  /* Verify that btowc is consistent with mbrtowc.  */
+  for (int c = 0; c < 0x100; c++)
+    if (c != 0)
+      {
+        mbstate_t state;
+        mbszero (&state);
+        char s[1];
+        s[0] = (unsigned char) c;
+        wchar_t wc;
+        if (mbrtowc (&wc, s, 1, &state) <= 1)
+          ASSERT (btowc (c) == (wint_t) wc);
+        else
+          ASSERT (btowc (c) == WEOF);
+      }
+
 #ifdef __ANDROID__
   /* On Android ≥ 5.0, the default locale is the "C.UTF-8" locale, not the
      "C" locale.  Furthermore, when you attempt to set the "C" or "POSIX"
      locale via setlocale(), what you get is a "C" locale with UTF-8 encoding,
      that is, effectively the "C.UTF-8" locale.  */
-  if (argc > 1 && strcmp (argv[1], "1") == 0 && MB_CUR_MAX > 1)
+  if (argc > 1 && streq (argv[1], "1") && MB_CUR_MAX > 1)
     argv[1] = "3";
 #endif
 

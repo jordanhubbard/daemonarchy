@@ -38,6 +38,17 @@ found, and ACTION-IF-NOT-FOUND is a list of commands to run it if it is
 not found. If ACTION-IF-FOUND is not specified, the default action will
 define HAVE_OPENMP.
 
+@majorheading Bugs
+
+(1) The test program is always C source, even when the active language
+is Fortran or Fortran 77. The documented Fortran mode therefore fails to
+detect a working OpenMP compiler. [Rating: major]
+
+(2) The no-extra-flag candidate restores flags from saveC or saveCXX
+instead of saveCFLAGS or saveCXXFLAGS. It discards the caller's flags
+while testing that candidate, so a result can be based on a different
+compilation environment. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

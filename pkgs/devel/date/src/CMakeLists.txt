@@ -15,9 +15,9 @@
 
 #]===================================================================]
 
-cmake_minimum_required( VERSION 3.7 )
+cmake_minimum_required( VERSION 3.12 )
 
-project( date VERSION 3.0.5 )
+project( date VERSION 3.0.6 )
 set(ABI_VERSION 3) # used as SOVERSION, increment when ABI changes
 
 get_directory_property( has_parent PARENT_DIRECTORY )
@@ -36,6 +36,7 @@ option( USE_TZ_DB_IN_DOT "Save the timezone database in the current folder" OFF 
 option( BUILD_SHARED_LIBS  "Build a shared version of library" OFF )
 option( ENABLE_DATE_TESTING "Enable unit tests" OFF )
 option( DISABLE_STRING_VIEW "Disable string view" OFF )
+option( DISABLE_TM_ZONE "Disable support for tm::tm_zone extension" OFF )
 option( COMPILE_WITH_C_LOCALE "define ONLY_C_LOCALE=1" OFF )
 option( BUILD_TZ_LIB "build/install of TZ library" OFF )
 option( ENABLE_DATE_INSTALL "Enable install" ON )
@@ -120,9 +121,11 @@ else()
   target_compile_definitions( date INTERFACE ONLY_C_LOCALE=0 )
 endif()
 if ( DISABLE_STRING_VIEW )
-  target_compile_definitions( date INTERFACE HAS_STRING_VIEW=0 -DHAS_DEDUCTION_GUIDES=0 )
-else()
-  target_compile_definitions( date INTERFACE HAS_STRING_VIEW=1 )
+  target_compile_definitions( date INTERFACE HAS_STRING_VIEW=0 HAS_DEDUCTION_GUIDES=0 )
+endif()
+
+if ( DISABLE_TM_ZONE )
+  target_compile_definitions( date INTERFACE HAS_TM_ZONE=0 )
 endif()
 
 #[===================================================================[
@@ -186,6 +189,25 @@ if( BUILD_TZ_LIB )
     endif( )
 endif( )
 
+if ( BUILD_TZ_LIB )
+  if (TARGET date-tz)
+    # tz_compile_definitions=@TZ_COMPILE_DEFINITIONS@
+    set( TZ_COMPILE_DEFINITIONS "-D$<JOIN:$<TARGET_PROPERTY:date-tz,INTERFACE_COMPILE_DEFINITIONS>, -D>" )
+
+    # Requires: @TZ_PC_REQUIRES@
+    get_target_property(TZ_LINK_LIBRARIES date-tz INTERFACE_LINK_LIBRARIES)
+    if ("${TZ_LINK_LIBRARIES}" MATCHES "libcurl")
+        set(TZ_PC_REQUIRES "libcurl")
+    endif()
+    unset(TZ_LINK_LIBRARIES)
+  endif()
+
+  configure_file(date.pc.in date.pc.cf @ONLY)
+  file( GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/date.pc"
+    INPUT "${CMAKE_CURRENT_BINARY_DIR}/date.pc.cf" )
+
+endif( )
+
 #[===================================================================[
    installation
 #]===================================================================]
@@ -229,6 +251,12 @@ if( ENABLE_DATE_INSTALL )
   install (
     FILES cmake/dateConfig.cmake "${version_config}"
     DESTINATION ${CONFIG_LOC})
+endif( )
+
+if ( BUILD_TZ_LIB )
+  install(
+    FILES ${CMAKE_BINARY_DIR}/date.pc
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif( )
 
 #[===================================================================[

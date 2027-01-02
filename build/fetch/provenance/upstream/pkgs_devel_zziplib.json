@@ -1,14 +1,14 @@
 {
- "url": "https://codeload.github.com/gdraheim/zziplib/tar.gz/v0.13.80",
- "version": "v0.13.80",
+ "url": "https://codeload.github.com/gdraheim/zziplib/tar.gz/v0.13.81",
+ "version": "v0.13.81",
  "license": "LGPL21 MPL11",
  "origin": "devel/zziplib",
  "package": "//pkgs/devel/zziplib",
- "tarball_sha256": "21f40d111c0f7a398cfee3b0a30b20c5d92124b08ea4290055fbfe7bdd53a22c",
+ "tarball_sha256": "264f3d07d66fa32b2d18918c85de702242913970f3bdfaa349d13b0ebf9b3976",
  "imported_patches": [
   "patches/patch-zzip-CMakeLists.txt",
   "patches/patch-zzipwrap-CMakeLists.txt"
  ],
- "result_digest": "4c16f72b1142eb6ba59f2cca8829540ab5a9ea8feea7d968eb2ed2b7857cdf04",
+ "result_digest": "c1934f5f943e7fa6da257e90818acde78e57f7b981f25d8337941be29968d80f",
  "dropped_build_files": []
 }

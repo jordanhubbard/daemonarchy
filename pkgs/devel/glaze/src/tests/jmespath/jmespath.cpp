@@ -285,6 +285,28 @@ suite jmespath_negative_slice_tests = [] {
       int v{};
       expect(glz::read_jmespath(glz::jmespath_expression{"[9999999999]"}, v, buffer));
    };
+
+   "slice step larger than the remaining range does not overflow"_test = [] {
+      // A step that fits int32 but exceeds the elements left after the first one stepped the
+      // index past INT32_MAX (signed overflow), which wrapped to a negative index and read
+      // outside the array. The slice holds the single element the start index names.
+      std::vector<int> data{1, 2, 3};
+      std::string buffer{};
+      expect(not glz::write_json(data, buffer));
+
+      std::vector<int> out{};
+      expect(not glz::read_jmespath(glz::jmespath_expression{"[1::2147483647]"}, out, buffer));
+      expect(out == (std::vector<int>{2}));
+
+      expect(not glz::read_jmespath(glz::jmespath_expression{"[1::-2147483648]"}, out, buffer));
+      expect(out == (std::vector<int>{2}));
+
+      expect(not glz::read_jmespath<"[1::2147483647]">(out, buffer));
+      expect(out == (std::vector<int>{2}));
+
+      expect(not glz::read_jmespath<"[2::-2147483648]">(out, buffer));
+      expect(out == (std::vector<int>{3}));
+   };
 };
 
 suite jmespath_negative_index_tests = [] {
@@ -422,6 +444,26 @@ suite tuple_slice_tests = [] {
 
       expect(glz::get<0>(target) == 1);
       expect(glz::get<1>(target) == "a");
+   };
+
+   "tuple slice start near INT32_MAX does not wrap"_test = [] {
+      // start + I wrapped to a negative index for I >= 1, so the first array element was read
+      // into the second tuple slot and the read reported success.
+      std::string buffer = R"([10,20,30])";
+
+      std::tuple<int, int> target{-1, -1};
+      expect(glz::read_jmespath<"[2147483647:]">(target, buffer) == glz::error_code::array_element_not_found);
+      expect(std::get<1>(target) == -1);
+
+      target = {-1, -1};
+      expect(glz::read_jmespath(glz::jmespath_expression{"[2147483647:]"}, target, buffer) ==
+             glz::error_code::array_element_not_found);
+      expect(std::get<1>(target) == -1);
+
+      // An explicit end bounds the slice, so the same start selects nothing.
+      target = {-1, -1};
+      expect(not glz::read_jmespath<"[2147483647:2147483647]">(target, buffer));
+      expect(target == std::tuple{-1, -1});
    };
 };
 
@@ -613,6 +655,30 @@ suite key_prefixed_array_access = [] {
 
       int n{};
       expect(glz::read_jmespath<"missing[0]">(n, buffer));
+   };
+};
+
+struct jmespath_partial_pair
+{
+   int a{};
+   int b{};
+};
+
+suite jmespath_partial_read = [] {
+   // Reading the selected value with partial_read stops early on success, which is not an error
+   "partial read of the selected value reports success"_test = [] {
+      std::string buffer = R"({"in":{"a":1,"b":2,"junk":3}})";
+      static constexpr glz::opts opts{.error_on_unknown_keys = false, .partial_read = true};
+
+      jmespath_partial_pair compiled{};
+      auto ec = glz::read_jmespath<"in", opts>(compiled, buffer);
+      expect(not ec) << glz::format_error(ec, buffer);
+      expect(compiled.a == 1 && compiled.b == 2);
+
+      jmespath_partial_pair runtime{};
+      ec = glz::read_jmespath<opts>(glz::jmespath_expression{"in"}, runtime, buffer);
+      expect(not ec) << glz::format_error(ec, buffer);
+      expect(runtime.a == 1 && runtime.b == 2);
    };
 };
 

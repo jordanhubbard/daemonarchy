@@ -1,6 +1,12 @@
 @node ax_check_awk_getline
 @unnumberedsec ax_check_awk_getline
 
+@majorheading Obsolete Macro
+
+The actions are passed to AX_TRY_AWK_ANYOUT in the wrong positions, so
+ACTION-IF-SUCCESS runs when awk lacks getline and never when it has it,
+and ACTION-IF-FAILURE is ignored.
+
 @majorheading Synopsis
 
 @smallexample
@@ -17,6 +23,13 @@ should find his script (and related works) at
 <http://www.shelldorado.com/articles/awkcompat.html>. Thanks to
 Alessandro Massignan for his suggestions and extensive nawk tests on
 FreeBSD.
+
+@majorheading Bugs
+
+An extra empty argument is passed to AX_TRY_AWK_ANYOUT, shifting its
+action arguments. A successful getline test does not execute
+ACTION-IF-SUCCESS, while a failed test executes it and ignores
+ACTION-IF-FAILURE. [Rating: broken]
 
 @majorheading Source Code
 

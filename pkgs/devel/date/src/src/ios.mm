@@ -304,28 +304,40 @@ namespace date
         std::string
         getTarObject(std::ifstream &readStream, int64_t size)
         {
-            char buffer[size];
-            readStream.read(buffer, size);
-            return std::string(buffer);
+            std::string buffer(static_cast<size_t>(size), '\0');
+            readStream.read(&buffer[0], size);
+            return buffer;
         }
 
         bool
         writeFile(const std::string &tzdataPath, const std::string &fileName, const std::string &data,
                   size_t realContentSize)
         {
+            // Reject tar entry names that would escape tzdataPath (CWE-22). tzdata
+            // archive entries are plain relative names; an absolute path or a
+            // ".." component must not be allowed to write outside the destination.
+            if (fileName.empty() || fileName.front() == '/' || fileName == ".." ||
+                fileName.compare(0, 3, "../") == 0 ||
+                fileName.find("/../") != std::string::npos ||
+                (fileName.size() >= 3 &&
+                 fileName.compare(fileName.size() - 3, 3, "/..") == 0))
+            {
+                return false;
+            }
+
+            if (data.size() < realContentSize)
+            {
+                return false;
+            }
+
             std::ofstream os(tzdataPath + "/" + fileName, std::ofstream::out | std::ofstream::binary);
 
             if (!os) {
                 return false;
             }
 
-            // trim empty space
-            char trimmedData[realContentSize + 1];
-            memset(&trimmedData, '\0', realContentSize);
-            memcpy(&trimmedData, data.c_str(), realContentSize);
-
-            // write
-            os.write(trimmedData, realContentSize);
+            // write without the block padding
+            os.write(data.data(), realContentSize);
             os.close();
 
             return true;

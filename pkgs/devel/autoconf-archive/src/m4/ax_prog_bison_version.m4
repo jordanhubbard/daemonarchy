@@ -10,7 +10,6 @@
 #
 #   Makes sure that bison version is greater or equal to the version
 #   indicated. If true the shell commands in ACTION-IF-TRUE are executed. If
-#   not the shell commands in commands in ACTION-IF-TRUE are executed. If
 #   not the shell commands in ACTION-IF-FALSE are run. Note if $BISON is not
 #   set (for example by running AC_CHECK_PROG or AC_PATH_PROG) the macro
 #   will fail.
@@ -25,6 +24,13 @@
 #
 #   NOTE: This macro uses the $BISON variable to perform the check.
 #
+# BUGS
+#
+#   Private shell variables such as bison_version lack an ax_ prefix. They
+#   share configure's shell namespace with callers and other macros, so they
+#   may collide with variables of the same name. These variables should use
+#   macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2015 Jonathan Rajotte-Julien <jonathan.rajotte-julien@efficios.com>
@@ -34,7 +40,7 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 3
+#serial 5
 
 AC_DEFUN([AX_PROG_BISON_VERSION],[
     AC_REQUIRE([AC_PROG_SED])

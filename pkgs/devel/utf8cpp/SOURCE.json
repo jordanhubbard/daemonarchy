@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/nemtrif/utfcpp/tar.gz/v4.2.1",
- "sha256": "6d6a5493a111884cc085ee31babfe6d9960c8fb08fc80a64852eaeea8323dbc1",
- "strip_prefix": "utfcpp-4.2.1",
- "version": "v4.2.1",
+ "url": "https://codeload.github.com/nemtrif/utfcpp/tar.gz/v5.0.2",
+ "sha256": "45513ca4a755cdefcf15f72bb56c27974bc6aa35fe0bb8803f2aae39360cb2b0",
+ "strip_prefix": "utfcpp-5.0.2",
+ "version": "v5.0.2",
  "license": "BSL",
  "origin": "devel/utf8cpp",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "6264df0ca0f9ff6784d71a448719e8aebbc564cd58dc3a0e915ab6cf70dc667a"
+ "result_digest": "6e737b59d00b6c71e06db6c5ec7562d4955ede88753b6e584fd30cef64db2ae4"
 }

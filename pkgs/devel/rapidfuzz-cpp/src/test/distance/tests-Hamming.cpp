@@ -102,6 +102,16 @@ TEST_CASE("Hamming")
         REQUIRE(hamming_distance(diff_a, diff_b) == 2);
     }
 
+    SECTION("similarity checks lengths before applying the cutoff")
+    {
+        const size_t cutoff = diff_len.size() + 1;
+        rapidfuzz::CachedHamming<char> scorer(test, false);
+        CHECK_THROWS_AS(rapidfuzz::hamming_similarity(test, diff_len, false, cutoff), std::invalid_argument);
+        CHECK_THROWS_AS(scorer.similarity(diff_len, cutoff), std::invalid_argument);
+        CHECK(rapidfuzz::hamming_similarity(test, diff_len, true, cutoff) == 0);
+        CHECK(scorer.similarity(test, cutoff) == 0);
+    }
+
     SECTION("hamming handles different string lengths as insertions / deletions")
     {
         REQUIRE(hamming_distance(test, diff_len) == 1);
@@ -116,13 +126,13 @@ TEST_CASE("Hamming_editops")
 
     {
         rapidfuzz::Editops ops = rapidfuzz::hamming_editops(s, d);
-        REQUIRE(d == rapidfuzz::editops_apply_str<char>(ops, s, d));
+        REQUIRE(d == ops.apply<std::basic_string<char>>(s, d));
         REQUIRE(ops.get_src_len() == s.size());
         REQUIRE(ops.get_dest_len() == d.size());
     }
     {
         rapidfuzz::Editops ops = rapidfuzz::hamming_editops(d, s);
-        REQUIRE(s == rapidfuzz::editops_apply_str<char>(ops, d, s));
+        REQUIRE(s == ops.apply<std::basic_string<char>>(d, s));
         REQUIRE(ops.get_src_len() == d.size());
         REQUIRE(ops.get_dest_len() == s.size());
     }

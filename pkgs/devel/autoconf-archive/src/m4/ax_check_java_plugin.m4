@@ -2,6 +2,12 @@
 #   https://www.gnu.org/software/autoconf-archive/ax_check_java_plugin.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   The check for zipinfo or unzip never succeeds, so this macro always
+#   skips Java plugin detection. Java browser plugins are no longer
+#   supported since JDK 11 anyway.
+#
 # SYNOPSIS
 #
 #   AX_CHECK_JAVA_PLUGIN(<shell-variable>)
@@ -19,6 +25,18 @@
 #   similarly enough to the infozip versions. The pkzipc version is assumed
 #   to work if I understand the documentation on pkware's site but YMMV. I
 #   do not have access to pwkware's version to test it.
+#
+# BUGS
+#
+#   (1) Private shell variables such as jfile, jhome, and jplugin lack an
+#   ax_ prefix. They share configure's shell namespace with callers and
+#   other macros, so they may collide with variables of the same name. These
+#   variables should use macro-specific ax_ names. [Rating: minor]
+#
+#   (2) AC_CHECK_PROG(ZIPINFO,[zipinfo unzip pkzipc]) searches for a single
+#   program with that literal name instead of trying each one, so the check
+#   always fails and the macro reports "skipped", even when unzip is
+#   installed. [Rating: broken]
 #
 # LICENSE
 #
@@ -50,11 +68,13 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 15
+#serial 17
 
 AU_ALIAS([DPS_CHECK_PLUGIN], [AX_CHECK_JAVA_PLUGIN])
 AC_DEFUN([AX_CHECK_JAVA_PLUGIN],
-[AC_REQUIRE([AC_PROG_AWK])
+[
+  m4_warn([obsolete], [$0 is obsolete: it always skips Java plugin detection])
+AC_REQUIRE([AC_PROG_AWK])
 AC_REQUIRE([AC_PROG_FGREP])
 AC_CHECK_PROG(ZIPINFO,[zipinfo unzip pkzipc])
 AC_MSG_CHECKING([for the java plugin])

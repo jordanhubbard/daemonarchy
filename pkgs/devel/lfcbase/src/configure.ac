@@ -2,7 +2,7 @@
 # Process this file with autoconf to produce a configure script.
 
 AC_PREREQ([2.71])
-AC_INIT([lfcbase],[1.23.7],[lemke@lemke-it.com])
+AC_INIT([lfcbase],[1.24.0],[lemke@lemke-it.com])
 AC_CONFIG_AUX_DIR([build-aux])
 AC_REQUIRE_AUX_FILE([tap-driver.sh])
 

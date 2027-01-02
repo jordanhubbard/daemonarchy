@@ -1,6 +1,6 @@
 #ifdef BASE64_NEON32_USE_ASM
-static inline void
-enc_loop_neon32_inner_asm (const uint8_t **s, uint8_t **o)
+static BASE64_FORCE_INLINE void
+enc_loop_neon32_inner_asm (struct base64_params *p)
 {
 	// This function duplicates the functionality of enc_loop_neon32_inner,
 	// but entirely with inline assembly. This gives a significant speedup
@@ -82,8 +82,8 @@ enc_loop_neon32_inner_asm (const uint8_t **s, uint8_t **o)
 		"vst4.8 {d25, d27, d29, d31}, [%[dst]]! \n\t"
 
 		// Outputs (modified).
-		: [src] "+r"  (*s),
-		  [dst] "+r"  (*o),
+		: [src] "+r"  (p->src.buf),
+		  [dst] "+r"  (p->dst.buf),
 		  [t0]  "=&w" (tmp0),
 		  [t1]  "=&w" (tmp1),
 		  [t2]  "=&w" (tmp2),
@@ -106,65 +106,58 @@ enc_loop_neon32_inner_asm (const uint8_t **s, uint8_t **o)
 }
 #endif
 
-static inline void
-enc_loop_neon32_inner (const uint8_t **s, uint8_t **o)
+static BASE64_FORCE_INLINE void
+enc_loop_neon32_inner (struct base64_params *p)
 {
 #ifdef BASE64_NEON32_USE_ASM
-	enc_loop_neon32_inner_asm(s, o);
+	enc_loop_neon32_inner_asm(p);
 #else
-	// Load 48 bytes and deinterleave:
-	uint8x16x3_t src = vld3q_u8(*s);
+	// Load 48 bytes and deinterleave.
+	uint8x16x3_t src = vld3q_u8(p->src.buf);
 
-	// Reshuffle:
+	// Reshuffle.
 	uint8x16x4_t out = enc_reshuffle(src);
 
-	// Translate reshuffled bytes to the Base64 alphabet:
+	// Translate the reshuffled bytes to the Base64 alphabet.
 	out = enc_translate(out);
 
-	// Interleave and store output:
-	vst4q_u8(*o, out);
+	// Interleave and store the output.
+	vst4q_u8(p->dst.buf, out);
 
-	*s += 48;
-	*o += 64;
+	p->src.buf += 48;
+	p->dst.buf += 64;
 #endif
 }
 
-static inline void
-enc_loop_neon32 (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
+static BASE64_FORCE_INLINE void
+enc_loop_neon32 (struct base64_params *p)
 {
-	size_t rounds = *slen / 48;
+	const size_t rounds = p->src.len / 48;
 
-	*slen -= rounds * 48;	// 48 bytes consumed per round
-	*olen += rounds * 64;	// 64 bytes produced per round
+	for (size_t i = rounds / 8; i > 0; i--) {
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+	}
 
-	while (rounds > 0) {
-		if (rounds >= 8) {
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			rounds -= 8;
-			continue;
-		}
-		if (rounds >= 4) {
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			rounds -= 4;
-			continue;
-		}
-		if (rounds >= 2) {
-			enc_loop_neon32_inner(s, o);
-			enc_loop_neon32_inner(s, o);
-			rounds -= 2;
-			continue;
-		}
-		enc_loop_neon32_inner(s, o);
-		break;
+	if ((rounds & 7) >= 4) {
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+	}
+
+	if ((rounds & 3) >= 2) {
+		enc_loop_neon32_inner(p);
+		enc_loop_neon32_inner(p);
+	}
+
+	if (rounds & 1) {
+		enc_loop_neon32_inner(p);
 	}
 }

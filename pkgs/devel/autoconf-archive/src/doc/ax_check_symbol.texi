@@ -1,6 +1,12 @@
 @node ax_check_symbol
 @unnumberedsec ax_check_symbol
 
+@majorheading Obsolete Macro
+
+AX_CHECK_SYMBOLS calls an undefined macro and makes autoconf fail, and
+AX_CHECK_SYMBOL does not even find declared symbols such as strlen in
+<string.h>. Use Autoconf's AC_CHECK_DECLS instead.
+
 @majorheading Synopsis
 
 @smallexample
@@ -12,6 +18,23 @@ AX_CHECK_SYMBOL(SYMBOL, HEADER... [,ACTION-IF-FOUND [,ACTION-IF-NOT-FOUND]])
 A wrapper around AC_EGREP_HEADER. The shellvar $ac_found will hold the
 HEADER-name that had been containing the symbol. This value is shown to
 the user.
+
+@majorheading Bugs
+
+(1) AX_CHECK_SYMBOLS calls P4_CHECK_SYMBOL, which is not defined
+anywhere; the macro in this file is AX_CHECK_SYMBOL. Using
+AX_CHECK_SYMBOLS makes autoconf fail with "undefined or overquoted
+macro" errors. [Rating: broken]
+
+(2) The cache check uses ac_cv_func_SYMBOL but never assigns it.
+Pre-existing results from AC_CHECK_FUNC can skip the symbol check and
+its caller actions, even though function linkage and header declarations
+are different properties. [Rating: major]
+
+(3) Private shell variables such as symbol lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

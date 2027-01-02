@@ -14,6 +14,12 @@ found its path will be put in SCALA_STDLIB_CPF as a classpath fragment.
 
 To override the location define SCALA_STDLIB to the wanted path
 
+@majorheading Bugs
+
+The cache check uses ax_cv_scala_libray, but discovery writes
+ax_cv_scala_stdlib_cpf. The result is not cached under the variable
+tested by AC_CACHE_VAL. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

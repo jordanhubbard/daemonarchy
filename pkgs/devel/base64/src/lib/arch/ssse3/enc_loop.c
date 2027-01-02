@@ -1,67 +1,59 @@
-static inline void
-enc_loop_ssse3_inner (const uint8_t **s, uint8_t **o)
+static BASE64_FORCE_INLINE void
+enc_loop_ssse3_inner (struct base64_params *p)
 {
-	// Load input:
-	__m128i str = _mm_loadu_si128((__m128i *) *s);
+	// Load input.
+	__m128i str = _mm_loadu_si128((__m128i *) p->src.buf);
 
-	// Reshuffle:
+	// Reshuffle.
 	str = enc_reshuffle(str);
 
-	// Translate reshuffled bytes to the Base64 alphabet:
+	// Translate reshuffled bytes to the Base64 alphabet.
 	str = enc_translate(str);
 
-	// Store:
-	_mm_storeu_si128((__m128i *) *o, str);
+	// Store.
+	_mm_storeu_si128((__m128i *) p->dst.buf, str);
 
-	*s += 12;
-	*o += 16;
+	p->src.buf += 12;
+	p->dst.buf += 16;
 }
 
-static inline void
-enc_loop_ssse3 (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
+static BASE64_FORCE_INLINE void
+enc_loop_ssse3 (struct base64_params *p)
 {
-	if (*slen < 16) {
+	if (p->src.len < 16) {
 		return;
 	}
 
 	// Process blocks of 12 bytes at a time. Because blocks are loaded 16
 	// bytes at a time, ensure that there will be at least 4 remaining
 	// bytes after the last round, so that the final read will not pass
-	// beyond the bounds of the input buffer:
-	size_t rounds = (*slen - 4) / 12;
+	// beyond the bounds of the input buffer.
+	const size_t rounds = (p->src.len - 4) / 12;
 
-	*slen -= rounds * 12;	// 12 bytes consumed per round
-	*olen += rounds * 16;	// 16 bytes produced per round
+	for (size_t i = rounds / 8; i > 0; i--) {
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+	}
 
-	do {
-		if (rounds >= 8) {
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			rounds -= 8;
-			continue;
-		}
-		if (rounds >= 4) {
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			rounds -= 4;
-			continue;
-		}
-		if (rounds >= 2) {
-			enc_loop_ssse3_inner(s, o);
-			enc_loop_ssse3_inner(s, o);
-			rounds -= 2;
-			continue;
-		}
-		enc_loop_ssse3_inner(s, o);
-		break;
+	if ((rounds & 7) >= 4) {
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+	}
 
-	} while (rounds > 0);
+	if ((rounds & 3) >= 2) {
+		enc_loop_ssse3_inner(p);
+		enc_loop_ssse3_inner(p);
+	}
+
+	if (rounds & 1) {
+		enc_loop_ssse3_inner(p);
+	}
 }

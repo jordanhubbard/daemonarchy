@@ -319,8 +319,8 @@ else()
   set_property(TEST tests_multi_driver_stdout APPEND PROPERTY ENVIRONMENT "ZE_ENABLE_ALT_DRIVERS=$<TARGET_FILE:ze_null_test1>,$<TARGET_FILE:ze_null_test2>")
 endif()
 
-add_test(NAME tests_sigle_driver_stdout COMMAND tests --gtest_filter=*GivenZeInitDriverWhenCalledThenNoOutputIsPrintedToStdout)
-set_property(TEST tests_sigle_driver_stdout PROPERTY ENVIRONMENT "ZE_ENABLE_NULL_DRIVER=1")
+add_test(NAME tests_single_driver_stdout COMMAND tests --gtest_filter=*GivenZeInitDriverWhenCalledThenNoOutputIsPrintedToStdout)
+set_property(TEST tests_single_driver_stdout PROPERTY ENVIRONMENT "ZE_ENABLE_NULL_DRIVER=1")
 
 add_test(NAME tests_multi_driver_drivergetproperties_sort COMMAND tests --gtest_filter=*GivenLevelZeroLoaderPresentWithMultipleDriversWhenCallingDriverGetPropertiesThenExpectSuccess)
 if (MSVC)
@@ -1051,6 +1051,11 @@ else()
   set_property(TEST init_driver_unit_tests PROPERTY ENVIRONMENT "ZE_ENABLE_LOADER_DEBUG_TRACE=1;ZE_ENABLE_NULL_DRIVER=1;")
 endif()
 
+if(BUILD_STATIC)
+  add_test(NAME tests_static_missing_api_called_twice COMMAND tests --gtest_filter=*StaticLoaderMissingApi*GivenApiMissingFromSharedLoaderWhenCallingApiTwiceThenUnsupportedFeatureIsReturnedBothTimes*)
+  set_property(TEST tests_static_missing_api_called_twice PROPERTY ENVIRONMENT "ZE_ENABLE_LOADER_DEBUG_TRACE=1;ZE_ENABLE_NULL_DRIVER=1")
+endif()
+
 
 
 # These tests are currently not supported on Windows. The reason is that the std::cerr is not being redirected to a pipe in Windows to be then checked against the expected output.
@@ -1214,3 +1219,11 @@ if(UNIX AND NOT APPLE)
   target_link_libraries(ze_logger_teardown_unit_tests PRIVATE pthread)
 endif()
 add_test(NAME ze_logger_teardown_unit_tests COMMAND ze_logger_teardown_unit_tests)
+
+# Timing Checker - host-side per-API timing must be transparent to results
+add_test(NAME test_validation_layer_timing_checker COMMAND tests --gtest_filter=ValidationLayerTimingChecker.GivenTimingCheckerEnabledWhenCallingApisThenResultsAreUnchangedAndNoCrash)
+set_property(TEST test_validation_layer_timing_checker PROPERTY ENVIRONMENT "ZE_ENABLE_VALIDATION_LAYER=1;ZEL_ENABLE_TIMING_CHECKER=1;ZE_ENABLE_NULL_DRIVER=1;ZEL_TEST_NULL_DRIVER_TYPE=GPU")
+
+# Timing Checker - live mode must report correct per-API timing data
+add_test(NAME test_validation_layer_timing_checker_data COMMAND tests --gtest_filter=ValidationLayerTimingChecker.GivenTimingCheckerWithLiveLoggingWhenCallingApisThenPerApiTimingDataIsReported)
+set_property(TEST test_validation_layer_timing_checker_data PROPERTY ENVIRONMENT "ZE_ENABLE_VALIDATION_LAYER=1;ZEL_ENABLE_TIMING_CHECKER=1;ZEL_TIMING_CHECKER_LIVE=1;ZE_ENABLE_NULL_DRIVER=1;ZEL_TEST_NULL_DRIVER_TYPE=GPU")

@@ -42,6 +42,17 @@
 #     AM_LDFLAGS = $(SAMTOOLS_LDFLAGS)
 #     program_LDADD = $(SAMTOOLS_LIBS)
 #
+# BUGS
+#
+#   (1) --without-samtools only changes the displayed message; the
+#   subsequent header and library probes still run and can abort configure.
+#   The documented disable option does not disable the dependency check.
+#   [Rating: major]
+#
+#   (2) The saved CPPFLAGS value is copied from LDFLAGS instead of CPPFLAGS.
+#   It is only restored right before configure aborts with an error, so this
+#   is currently harmless. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2013 Timothy Brown <tbrown@freeshell.org>
@@ -72,13 +83,17 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 4
+#serial 6
 
 AC_DEFUN([AX_LIB_SAMTOOLS],
 #
 # Handle user hints
 #
-[AC_MSG_CHECKING([if samtools is wanted])
+[
+  m4_warn([override],
+    [$0: --without-samtools still runs dependency checks and can abort
+     configure.])
+AC_MSG_CHECKING([if samtools is wanted])
 AC_ARG_WITH([samtools],
   AS_HELP_STRING([--with-samtools],
                  [search for samtools in DIR/include and DIR/lib]),

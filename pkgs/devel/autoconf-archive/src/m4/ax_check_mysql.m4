@@ -51,6 +51,33 @@
 #     MYSQL_55 to whether the version of MySQL is 5.5 or greater
 #     MYSQL_SOURCE  to the source directory passed by --with-mysql-source
 #
+# BUGS
+#
+#   (1) The macro uses test STRING == STRING, which is not portable shell
+#   syntax. With POSIX shells such as dash these checks fail, so
+#   installation detection, the fallbacks, and the version checks are
+#   skipped. [Rating: major]
+#
+#   (2) The command and plugin probes set MYSQL and MYSQL_PLUGIN, but later
+#   failure checks inspect MYSQL_BIN and MYSQL_PLUGINS. Missing executables
+#   or plugin directories can therefore bypass the intended validation.
+#   [Rating: major]
+#
+#   (3) Versions are split at fixed character positions, and MYSQL_55
+#   requires both major > 4 and minor > 4. This misclassifies versions such
+#   as 8.0 and cannot correctly parse versions with multi-digit components.
+#   [Rating: major]
+#
+#   (4) Private shell variables such as CHECKER_MAJOR, CHECKER_MINOR, and
+#   CHECKER_REV lack an ax_ prefix. They share configure's shell namespace
+#   with callers and other macros, so they may collide with variables of the
+#   same name. These variables should use macro-specific ax_ names. [Rating:
+#   minor]
+#
+#   (5) The documented output MYSQL_PLUGINS is never set:
+#   AX_CHECK_MYSQL_PLUGINS substitutes MYSQL_PLUGIN instead, while the
+#   failure check tests MYSQL_PLUGINS. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2011 University of Washington
@@ -63,7 +90,7 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 9
+#serial 11
 
 AC_ARG_WITH(mysql,AS_HELP_STRING([--with-mysql],[root of the MySQL installation]))
 AC_ARG_WITH(mysql_plugin,AS_HELP_STRING([--with-mysql-plugin],[path to the MySQL installation plugin directory]))
@@ -113,6 +140,9 @@ AC_DEFUN([AX_CHECK_MYSQL_INCLUDES],[
 ])
 
 AC_DEFUN([AX_CHECK_MYSQL_INSTALL],[
+  m4_warn([portability],
+    [$0: MySQL detection and option handling are unreliable under POSIX
+     shells such as dash.])
 
     #Define variables passed
     ROOT_DIR="$1"
@@ -146,6 +176,15 @@ AC_DEFUN([AX_CHECK_MYSQL_INSTALL],[
 ])
 
 AC_DEFUN([AX_CHECK_MYSQL],[
+  m4_warn([portability],
+    [$0: MySQL detection and option handling are unreliable under POSIX
+     shells such as dash.])
+  m4_warn([syntax],
+    [$0: Missing MySQL executables or plugin directories can escape
+     validation.])
+  m4_warn([portability],
+    [$0: MySQL version checks misclassify newer releases and multi-digit
+     version components.])
     mysql_test="no"
 
     # Define variables
@@ -384,6 +423,9 @@ AC_DEFUN([AX_CHECK_MYSQL],[
 ])
 
 AC_DEFUN([AX_SOURCE_MYSQL],[
+  m4_warn([portability],
+    [$0: MySQL detection and option handling are unreliable under POSIX
+     shells such as dash.])
     if test "$with_mysql_source" == ""
     then
        AC_MSG_ERROR(["Please Designate MySQL source path, using --with-mysql-source=YOUR_PATH"])

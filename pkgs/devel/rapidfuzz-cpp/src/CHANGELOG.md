@@ -1,5 +1,59 @@
 ## Changelog
 
+## [4.1.0] - 2026-12-17
+### Performance
+- add optimization to MultiLevenshteinLong and MultiOSALong for small bands
+
+## [4.0.0] - 2026-12-17
+### Removed
+- remove `editops_apply_str`, `editops_apply_vec`, `opcodes_apply_str` and `opcodes_apply_vec`. Use `Editops::apply` / `Opcodes::apply` instead, e.g. `ops.apply<std::string>(s1, s2)` instead of `editops_apply_str<char>(ops, s1, s2)`
+
+### Added
+- add Smith Waterman algorithm
+- add `osa_editops`, which returns an optimal alignment including transpositions (based on the bitparallel OSA algorithm, the alignment recovery of Hyyrö and Hirschbergs algorithm)
+- add `damerau_levenshtein_editops`, which returns an optimal alignment including transpositions in linear space (based on LS_TRACE2 from Zhao and Sahni)
+- add `Editops::apply` and `Opcodes::apply`, which apply the operations to a sequence and return the result as the requested container (e.g. `ops.apply<std::string>(s1, s2)`)
+
+### Changed
+- add Transpositions to Editops and Opcodes
+- ``levenshtein_editops`` now supports weights
+
+### Fixed
+- fix results exactly at `score_cutoff` being dropped due to rounding when converting the cutoff between scales
+- fix ukkonen band in LCSseq
+- fix out of bounds access in `CachedLevenshtein::distance` when `score_hint` was smaller than the length difference of the two strings
+- `Editops`/`Opcodes` apply now throws `std::out_of_range` instead of reading/writing out of bounds when manually created operations do not fit the passed strings
+
+### Performance
+- use hirschbergs algorithm for `lcs_seq_editops` / `indel_editops`, which reduces the memory usage and is significantly faster for long strings that are similar
+- implement ukkonen band for unrestricted damerau levenshtein
+- implement ukkonen band for general levenshtein
+- the multi string scorers (`MultiLevenshtein`, `MultiOSA`, `MultiLCSseq`, `MultiIndel`, `MultiJaro`, `MultiJaroWinkler` and the fuzz scorers based on them) skip strings whose length can not reach the `score_cutoff` for any of the inserted strings
+- implement ukkonen band for optimal string alignment
+- `Levenshtein` with weights where a replacement is at least as expensive as an insertion plus a deletion
+  (e.g. `(1, 2, 3)`) is now calculated using the LCS even when the insertion and deletion weights differ.
+- add simd optimized prefix/suffix removal
+- use the O(ND) algorithm of Myers for `Indel` / `LCSseq` and the diagonal transition algorithm of Landau and
+  Vishkin for the uniform `Levenshtein` distance (both bidirectional), when `score_cutoff` is small compared to
+  the length of long strings. This is significantly faster for long strings that are similar
+- `Indel` calculated the LCS using a `score_cutoff` that was twice as loose as required,
+  which doubled the width of the calculated band
+- improved handling for score hints in ``levenshtein_editops``
+
+## [3.4.0] - 2026-12-09
+### Fixed
+- fixed negative shift in levenshtein causing undefined behavior
+- fixed strict aliasing in simd vectors
+
+### Performance
+- improve performance for non char string types
+- added simd backend for arm neon
+- use semi local lcs for partial ratio which has O(N²) instead of O(N³) runtime
+
+## [3.3.5] - 2026-11-26
+### Fixed
+- fixed some issues with score cutoff calculation for Jaro/JaroWinkler
+
 ## [3.3.4] - 2026-08-29
 ### Fixed
 - fixed potential out of bound access inside Editops::remove_subsequence

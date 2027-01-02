@@ -499,6 +499,22 @@ libtests_a_SOURCES += c32tob.c
 
 ## end   gnulib module c32tob
 
+## begin gnulib module c32tob-tests
+
+TESTS += \
+  test-c32tob.sh
+TESTS_ENVIRONMENT += \
+  LOCALE_EN_UTF8='@LOCALE_EN_UTF8@' \
+  LOCALE_FR='@LOCALE_FR@' \
+  LOCALE_FR_UTF8='@LOCALE_FR_UTF8@' \
+  LOCALE_JA='@LOCALE_JA@' \
+  LOCALE_ZH_CN='@LOCALE_ZH_CN@'
+check_PROGRAMS += test-c32tob
+test_c32tob_LDADD = $(LDADD) $(LIBUNISTRING) $(SETLOCALE_LIB) $(LIBC32CONV)
+EXTRA_DIST += test-c32tob.sh test-c32tob.c signature.h macros.h
+
+## end   gnulib module c32tob-tests
+
 ## begin gnulib module c32tolower-tests
 
 TESTS += test-c32tolower.sh
@@ -1286,7 +1302,14 @@ TESTS += test-localcharset-w32utf8.sh
 noinst_PROGRAMS += test-localcharset-w32utf8
 test_localcharset_w32utf8_LDADD = $(LDADD) test-localcharset-windows-utf8.res $(SETLOCALE_LIB)
 test-localcharset-windows-utf8.res : $(srcdir)/windows-utf8.rc
-	$(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-localcharset-windows-utf8.res --output-format=coff
+	if test '@OBJEXT@' = obj; then \
+	  rcfile=`cygpath -w '$(srcdir)/windows-utf8.rc'`; \
+	  rc -fotest-localcharset-windows-utf8.tmp.res "$$rcfile" \
+	  && cvtres -out:test-localcharset-windows-utf8.res test-localcharset-windows-utf8.tmp.res \
+	  && rm -f test-localcharset-windows-utf8.tmp.res; \
+	else \
+	  $(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-localcharset-windows-utf8.res --output-format=coff; \
+	fi
 MOSTLYCLEANFILES += test-localcharset-windows-utf8.res
 endif
 EXTRA_DIST += test-localcharset.c test-localcharset-w32utf8.sh test-localcharset-w32utf8.c windows-utf8.rc windows-utf8.manifest
@@ -1321,7 +1344,14 @@ TESTS += test-localename-w32utf8.sh
 noinst_PROGRAMS += test-localename-w32utf8
 test_localename_w32utf8_LDADD = $(LDADD) test-localename-windows-utf8.res $(SETLOCALE_LIB)
 test-localename-windows-utf8.res : $(srcdir)/windows-utf8.rc
-	$(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-localename-windows-utf8.res --output-format=coff
+	if test '@OBJEXT@' = obj; then \
+	  rcfile=`cygpath -w '$(srcdir)/windows-utf8.rc'`; \
+	  rc -fotest-localename-windows-utf8.tmp.res "$$rcfile" \
+	  && cvtres -out:test-localename-windows-utf8.res test-localename-windows-utf8.tmp.res \
+	  && rm -f test-localename-windows-utf8.tmp.res; \
+	else \
+	  $(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-localename-windows-utf8.res --output-format=coff; \
+	fi
 MOSTLYCLEANFILES += test-localename-windows-utf8.res
 endif
 EXTRA_DIST += test-localename.c test-localename-w32utf8.sh test-localename-w32utf8.c windows-utf8.rc windows-utf8.manifest macros.h
@@ -1438,7 +1468,14 @@ TESTS += test-mbrtowc-w32utf8.sh
 noinst_PROGRAMS += test-mbrtowc-w32utf8
 test_mbrtowc_w32utf8_LDADD = $(LDADD) test-mbrtowc-windows-utf8.res $(SETLOCALE_LIB)
 test-mbrtowc-windows-utf8.res : $(srcdir)/windows-utf8.rc
-	$(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-mbrtowc-windows-utf8.res --output-format=coff
+	if test '@OBJEXT@' = obj; then \
+	  rcfile=`cygpath -w '$(srcdir)/windows-utf8.rc'`; \
+	  rc -fotest-mbrtowc-windows-utf8.tmp.res "$$rcfile" \
+	  && cvtres -out:test-mbrtowc-windows-utf8.res test-mbrtowc-windows-utf8.tmp.res \
+	  && rm -f test-mbrtowc-windows-utf8.tmp.res; \
+	else \
+	  $(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-mbrtowc-windows-utf8.res --output-format=coff; \
+	fi
 MOSTLYCLEANFILES += test-mbrtowc-windows-utf8.res
 endif
 EXTRA_DIST += test-mbrtowc-1.sh test-mbrtowc-2.sh test-mbrtowc-3.sh test-mbrtowc-4.sh test-mbrtowc-5.sh test-mbrtowc.c test-mbrtowc-w32-2.sh test-mbrtowc-w32-3.sh test-mbrtowc-w32-4.sh test-mbrtowc-w32-5.sh test-mbrtowc-w32-6.sh test-mbrtowc-w32-7.sh test-mbrtowc-w32-8.sh test-mbrtowc-w32.c test-mbrtowc-w32utf8.sh test-mbrtowc-w32utf8.c windows-utf8.rc windows-utf8.manifest signature.h macros.h
@@ -1798,10 +1835,7 @@ endif
 
 ## begin gnulib module pthread_sigmask-tests
 
-# Work around https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57214
-if !OS_IS_NETBSD
 TESTS += test-pthread_sigmask1
-endif
 TESTS += test-pthread_sigmask2
 check_PROGRAMS += test-pthread_sigmask1 test-pthread_sigmask2
 test_pthread_sigmask1_LDADD = $(LDADD) @PTHREAD_SIGMASK_LIB@
@@ -2016,7 +2050,14 @@ TESTS += test-setlocale-w32utf8.sh
 noinst_PROGRAMS += test-setlocale-w32utf8
 test_setlocale_w32utf8_LDADD = $(LDADD) test-setlocale-windows-utf8.res $(SETLOCALE_LIB)
 test-setlocale-windows-utf8.res : $(srcdir)/windows-utf8.rc
-	$(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-setlocale-windows-utf8.res --output-format=coff
+	if test '@OBJEXT@' = obj; then \
+	  rcfile=`cygpath -w '$(srcdir)/windows-utf8.rc'`; \
+	  rc -fotest-setlocale-windows-utf8.tmp.res "$$rcfile" \
+	  && cvtres -out:test-setlocale-windows-utf8.res test-setlocale-windows-utf8.tmp.res \
+	  && rm -f test-setlocale-windows-utf8.tmp.res; \
+	else \
+	  $(WINDRES) -i $(srcdir)/windows-utf8.rc -o test-setlocale-windows-utf8.res --output-format=coff; \
+	fi
 MOSTLYCLEANFILES += test-setlocale-windows-utf8.res
 endif
 EXTRA_DIST += test-setlocale1.sh test-setlocale1.c test-setlocale2.sh test-setlocale2.c test-setlocale-w32.c test-setlocale-w32utf8.sh test-setlocale-w32utf8.c windows-utf8.rc windows-utf8.manifest signature.h macros.h
@@ -2268,6 +2309,24 @@ EXTRA_DIST += test-stat-time.c macros.h nap.h
 
 ## end   gnulib module stat-time-tests
 
+## begin gnulib module stdbit-h-tests
+
+TESTS += test-stdbit-h
+check_PROGRAMS += test-stdbit-h
+EXTRA_DIST += test-stdbit-h.c macros.h
+
+## end   gnulib module stdbit-h-tests
+
+## begin gnulib module stdc_rotate_left-tests
+
+TESTS += test-stdc_rotate_left
+check_PROGRAMS += test-stdc_rotate_left
+test_stdc_rotate_left_SOURCES = from-glibc/tst-stdc_rotate_left.c
+test_stdc_rotate_left_CPPFLAGS = $(AM_CPPFLAGS) -DGNULIB_TEST_STDBIT
+EXTRA_DIST += from-glibc/tst-stdc_rotate_left.c macros.h
+
+## end   gnulib module stdc_rotate_left-tests
+
 ## begin gnulib module stdckdint-h-tests
 
 TESTS += test-stdckdint-h
@@ -2275,6 +2334,14 @@ check_PROGRAMS += test-stdckdint-h
 EXTRA_DIST += macros.h test-intprops.c test-stdckdint-h.c
 
 ## end   gnulib module stdckdint-h-tests
+
+## begin gnulib module stdcountof-h-tests
+
+TESTS += test-stdcountof-h
+check_PROGRAMS += test-stdcountof-h
+EXTRA_DIST += test-stdcountof-h.c macros.h
+
+## end   gnulib module stdcountof-h-tests
 
 ## begin gnulib module stddef-h-tests
 
@@ -2354,6 +2421,7 @@ stdio.h: stdio.in.h $(top_builddir)/config.status $(CXXDEFS_H) $(ARG_NONNULL_H) 
 	      -e 's/@''GNULIB_STDIO_H_SIGPIPE''@/$(GL_GNULIB_STDIO_H_SIGPIPE)/g' \
 	      -e 's/@''GNULIB_SZPRINTF''@/$(GL_GNULIB_SZPRINTF)/g' \
 	      -e 's/@''GNULIB_TMPFILE''@/$(GL_GNULIB_TMPFILE)/g' \
+	      -e 's/@''GNULIB_VAPRINTF''@/$(GL_GNULIB_VAPRINTF)/g' \
 	      -e 's/@''GNULIB_VASPRINTF''@/$(GL_GNULIB_VASPRINTF)/g' \
 	      -e 's/@''GNULIB_VASZPRINTF''@/$(GL_GNULIB_VASZPRINTF)/g' \
 	      -e 's/@''GNULIB_VDPRINTF''@/$(GL_GNULIB_VDPRINTF)/g' \
@@ -2377,6 +2445,7 @@ stdio.h: stdio.in.h $(top_builddir)/config.status $(CXXDEFS_H) $(ARG_NONNULL_H) 
 	      -e 's/@''GNULIB_MDA_GETW''@/$(GL_GNULIB_MDA_GETW)/g' \
 	      -e 's/@''GNULIB_MDA_PUTW''@/$(GL_GNULIB_MDA_PUTW)/g' \
 	      -e 's/@''GNULIB_MDA_TEMPNAM''@/$(GL_GNULIB_MDA_TEMPNAM)/g' \
+	      -e 's/@''GNULIB_FREE_POSIX''@/$(GL_GNULIB_FREE_POSIX)/g' \
 	      < $(srcdir)/stdio.in.h > $@-t1
 	$(AM_V_at)sed \
 	      -e 's|@''HAVE_DECL_FCLOSEALL''@|$(HAVE_DECL_FCLOSEALL)|g' \
@@ -2408,6 +2477,7 @@ stdio.h: stdio.in.h $(top_builddir)/config.status $(CXXDEFS_H) $(ARG_NONNULL_H) 
 	      -e 's|@''REPLACE_FOPEN_FOR_FOPEN_GNU''@|$(REPLACE_FOPEN_FOR_FOPEN_GNU)|g' \
 	      -e 's|@''REPLACE_FPRINTF''@|$(REPLACE_FPRINTF)|g' \
 	      -e 's|@''REPLACE_FPURGE''@|$(REPLACE_FPURGE)|g' \
+	      -e 's|@''REPLACE_FREE''@|$(REPLACE_FREE)|g' \
 	      -e 's|@''REPLACE_FREOPEN''@|$(REPLACE_FREOPEN)|g' \
 	      -e 's|@''REPLACE_FSEEK''@|$(REPLACE_FSEEK)|g' \
 	      -e 's|@''REPLACE_FSEEKO''@|$(REPLACE_FSEEKO)|g' \
@@ -2600,6 +2670,14 @@ check_PROGRAMS += test-strncpy
 EXTRA_DIST += test-strncpy.c zerosize-ptr.h macros.h
 
 ## end   gnulib module strncpy-tests
+
+## begin gnulib module strnul-tests
+
+TESTS += test-strnul
+check_PROGRAMS += test-strnul
+EXTRA_DIST += test-strnul.c macros.h
+
+## end   gnulib module strnul-tests
 
 ## begin gnulib module strstr-tests
 
@@ -2947,6 +3025,15 @@ EXTRA_DIST += test-init.sh
 libtests_a_SOURCES += glthread/thread.h glthread/thread.c
 
 ## end   gnulib module thread
+
+## begin gnulib module thread-optim-tests
+
+TESTS += test-thread-optim1 test-thread-optim2
+check_PROGRAMS += test-thread-optim1 test-thread-optim2
+test_thread_optim2_LDADD = $(LDADD) @LIBMULTITHREAD@
+EXTRA_DIST += test-thread-optim1.c test-thread-optim2.c macros.h
+
+## end   gnulib module thread-optim-tests
 
 ## begin gnulib module thread-tests
 
@@ -7529,6 +7616,22 @@ endif
 
 ## end   gnulib module wctob
 
+## begin gnulib module wctob-tests
+
+TESTS += \
+  test-wctob.sh
+TESTS_ENVIRONMENT += \
+  LOCALE_EN_UTF8='@LOCALE_EN_UTF8@' \
+  LOCALE_FR='@LOCALE_FR@' \
+  LOCALE_FR_UTF8='@LOCALE_FR_UTF8@' \
+  LOCALE_JA='@LOCALE_JA@' \
+  LOCALE_ZH_CN='@LOCALE_ZH_CN@'
+check_PROGRAMS += test-wctob
+test_wctob_LDADD = $(LDADD) $(SETLOCALE_LIB)
+EXTRA_DIST += test-wctob.sh test-wctob.c signature.h macros.h
+
+## end   gnulib module wctob-tests
+
 ## begin gnulib module wctomb
 
 if GL_COND_OBJ_WCTOMB
@@ -7581,6 +7684,16 @@ check_PROGRAMS += test-windows-recmutex-type
 EXTRA_DIST += test-windows-recmutex-type.c macros.h
 
 ## end   gnulib module windows-recmutex-tests
+
+## begin gnulib module windows-spin
+
+if GL_COND_OBJ_WINDOWS_SPIN
+libtests_a_SOURCES += windows-spin.c
+endif
+
+EXTRA_DIST += windows-spin.h
+
+## end   gnulib module windows-spin
 
 ## begin gnulib module windows-thread
 

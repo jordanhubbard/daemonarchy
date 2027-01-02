@@ -10,7 +10,12 @@ AX_CHECK_LINK_FLAG(FLAG, [ACTION-SUCCESS], [ACTION-FAILURE], [EXTRA-FLAGS], [INP
 @majorheading Description
 
 Check whether the given FLAG works with the linker or gives an error.
-(Warnings, however, are ignored)
+Most warnings are ignored.  But the check fails if a diagnostic names
+FLAG in quotes, for example "unknown warning option '-Wfoo'", or as
+"FLAG: ...", for example "-Wl,-z,now: 'linker' input unused".  Compilers
+use these forms when they do not know a flag, or when a flag is not
+valid for the language.  Some compilers, such as MSVC and clang-cl, only
+give a warning for an unknown flag.
 
 ACTION-SUCCESS/ACTION-FAILURE are shell commands to execute on
 success/failure.

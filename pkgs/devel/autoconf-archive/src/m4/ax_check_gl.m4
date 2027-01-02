@@ -53,6 +53,12 @@
 #   configuration will check "/opt/X11", which is the default X11 install
 #   location on OSX.
 #
+# BUGS
+#
+#   The shell variable no_gl, which earlier versions documented as a result
+#   variable, is never initialised, so a value set before the macro runs is
+#   not reset. It should be initialised rather than renamed. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2009 Braden McDaniel <braden@endoframe.com>
@@ -85,7 +91,7 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 23
+#serial 25
 
 # example gl program
 m4_define([_AX_CHECK_GL_PROGRAM],
@@ -187,7 +193,7 @@ AC_DEFUN([_AX_CHECK_GL_LINK_CV],
 AC_DEFUN([_AX_CHECK_GL_MANUAL_LIBS_GENERIC], [
   AS_IF([test -n "$GL_LIBS"],[], [
     ax_check_gl_manual_libs_generic_extra_libs="$1"
-    m4_if($1, [], m4_fatal([$0: argument must not be empty]))
+    m4_if($1, [], [m4_fatal([$0: argument must not be empty])])
 
     _AX_CHECK_GL_SAVE_FLAGS([CFLAGS])
     AC_SEARCH_LIBS([glBegin],[$ax_check_gl_manual_libs_generic_extra_libs], [

@@ -138,9 +138,7 @@ simdjson_inline simdjson_result<dom::element> simdjson_result<dom::element>::at_
 }
 simdjson_inline simdjson_result<dom::element> simdjson_result<dom::element>::at_path(const std::string_view json_path) const noexcept {
   if (error()) { return error(); }
-  auto json_pointer = json_path_to_pointer_conversion(json_path);
-  if (json_pointer == "-1") { return INVALID_JSON_POINTER; }
-  return at_pointer(json_pointer);
+  return first.at_path(json_path);
 }
 
 simdjson_inline simdjson_result<std::vector<dom::element>> simdjson_result<dom::element>::at_path_with_wildcard(const std::string_view json_path) const noexcept {
@@ -206,6 +204,14 @@ simdjson_inline dom::array::iterator simdjson_result<dom::element>::end() const 
   if (error()) { throw simdjson_error(error()); }
   return first.end();
 }
+simdjson_inline dom::array::reverse_iterator simdjson_result<dom::element>::rbegin() const noexcept(false) {
+  if (error()) { throw simdjson_error(error()); }
+  return first.rbegin();
+}
+simdjson_inline dom::array::reverse_iterator simdjson_result<dom::element>::rend() const noexcept(false) {
+  if (error()) { throw simdjson_error(error()); }
+  return first.rend();
+}
 
 #endif // SIMDJSON_EXCEPTIONS
 
@@ -226,16 +232,15 @@ inline void get_container_values(const dom::element &e, std::vector<dom::element
 // Walks a pre-parsed wildcard path from e, which is at depth `step` of the
 // path. Errors below the starting node are skipped, not reported.
 inline simdjson_result<std::vector<dom::element>> at_wildcard_json_path(const dom::element &e, const wildcard_json_path &path, size_t step) noexcept {
-  const dom::element_type t = e.type();
-  if (t != dom::element_type::ARRAY && t != dom::element_type::OBJECT) {
-    return std::vector<dom::element>{};
-  }
-  std::vector<dom::element> children;
+  // A finished path names this node, even when it is a scalar. Checking the
+  // container type first would drop keys such as "b*" and "foo*".
   if (step == path.steps.size()) {
     switch (path.tail) {
-      case wildcard_json_path::tail_type::all_values:
+      case wildcard_json_path::tail_type::all_values: {
+        std::vector<dom::element> children;
         get_container_values(e, children);
         return children;
+      }
       case wildcard_json_path::tail_type::pointer: {
         dom::element result;
         auto error = e.at_pointer(path.tail_pointer).get(result);
@@ -248,6 +253,11 @@ inline simdjson_result<std::vector<dom::element>> at_wildcard_json_path(const do
         return INVALID_JSON_POINTER;
     }
   }
+  const dom::element_type t = e.type();
+  if (t != dom::element_type::ARRAY && t != dom::element_type::OBJECT) {
+    return std::vector<dom::element>{};
+  }
+  std::vector<dom::element> children;
   const std::string &key_pointer = path.steps[step];
   if (key_pointer == "/*") {
     get_container_values(e, children);
@@ -476,13 +486,19 @@ inline array::iterator element::begin() const noexcept(false) {
 inline array::iterator element::end() const noexcept(false) {
   return get<array>().end();
 }
+inline array::reverse_iterator element::rbegin() const noexcept(false) {
+  return get<array>().rbegin();
+}
+inline array::reverse_iterator element::rend() const noexcept(false) {
+  return get<array>().rend();
+}
 
 #endif // SIMDJSON_EXCEPTIONS
 
-inline simdjson_result<element> element::operator[](std::string_view key) const noexcept {
+simdjson_inline simdjson_result<element> element::operator[](std::string_view key) const noexcept {
   return at_key(key);
 }
-inline simdjson_result<element> element::operator[](const char *key) const noexcept {
+simdjson_inline simdjson_result<element> element::operator[](const char *key) const noexcept {
   return at_key(key);
 }
 
@@ -526,11 +542,18 @@ inline simdjson_result<element> element::at_pointer(std::string_view json_pointe
 
 inline simdjson_result<std::vector<element>> element::at_path_with_wildcard(std::string_view json_path) const noexcept {
   SIMDJSON_DEVELOPMENT_ASSERT(tape.usable()); // https://github.com/simdjson/simdjson/issues/1914
+  if (json_path == "$") { return std::vector<element>{*this}; }
 
+  const internal::wildcard_json_path path = internal::parse_wildcard_json_path(json_path);
+  // A path that cannot be parsed matches nothing, whatever the document: say
+  // so rather than letting the walk skip it as a mismatch below a wildcard.
+  if (path.tail == internal::wildcard_json_path::tail_type::invalid) {
+    return INVALID_JSON_POINTER;
+  }
   switch (tape.tape_ref_type()) {
     case internal::tape_type::START_OBJECT:
     case internal::tape_type::START_ARRAY:
-      return internal::at_wildcard_json_path(*this, internal::parse_wildcard_json_path(json_path), 0);
+      return internal::at_wildcard_json_path(*this, path, 0);
     default:
       return std::vector<element>{};
   }
@@ -553,7 +576,7 @@ inline simdjson_result<element> element::at(std::string_view json_pointer) const
 inline simdjson_result<element> element::at(size_t index) const noexcept {
   return get<array>().at(index);
 }
-inline simdjson_result<element> element::at_key(std::string_view key) const noexcept {
+simdjson_inline simdjson_result<element> element::at_key(std::string_view key) const noexcept {
   return get<object>().at_key(key);
 }
 inline simdjson_result<element> element::at_key_case_insensitive(std::string_view key) const noexcept {

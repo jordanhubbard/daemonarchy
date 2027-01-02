@@ -78,6 +78,17 @@ it will not find libmilter.a even if it exists. The easiest way is to
 use the AX_PTHREAD macro by Steven G. Johnson and Alejandro Forero
 Cuervo which is available from the Autoconf Macro Archive.
 
+@majorheading Bugs
+
+(1) The source-tree probe saves LDFLAGS from the misspelled variable
+LDLFAGS. Restoring it after the probe clears or corrupts the caller's
+linker flags. [Rating: major]
+
+(2) Private shell variables such as ac_milter_save_CPPFLAGS,
+ac_milter_save_LDFLAGS, and ac_milter_tmp use the ac_ prefix that
+Autoconf reserves for its own variables. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

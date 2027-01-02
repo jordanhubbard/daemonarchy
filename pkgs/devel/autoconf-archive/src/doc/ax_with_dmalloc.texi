@@ -26,6 +26,13 @@ your header files:
   #endif
 @end smallexample
 
+@majorheading Bugs
+
+--without-dmalloc still executes the enable action and treats no as an
+installation prefix. It adds the dmalloc defines, -Ino/include,
+-Lno/lib, and -ldmalloc instead of disabling the library. [Rating:
+major]
+
 @majorheading Source Code
 
 Download the

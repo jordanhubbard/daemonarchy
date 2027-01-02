@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# jackson-core 2.22.2 from the port devel/jackson-core: the upstream jar (pinned by SOURCE.json, a reference component), installed as /usr/share/java/classes/jackson-core.jar.
+# jackson-core 2.23.1 from the port devel/jackson-core: the upstream jar (pinned by SOURCE.json, a reference component), installed as /usr/share/java/classes/jackson-core.jar.
 package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"])
@@ -20,14 +20,14 @@ for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
 install -d "$OUT/usr/share/java/classes"
-install -m 0444 "$W/tree/jackson-core-2.22.2.jar" "$OUT/usr/share/java/classes/jackson-core.jar"
+install -m 0444 "$W/tree/jackson-core-2.23.1.jar" "$OUT/usr/share/java/classes/jackson-core.jar"
 """,
     origin = "devel/jackson-core",
     owner = "jackson-core",
     pname = "jackson-core",
     srcs = ["@source_refs//:pkgs_devel_jackson_core_archive"],
     stratum = "app",
-    version = "2.22.2",
+    version = "2.23.1",
 )
 
 nix_pkg(

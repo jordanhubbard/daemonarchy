@@ -1,11 +1,11 @@
 {
- "url": "http://distcache.freebsd.org/ports-distfiles/libunistring-1.4.2.tar.xz",
- "version": "1.4.2",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libunistring-1.5.tar.xz",
+ "version": "1.5",
  "license": "GFDL GPLv2 LGPL3+",
  "origin": "devel/libunistring",
  "package": "//pkgs/devel/libunistring",
- "tarball_sha256": "5b46e74377ed7409c5b75e7a96f95377b095623b689d8522620927964a41499c",
+ "tarball_sha256": "fe89007a8a414ae4790b816b86859e877d3ab135db3c37f06541ff7e85ac344b",
  "imported_patches": [],
- "result_digest": "a308689270f7ce440ab5431c2256a1bd58ef72b85ae1ab8eea72a2716703d7f1",
+ "result_digest": "a1f7ac69591f076b79375b630a2465b95c974d998695f6ff3b34bc54abfe891f",
  "dropped_build_files": []
 }

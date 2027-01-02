@@ -18,6 +18,12 @@ should find his script (and related works) at
 Alessandro Massignan for his suggestions and extensive nawk tests on
 FreeBSD.
 
+@majorheading Bugs
+
+The test expects strftime at epoch zero to produce 01.01.70 in the local
+timezone. In timezones west of UTC it produces 31.12.69, falsely
+reporting that a working strftime is unavailable. [Rating: major]
+
 @majorheading Source Code
 
 Download the

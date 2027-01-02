@@ -1,4 +1,4 @@
-# utf8cpp v4.2.1, unpacked in src/ (SOURCE.json); header-only: the port's do-install copies source/ to include/utf8cpp.  Hand-written (the generator
+# utf8cpp v5.0.2, unpacked in src/ (SOURCE.json); header-only: the port's do-install copies source/ to include/utf8cpp.  Hand-written (the generator
 # refuses custom do-install hooks).
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -19,5 +19,5 @@ cp -R pkgs/devel/utf8cpp/src/source/. "$OUT/usr/include/utf8cpp/"
     pname = "utf8cpp",
     srcs = glob(["src/**"]),
     stratum = "app",
-    version = "v4.2.1",
+    version = "v5.0.2",
 )

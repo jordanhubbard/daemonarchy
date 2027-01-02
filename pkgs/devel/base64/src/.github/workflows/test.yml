@@ -1,14 +1,23 @@
 name: Test
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   makefile-analysis:
     name: makefile-analysis
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: "Install analysis tools"
         run: |
           sudo apt-get update
@@ -23,11 +32,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ["ubuntu-20.04"]
+        runner: ["ubuntu-24.04"]
         compiler: ["gcc", "clang"]
         openmp: ["0", "1"]
         include:
-          - runner: "macos-11"
+          - runner: "macos-15-intel"
             compiler: "clang"
             openmp: "0"
     env:
@@ -37,7 +46,14 @@ jobs:
       OBJCOPY: ${{ (startsWith(matrix.runner, 'macos') && 'echo') || 'objcopy' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Install Ubuntu libomp support
+        if: runner.os == 'Linux' && matrix.compiler == 'clang' && matrix.openmp == 1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libomp-dev
       - name: Run tests
         run: ./test/ci/test.sh
 
@@ -48,14 +64,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ["ubuntu-20.04", "macos-11", "windows-2019"]
+        runner: ["ubuntu-24.04", "windows-2022"]
         platform: ["x86_64", "i686"]
-        exclude:
-          - runner: "macos-11"
-            platform: "i686"
+        include:
+          - runner: "macos-15-intel"
+            platform: "x86_64"
+          - runner: "macos-15"
+            platform: "arm64"
+          - runner: "ubuntu-24.04-arm"
+            platform: "aarch64"
+          - runner: "windows-11-arm"
+            platform: "ARM64"
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Install Ubuntu i686 support
         if: runner.os == 'Linux' && matrix.platform == 'i686'
         run: |
@@ -70,27 +94,57 @@ jobs:
           -Werror=dev
           -DBASE64_BUILD_TESTS=ON
           ${{ runner.os != 'Windows' && '-DCMAKE_BUILD_TYPE=Release' || '' }}
-          ${{ runner.os == 'macOS' && '-DBASE64_WITH_AVX2=OFF' || '' }}
           ${{ runner.os == 'Windows' && matrix.platform == 'i686' && '-A Win32' || '' }}
-          -DBASE64_WITH_AVX512=OFF
       - name: CMake Build
         run: cmake --build out --config Release --verbose
       - name: CTest
         run: ctest --no-tests=error --test-dir out -VV --build-config Release
+        env:
+          BASE64_TEST_SKIP_AVX512: "1"
+
+  cmake-install-test:
+    name: cmake-install-shared-${{ matrix.shared }}-openmp-${{ matrix.openmp }}
+    needs: makefile-analysis
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shared: ["OFF", "ON"]
+        openmp: ["OFF", "ON"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Build and install
+        run: |
+          cmake -B out -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=${{ matrix.shared }} -DBASE64_WITH_OpenMP=${{ matrix.openmp }}
+          if [ "${{ matrix.openmp }}" = ON ]; then
+            grep -q '^BASE64_WITH_OpenMP:BOOL=ON$' out/CMakeCache.txt
+          fi
+          cmake --build out --parallel 2
+          cmake --install out --prefix "${{ github.workspace }}/install"
+      - name: Test installed package
+        run: |
+          cmake -S test/cmake -B out-consumer -DCMAKE_PREFIX_PATH="${{ github.workspace }}/install" -DCMAKE_DISABLE_FIND_PACKAGE_OpenMP=${{ (matrix.shared == 'ON' || matrix.openmp == 'OFF') && 'ON' || 'OFF' }}
+          cmake --build out-consumer --parallel 2
+          ctest --test-dir out-consumer --output-on-failure --no-tests=error
 
   alpine-makefile-test:
     name: makefile-alpine-amd64-gcc
     needs: makefile-analysis
     runs-on: ubuntu-latest
     container:
-      image: alpine:3.12
+      image: alpine:3.21
       env:
         CC: gcc
     steps:
       - name: Install deps
         run: apk add --update bash build-base git
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Run tests
         run: ./test/ci/test.sh
 
@@ -99,25 +153,28 @@ jobs:
     needs: makefile-analysis
     runs-on: ubuntu-latest
     container:
-      image: alpine:3.12
+      image: alpine:3.21
     steps:
       - name: Install deps
         run: apk add --update bash build-base cmake git
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: CMake Configure
         run: >
           cmake
           -B out
           -Werror=dev
           -DBASE64_BUILD_TESTS=ON
-          -DBASE64_WITH_AVX512=OFF
           -DCMAKE_BUILD_TYPE=Release
       - name: CMake Build
         run: cmake --build out --config Release --verbose
       - name: CTest
         run: ctest --no-tests=error -VV --build-config Release
         working-directory: ./out
+        env:
+          BASE64_TEST_SKIP_AVX512: "1"
 
   alpine-alt-arch-makefile-test:
     name: makefile-alpine-${{matrix.arch}}-${{matrix.cc}}
@@ -126,12 +183,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [armv7, aarch64, s390x, ppc64le]
+        arch: [armv7, aarch64, s390x, ppc64le, riscv64]
         cc: [gcc, clang]
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
-      - uses: uraimo/run-on-arch-action@v2
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: uraimo/run-on-arch-action@f9b26e3a1a408d5fd530d20c17b9f3f4428ff8d9 # v3.1.0
         with:
           arch: ${{matrix.arch}}
           distro: alpine_latest
@@ -147,12 +206,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [armv7, aarch64, s390x, ppc64le]
+        arch: [armv7, aarch64, s390x, ppc64le, riscv64]
         cc: [gcc, clang]
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
-      - uses: uraimo/run-on-arch-action@v2
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: uraimo/run-on-arch-action@f9b26e3a1a408d5fd530d20c17b9f3f4428ff8d9 # v3.1.0
         with:
           arch: ${{matrix.arch}}
           distro: alpine_latest
@@ -182,14 +243,15 @@ jobs:
           - { msystem: mingw32, env: mingw-w64-i686- }
           - { msystem: mingw64, env: mingw-w64-x86_64- }
           - { msystem: ucrt64, env: mingw-w64-ucrt-x86_64- }
-          - { msystem: clang32, env: mingw-w64-clang-i686- }
           - { msystem: clang64, env: mingw-w64-clang-x86_64- }
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Setup MSYS2 ${{matrix.msystem}}
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
         with:
           msystem: ${{matrix.msystem}}
           update: true
@@ -205,13 +267,21 @@ jobs:
           -Werror=dev
           -DBASE64_BUILD_TESTS=ON
           -DCMAKE_BUILD_TYPE=Release
-          -DBASE64_WITH_AVX512=OFF
       - name: CMake Build
         shell: msys2 {0}
         run: cmake --build out --config Release --verbose
       - name: CTest
         shell: msys2 {0}
         run: ctest --no-tests=error --test-dir out -VV --build-config Release
+        env:
+          BASE64_TEST_SKIP_AVX512: "1"
+      - name: Test demo utility with unicode filenames and file contents on Windows
+        shell: msys2 {0}
+        run: |
+          out/bin/base64 test/ci/😵‍💫.bin > test/ci/😵‍💫.bin.b64
+          out/bin/base64 -d test/ci/😵‍💫.bin.b64 > test/ci/😵‍💫.bin
+          cd test/ci
+          sha256sum -c checksums.txt
 
   msys2-makefile-test:
     name: msys2-makefile-${{ matrix.msystem }}
@@ -231,9 +301,11 @@ jobs:
       CC: cc.exe
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Setup MSYS2 ${{matrix.msystem}}
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
         with:
           msystem: ${{matrix.msystem}}
           update: true

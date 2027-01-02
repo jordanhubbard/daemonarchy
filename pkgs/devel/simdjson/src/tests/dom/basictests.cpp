@@ -8,6 +8,7 @@
 #include <cmath>
 #include <set>
 #include <sstream>
+#include <type_traits>
 #include <utility>
 #include <unistd.h>
 using namespace std::string_literals;
@@ -1028,6 +1029,39 @@ namespace dom_api_tests {
     return true;
   }
 
+  bool default_constructors() {
+    std::cout << "Running " << __func__ << std::endl;
+    dom::array::iterator array_it{};
+    dom::array::iterator array_it2;
+    ASSERT_TRUE(array_it == array_it2);
+
+    dom::array::reverse_iterator array_rit{};
+    dom::array::reverse_iterator array_rit2;
+    ASSERT_TRUE(array_rit == array_rit2);
+
+    dom::object::iterator object_it{};
+    dom::object::iterator object_it2;
+    ASSERT_TRUE(object_it == object_it2);
+
+    dom::document doc{};
+    dom::document doc2;
+    ASSERT_EQUAL(doc.capacity(), 0);
+    ASSERT_EQUAL(doc2.capacity(), 0);
+
+    static_assert(std::is_nothrow_default_constructible<dom::array::iterator>::value, "array::iterator");
+    static_assert(std::is_nothrow_default_constructible<dom::array::reverse_iterator>::value, "array::reverse_iterator");
+    static_assert(std::is_nothrow_default_constructible<dom::object::iterator>::value, "object::iterator");
+    static_assert(std::is_nothrow_default_constructible<dom::document>::value, "document");
+
+    // User-provided default constructors must keep the default member
+    // initializers: an empty result is still UNINITIALIZED.
+    simdjson_result<ondemand::value> result{};
+    simdjson_result<ondemand::value> result2;
+    ASSERT_EQUAL(result.error(), UNINITIALIZED);
+    ASSERT_EQUAL(result2.error(), UNINITIALIZED);
+    return true;
+  }
+
   bool object_iterator_advance() {
     std::cout << "Running " << __func__ << std::endl;
     string json(R"({ "a": 1, "b": 2, "c": 3 })");
@@ -1186,10 +1220,71 @@ namespace dom_api_tests {
     dom::object object;
     ASSERT_SUCCESS( parser.parse(json).get(object) );
 #if SIMDJSON_EXCEPTIONS
-    // Next three lines are for https://github.com/simdjson/simdjson/issues/1341
-    dom::element node = object["a"]; // might throw
+    // Next lines are for https://github.com/simdjson/simdjson/issues/1341
+    auto node = object["a"]; // node is an lvalue simdjson_result<dom::element>
     auto mylambda = [](dom::element e) { return int64_t(e); };
     ASSERT_EQUAL( mylambda(node), 1 );
+    dom::element elem = node;
+    ASSERT_EQUAL( int64_t(elem), 1 );
+
+    const auto const_node = object["a"];
+    ASSERT_EQUAL( mylambda(const_node), 1 );
+    dom::element const_elem = const_node;
+    ASSERT_EQUAL( int64_t(const_elem), 1 );
+
+    auto err_node = object["d"];
+    bool caught = false;
+    try {
+      mylambda(err_node);
+    } catch (simdjson_error &e) {
+      ASSERT_EQUAL(e.error(), NO_SUCH_FIELD);
+      caught = true;
+    }
+    ASSERT_TRUE(caught);
+
+    // An rvalue result must still be moved, not copied, when converted.
+    struct copy_counter {
+      int *copies;
+      explicit copy_counter(int *c = nullptr) : copies(c) {}
+      copy_counter(const copy_counter &o) : copies(o.copies) { if (copies) { (*copies)++; } }
+      copy_counter(copy_counter &&o) noexcept : copies(o.copies) {}
+      copy_counter &operator=(const copy_counter &) = default;
+      copy_counter &operator=(copy_counter &&) = default;
+    };
+    int copies = 0;
+    copy_counter moved = simdjson_result<copy_counter>(copy_counter(&copies));
+    copy_counter moved_direct{simdjson_result<copy_counter>(copy_counter(&copies))};
+    std::vector<copy_counter> counters;
+    counters.reserve(4);
+    counters.push_back(simdjson_result<copy_counter>(copy_counter(&copies)));
+    ASSERT_EQUAL( copies, 0 );
+    simdjson_result<copy_counter> lvalue_counter{copy_counter(&copies)};
+    copy_counter copied = lvalue_counter;
+    ASSERT_EQUAL( copies, 1 );
+    counters.push_back(lvalue_counter);
+    ASSERT_EQUAL( copies, 2 );
+    std::string moved_string = simdjson_result<std::string>(std::string(100, 'x'));
+    ASSERT_EQUAL( moved_string.size(), 100 );
+    (void)moved; (void)moved_direct; (void)copied;
+
+    // A reference bound to a converted temporary refers to a new object that
+    // lives as long as the reference.
+    std::string &&bound = simdjson_result<std::string>(std::string(100, 'y'));
+    ASSERT_EQUAL( bound, std::string(100, 'y') );
+
+    // An enum result has a single conversion function, so it can be switched on.
+    int type_case = 0;
+    switch (object["a"].type()) {
+      case dom::element_type::INT64: type_case = 1; break;
+      default: type_case = 2; break;
+    }
+    ASSERT_EQUAL( type_case, 1 );
+    auto type_result = object["a"].type();
+    switch (type_result) {
+      case dom::element_type::INT64: type_case = 3; break;
+      default: type_case = 4; break;
+    }
+    ASSERT_EQUAL( type_case, 3 );
 #endif
     ASSERT_EQUAL( object["a"].get_uint64().value_unsafe(), 1 );
     ASSERT_EQUAL( object["b"].get_uint64().value_unsafe(), 2 );
@@ -1231,6 +1326,33 @@ namespace dom_api_tests {
 
     simdjson_unused element val;
     ASSERT_ERROR( doc["d"].get(val), NO_SUCH_FIELD);
+    return true;
+  }
+
+  bool object_key_case_insensitive() {
+    std::cout << "Running " << __func__ << std::endl;
+    // Keys may contain null characters: they do not end the comparison.
+    string json(R"({ "Alpha": 1, "a\u0000b": 2, "a\u0000c": 3, "\u0000": 4, "x\u0000": 5, "\u0000\u0000y": 6 })");
+    dom::parser parser;
+    dom::object obj;
+    ASSERT_SUCCESS( parser.parse(json).get(obj) );
+    uint64_t value{};
+    ASSERT_SUCCESS( obj.at_key_case_insensitive("aLPHA").get(value) );
+    ASSERT_EQUAL( value, 1 );
+    ASSERT_SUCCESS( obj.at_key_case_insensitive(std::string_view("a\0B", 3)).get(value) );
+    ASSERT_EQUAL( value, 2 );
+    ASSERT_SUCCESS( obj.at_key_case_insensitive(std::string_view("A\0c", 3)).get(value) );
+    ASSERT_EQUAL( value, 3 );
+    ASSERT_SUCCESS( obj.at_key_case_insensitive(std::string_view("\0", 1)).get(value) );
+    ASSERT_EQUAL( value, 4 );
+    ASSERT_SUCCESS( obj.at_key_case_insensitive(std::string_view("X\0", 2)).get(value) );
+    ASSERT_EQUAL( value, 5 );
+    ASSERT_SUCCESS( obj.at_key_case_insensitive(std::string_view("\0\0Y", 3)).get(value) );
+    ASSERT_EQUAL( value, 6 );
+    ASSERT_ERROR( obj.at_key_case_insensitive(std::string_view("a\0d", 3)), NO_SUCH_FIELD );
+    ASSERT_ERROR( obj.at_key_case_insensitive(std::string_view("\0\0z", 3)), NO_SUCH_FIELD );
+    ASSERT_ERROR( obj.at_key_case_insensitive(std::string_view("Alph\0", 5)), NO_SUCH_FIELD );
+    ASSERT_ERROR( obj.at_key_case_insensitive("a"), NO_SUCH_FIELD );
     return true;
   }
 
@@ -1477,6 +1599,7 @@ namespace dom_api_tests {
            array_iterator() &&
            object_iterator_empty() &&
            array_iterator_empty() &&
+           default_constructors() &&
            object_iterator_advance() &&
            array_iterator_advance() &&
            convert_object_to_element() &&
@@ -1487,6 +1610,7 @@ namespace dom_api_tests {
            null_value() &&
            document_object_index() &&
            object_index() &&
+           object_key_case_insensitive() &&
            twitter_count() &&
            twitter_default_profile() &&
            twitter_image_sizes() &&
@@ -2305,11 +2429,65 @@ namespace format_tests {
   }
 #endif // SIMDJSON_EXCEPTIONS
 
+  // An array or object prints like the element holding it.
+  bool prettify_array_and_object() {
+    std::cout << "Running " << __func__ << std::endl;
+    dom::parser parser;
+    dom::element doc;
+    ASSERT_SUCCESS( parser.parse(R"([1,[2,3],{"k":{"l":[]}}])"_padded).get(doc) );
+    dom::array array;
+    ASSERT_SUCCESS( doc.get_array().get(array) );
+    ASSERT_EQUAL( prettify(array), prettify(doc) );
+    ASSERT_EQUAL( minify(array), minify(doc) );
+    dom::object object;
+    ASSERT_SUCCESS( doc.at(2).get_object().get(object) );
+    // doc.at(2) is a simdjson_result. prettify() accepts that only when
+    // exceptions are on; the noexcept builds take the element itself.
+    dom::element at_two;
+    ASSERT_SUCCESS( doc.at(2).get(at_two) );
+    ASSERT_EQUAL( prettify(object), prettify(at_two) );
+    ASSERT_EQUAL( minify(object), R"({"k":{"l":[]}})" );
+    return true;
+  }
+
+  // Past 16 levels, the printer recurses; the indentation must keep growing.
+  bool prettify_deep_nesting() {
+    std::cout << "Running " << __func__ << std::endl;
+    for (size_t levels : {5, 40}) {
+      // levels objects, each holding an array: {"a":[{"a":[...1...]}]}
+      std::string json;
+      std::string expected;
+      for (size_t i = 0; i < levels; i++) {
+        json += R"({"a":[)";
+        expected += std::string(8 * i, ' ') + "{\n";
+        expected += std::string(8 * i + 4, ' ') + "\"a\": [\n";
+      }
+      json += "1";
+      expected += std::string(8 * levels, ' ') + "1\n";
+      for (size_t i = levels; i-- > 0;) {
+        json += "]}";
+        expected += std::string(8 * i + 4, ' ') + "]\n";
+        expected += std::string(8 * i, ' ') + "}\n";
+      }
+      dom::parser parser;
+      dom::element doc;
+      ASSERT_SUCCESS( parser.parse(json).get(doc) );
+      std::string actual = prettify(doc);
+      if (actual != expected) {
+        cerr << "Wrong prettify output for " << levels << " levels:" << endl << actual << endl;
+        return false;
+      }
+    }
+    return true;
+  }
+
   bool run() {
     return print_parser_parse() && print_minify_parser_parse() &&
            print_element() && print_minify_element() &&
            print_array() && print_minify_array() &&
            print_object() && print_minify_object() &&
+           prettify_deep_nesting() &&
+           prettify_array_and_object() &&
 #if SIMDJSON_EXCEPTIONS
            print_parser_parse_exception() && print_minify_parser_parse_exception() &&
            print_element_result_exception() && print_minify_element_result_exception() &&

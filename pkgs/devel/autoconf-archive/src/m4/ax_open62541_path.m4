@@ -50,6 +50,14 @@
 #
 #   [1]: <http://open62541.org/>
 #
+# BUGS
+#
+#   The option checks use test STRING == STRING, which is not portable shell
+#   syntax. Under dash, the default /bin/sh on Debian and Ubuntu, these
+#   tests fail, so --with-open62541=DIR never adds its -I and -L flags or
+#   OPEN62541_LDPATH, the default build directory is not derived, and
+#   --with-open62541-build is not validated. [Rating: major]
+#
 # LICENSE
 #
 #   Copyright (c) 2016,2017 Olaf Mandel <olaf@mandel.name>
@@ -59,12 +67,16 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 5
+#serial 7
 
 # AX_OPEN62541_PATH()
 # -------------------
 AC_DEFUN([AX_OPEN62541_PATH],
-[AC_ARG_WITH([open62541],
+[
+  m4_warn([portability],
+    [$0: Under dash, explicit open62541 paths and build-directory
+     validation are ignored.])
+AC_ARG_WITH([open62541],
              [AS_HELP_STRING([--with-open62541@<:@=dir@:>@],
                              [set the open62541 library source location])],
              [], [])dnl

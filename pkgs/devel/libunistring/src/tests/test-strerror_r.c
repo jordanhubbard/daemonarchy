@@ -22,6 +22,7 @@
 SIGNATURE_CHECK (strerror_r, int, (int, char *, size_t));
 
 #include <errno.h>
+#include <stdcountof.h>
 
 #include "macros.h"
 
@@ -90,7 +91,7 @@ main (void)
     int errs[] = { EACCES, 0, -3, };
 
     buf[sizeof buf - 1] = '\0';
-    for (int j = 0; j < SIZEOF (errs); j++)
+    for (int j = 0; j < countof (errs); j++)
       {
         int err = errs[j];
         char buf2[sizeof buf] = "";
@@ -123,7 +124,7 @@ main (void)
         ret = strerror_r (err, buf, len + 1);
         ASSERT (ret != ERANGE);
         ASSERT (errno == 0);
-        ASSERT (strcmp (buf, buf2) == 0);
+        ASSERT (streq (buf, buf2));
       }
   }
 
@@ -163,7 +164,7 @@ main (void)
 
     strerror_r (EACCES, buf, sizeof buf);
     strerror_r (-5, buf, sizeof buf);
-    ASSERT (STREQ (msg4, str4));
+    ASSERT (streq (msg4, str4));
 
     free (str1);
     free (str2);

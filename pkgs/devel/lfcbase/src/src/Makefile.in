@@ -139,12 +139,12 @@ LTLIBRARIES = $(lib_LTLIBRARIES)
 liblfcbase_la_LIBADD =
 am_liblfcbase_la_OBJECTS = AESCrypt.lo Base64Coder.lo BigDecimal.lo \
 	BigInteger.lo Bitmap.lo Chain.lo CommandExecuter.lo Crypt.lo \
-	Datetime.lo Directory.lo File.lo GetLongOpt.lo GetOpt.lo \
-	Host.lo Logger.lo Matcher.lo Screen.lo Pager.lo NanoTimer.lo \
-	Net.lo NetHandler.lo OutStream.lo Process.lo Replacer.lo \
-	Semaphore.lo SharedMemory.lo SigHandler.lo Sleeper.lo \
-	Thread.lo ThreadLock.lo Timer.lo TextIndex.lo Tokenizer.lo \
-	Version.lo base64.lo
+	Datetime.lo Decimal.lo Directory.lo File.lo GetLongOpt.lo \
+	GetOpt.lo Host.lo Logger.lo Matcher.lo Screen.lo Pager.lo \
+	NanoTimer.lo Net.lo NetHandler.lo OutStream.lo Process.lo \
+	Replacer.lo Semaphore.lo SharedMemory.lo SigHandler.lo \
+	Sleeper.lo Thread.lo ThreadLock.lo Timer.lo TextIndex.lo \
+	Tokenizer.lo Version.lo base64.lo
 liblfcbase_la_OBJECTS = $(am_liblfcbase_la_OBJECTS)
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
@@ -174,19 +174,20 @@ am__depfiles_remade = ./$(DEPDIR)/AESCrypt.Plo \
 	./$(DEPDIR)/BigInteger.Plo ./$(DEPDIR)/Bitmap.Plo \
 	./$(DEPDIR)/Chain.Plo ./$(DEPDIR)/CommandExecuter.Plo \
 	./$(DEPDIR)/Crypt.Plo ./$(DEPDIR)/Datetime.Plo \
-	./$(DEPDIR)/Directory.Plo ./$(DEPDIR)/File.Plo \
-	./$(DEPDIR)/GetLongOpt.Plo ./$(DEPDIR)/GetOpt.Plo \
-	./$(DEPDIR)/Host.Plo ./$(DEPDIR)/Logger.Plo \
-	./$(DEPDIR)/Matcher.Plo ./$(DEPDIR)/NanoTimer.Plo \
-	./$(DEPDIR)/Net.Plo ./$(DEPDIR)/NetHandler.Plo \
-	./$(DEPDIR)/OutStream.Plo ./$(DEPDIR)/Pager.Plo \
-	./$(DEPDIR)/Process.Plo ./$(DEPDIR)/Replacer.Plo \
-	./$(DEPDIR)/Screen.Plo ./$(DEPDIR)/Semaphore.Plo \
-	./$(DEPDIR)/SharedMemory.Plo ./$(DEPDIR)/SigHandler.Plo \
-	./$(DEPDIR)/Sleeper.Plo ./$(DEPDIR)/TextIndex.Plo \
-	./$(DEPDIR)/Thread.Plo ./$(DEPDIR)/ThreadLock.Plo \
-	./$(DEPDIR)/Timer.Plo ./$(DEPDIR)/Tokenizer.Plo \
-	./$(DEPDIR)/Version.Plo ./$(DEPDIR)/base64.Plo
+	./$(DEPDIR)/Decimal.Plo ./$(DEPDIR)/Directory.Plo \
+	./$(DEPDIR)/File.Plo ./$(DEPDIR)/GetLongOpt.Plo \
+	./$(DEPDIR)/GetOpt.Plo ./$(DEPDIR)/Host.Plo \
+	./$(DEPDIR)/Logger.Plo ./$(DEPDIR)/Matcher.Plo \
+	./$(DEPDIR)/NanoTimer.Plo ./$(DEPDIR)/Net.Plo \
+	./$(DEPDIR)/NetHandler.Plo ./$(DEPDIR)/OutStream.Plo \
+	./$(DEPDIR)/Pager.Plo ./$(DEPDIR)/Process.Plo \
+	./$(DEPDIR)/Replacer.Plo ./$(DEPDIR)/Screen.Plo \
+	./$(DEPDIR)/Semaphore.Plo ./$(DEPDIR)/SharedMemory.Plo \
+	./$(DEPDIR)/SigHandler.Plo ./$(DEPDIR)/Sleeper.Plo \
+	./$(DEPDIR)/TextIndex.Plo ./$(DEPDIR)/Thread.Plo \
+	./$(DEPDIR)/ThreadLock.Plo ./$(DEPDIR)/Timer.Plo \
+	./$(DEPDIR)/Tokenizer.Plo ./$(DEPDIR)/Version.Plo \
+	./$(DEPDIR)/base64.Plo
 am__mv = mv -f
 COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
 	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
@@ -391,6 +392,7 @@ liblfcbase_la_SOURCES = AESCrypt.cc AESCrypt.h \
 	CommandExecuter.cc CommandExecuter.h \
 	Crypt.cc Crypt.h \
 	Datetime.cc Datetime.h \
+	Decimal.cc Decimal.h \
 	Directory.cc Directory.h \
 	File.cc File.h \
 	GetLongOpt.cc GetLongOpt.h \
@@ -426,7 +428,7 @@ liblfcbase_la_SOURCES = AESCrypt.cc AESCrypt.h \
 	HashT.h
 
 library_includedir = $(includedir)/lfcbase
-library_include_HEADERS = AESCrypt.h Base64Coder.h BigDecimal.h BigInteger.h Bitmap.h Chain.h CommandExecuter.h Crypt.h Datetime.h Directory.h File.h GetLongOpt.h GetOpt.h Host.h Logger.h Matcher.h Screen.h Pager.h NanoTimer.h Net.h NetHandler.h OutStream.h Process.h Replacer.h Semaphore.h SharedMemory.h SigHandler.h Sleeper.h Thread.h ThreadLock.h Timer.h Tokenizer.h TextIndex.h AVLTreeT.h ListT.h SetT.h StackT.h TreeT.h GraphT.h HashT.h Exception.h
+library_include_HEADERS = AESCrypt.h Base64Coder.h BigDecimal.h BigInteger.h Bitmap.h Chain.h CommandExecuter.h Crypt.h Datetime.h Decimal.h Directory.h File.h GetLongOpt.h GetOpt.h Host.h Logger.h Matcher.h Screen.h Pager.h NanoTimer.h Net.h NetHandler.h OutStream.h Process.h Replacer.h Semaphore.h SharedMemory.h SigHandler.h Sleeper.h Thread.h ThreadLock.h Timer.h Tokenizer.h TextIndex.h AVLTreeT.h ListT.h SetT.h StackT.h TreeT.h GraphT.h HashT.h Exception.h
 all: all-am
 
 .SUFFIXES:
@@ -563,6 +565,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/CommandExecuter.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Crypt.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Datetime.Plo@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Decimal.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Directory.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/File.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/GetLongOpt.Plo@am__quote@ # am--include-marker
@@ -803,6 +806,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/CommandExecuter.Plo
 	-rm -f ./$(DEPDIR)/Crypt.Plo
 	-rm -f ./$(DEPDIR)/Datetime.Plo
+	-rm -f ./$(DEPDIR)/Decimal.Plo
 	-rm -f ./$(DEPDIR)/Directory.Plo
 	-rm -f ./$(DEPDIR)/File.Plo
 	-rm -f ./$(DEPDIR)/GetLongOpt.Plo
@@ -883,6 +887,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/CommandExecuter.Plo
 	-rm -f ./$(DEPDIR)/Crypt.Plo
 	-rm -f ./$(DEPDIR)/Datetime.Plo
+	-rm -f ./$(DEPDIR)/Decimal.Plo
 	-rm -f ./$(DEPDIR)/Directory.Plo
 	-rm -f ./$(DEPDIR)/File.Plo
 	-rm -f ./$(DEPDIR)/GetLongOpt.Plo

@@ -60,6 +60,14 @@ inline bool padded_string_view::has_sufficient_padding() const noexcept {
   return true;
 }
 
+inline bool padded_string_view::use_trailing_whitespace_as_padding() noexcept {
+  if (padding() >= SIMDJSON_PADDING || !has_sufficient_padding()) {
+    return false;
+  }
+  remove_suffix(SIMDJSON_PADDING - padding());
+  return true;
+}
+
 inline size_t padded_string_view::capacity() const noexcept { return _capacity; }
 
 inline size_t padded_string_view::padding() const noexcept { return capacity() - length(); }
@@ -78,7 +86,9 @@ inline bool padded_string_view::remove_utf8_bom() noexcept {
 inline std::ostream& operator<<(std::ostream& out, simdjson_result<padded_string_view> &s) noexcept(false) { return out << s.value(); }
 #endif
 
-inline padded_string_view pad(std::string& s) noexcept {
+namespace internal {
+// pad() and pad_with_reserve() without noexcept: a failed allocation throws.
+inline padded_string_view pad_or_throw(std::string& s) {
   size_t existing_padding = 0;
   for (size_t i = s.size(); i > 0; i--) {
     char c = s[i - 1];
@@ -97,11 +107,49 @@ inline padded_string_view pad(std::string& s) noexcept {
   return padded_string_view(s.data(), s.size() - needed_padding, s.size());
 }
 
-inline padded_string_view pad_with_reserve(std::string& s) noexcept {
+inline padded_string_view pad_with_reserve_or_throw(std::string& s) {
   if (s.capacity() - s.size() < SIMDJSON_PADDING) {
     s.reserve(s.size() + SIMDJSON_PADDING );
   }
   return padded_string_view(s.data(), s.size(), s.capacity());
+}
+
+// Pads s as pad() does, but returns MEMALLOC if the allocation fails.
+inline error_code try_pad(std::string& s, padded_string_view& out) noexcept {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+  try {
+    out = pad_or_throw(s);
+  } catch (...) { // std::bad_alloc or std::length_error
+    return MEMALLOC;
+  }
+#else
+  out = pad_or_throw(s);
+#endif
+  return SUCCESS;
+}
+
+// Pads s as pad_with_reserve() does, but returns MEMALLOC if the allocation
+// fails.
+inline error_code try_pad_with_reserve(std::string& s, padded_string_view& out) noexcept {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+  try {
+    out = pad_with_reserve_or_throw(s);
+  } catch (...) { // std::bad_alloc or std::length_error
+    return MEMALLOC;
+  }
+#else
+  out = pad_with_reserve_or_throw(s);
+#endif
+  return SUCCESS;
+}
+} // namespace internal
+
+inline padded_string_view pad(std::string& s) noexcept {
+  return internal::pad_or_throw(s);
+}
+
+inline padded_string_view pad_with_reserve(std::string& s) noexcept {
+  return internal::pad_with_reserve_or_throw(s);
 }
 
 inline uint32_t get_page_size() noexcept {
@@ -188,14 +236,30 @@ inline padded_string_view slice_at(padded_string_view data, char delimiter,
   const size_t raw_begin = index * block_size;
   if (raw_begin >= data.size()) { return {}; }
 
-  auto snap = [&](size_t want) -> size_t {
-    if (want >= data.size()) { return data.size(); }
-    const void *p = std::memchr(data.data() + want, delimiter, data.size() - want);
-    return p ? size_t(static_cast<const char *>(p) - data.data()) + 1 : data.size();
+  auto find = [&](size_t from, size_t to) -> const char * {
+    return static_cast<const char *>(
+        std::memchr(data.data() + from, delimiter, to - from));
   };
 
-  const size_t begin = (raw_begin == 0) ? 0 : snap(raw_begin);
-  const size_t end = snap(raw_begin + block_size);
+  // The slice begins just past the first delimiter in its own block. If the
+  // block holds no delimiter, it lies inside a document that an earlier slice
+  // owns, and the slice is empty. Searching past the block would give the same
+  // answer, but would make every block inside a long document scan to that
+  // document's end: quadratic time in the document's length.
+  size_t begin = 0;
+  if (raw_begin != 0) {
+    const size_t block_end = (data.size() - raw_begin > block_size)
+                                 ? raw_begin + block_size : data.size();
+    const char *p = find(raw_begin, block_end);
+    if (p == nullptr) { return {}; }
+    begin = size_t(p - data.data()) + 1;
+  }
+  // Only the slice that owns a document scans to its end.
+  size_t end = data.size();
+  if (data.size() - raw_begin > block_size) {
+    const char *p = find(raw_begin + block_size, data.size());
+    if (p != nullptr) { end = size_t(p - data.data()) + 1; }
+  }
   if (begin >= end) { return {}; }
   return padded_string_view(data.data() + begin, end - begin,
                             data.capacity() - begin);

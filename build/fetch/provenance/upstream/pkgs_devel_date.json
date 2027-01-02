@@ -1,13 +1,11 @@
 {
- "url": "https://codeload.github.com/HowardHinnant/date/tar.gz/v3.0.5",
- "version": "v3.0.5",
+ "url": "https://codeload.github.com/HowardHinnant/date/tar.gz/v3.0.6",
+ "version": "v3.0.6",
  "license": "MIT",
  "origin": "devel/date",
  "package": "//pkgs/devel/date",
- "tarball_sha256": "ef786edc203daec76475825640b3af247bd08e31fc52217e5ce8f76107b4bb05",
- "imported_patches": [
-  "patches/c05cd34119d62f96deed28c803d2fd0b59548d8f.patch"
- ],
- "result_digest": "144fa51787c6d08b5871d3aeb664eb1b1b07195b739f4ddd7f2e068b890640ec",
+ "tarball_sha256": "19f393877190e346ecbded5df4bbbb9bbfcc5aa57008becafeaacf5ea32d210b",
+ "imported_patches": [],
+ "result_digest": "aee15c2f360d70fdf97c15f31408e21c1be9221b06f6974e4bed331dd077d97b",
  "dropped_build_files": []
 }

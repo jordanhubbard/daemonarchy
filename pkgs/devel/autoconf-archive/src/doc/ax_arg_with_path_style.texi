@@ -1,6 +1,11 @@
 @node ax_arg_with_path_style
 @unnumberedsec ax_arg_with_path_style
 
+@majorheading Obsolete Macro
+
+This macro ignores the URL style: --with-path-style=url never sets the
+documented URL bit in PATH_STYLE.
+
 @majorheading Synopsis
 
 @smallexample
@@ -37,6 +42,18 @@ of the underlying pathstyle system. (or-512)
           to make it accept ";" as pathsep, and
           both "/" and "\" as dirseps.
 @end smallexample
+
+@majorheading Bugs
+
+(1) The URL style sets ac_with_path_style__url to 64, but this variable
+is omitted from the PATH_STYLE sum. Consequently --with-path-style=url
+never sets the documented URL bit. [Rating: major]
+
+(2) Private shell variables such as ac_with_path_style__use and
+ac_with_path_style__level lack an ax_ prefix. They share configure's
+shell namespace with callers and other macros, so they may collide with
+variables of the same name. These variables should use macro-specific
+ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

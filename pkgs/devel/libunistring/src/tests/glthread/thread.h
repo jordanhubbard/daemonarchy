@@ -114,7 +114,12 @@ extern gl_thread_t gl_thread_self (void);
 # define gl_thread_self_pointer() \
     (void *) gl_thread_self ()
 extern _Noreturn void gl_thread_exit (void *return_value);
-# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) 0
+# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) \
+    ((void) (struct { void (*prepare_func) (void); \
+                      void (*parent_func) (void); \
+                      void (*child_func) (void); }) \
+            { (PREPARE_FUNC), (PARENT_FUNC), (CHILD_FUNC) }, \
+     0)
 
 # ifdef __cplusplus
 }
@@ -162,7 +167,7 @@ extern int glthread_in_use (void);
    that libpthread would not be loaded after libintl; i.e. if libintl is
    loaded first, by an executable that does not depend on libpthread, and
    then a module is dynamically loaded that depends on libpthread, libintl
-   will not be multithread-safe.  */
+   will not be thread-safe.  */
 
 /* The way to test at runtime whether libpthread is present is to test
    whether a function pointer's value, such as &pthread_mutex_init, is
@@ -231,7 +236,7 @@ extern const gl_thread_t gl_null_thread;
 #  define gl_thread_self() \
      (pthread_in_use () ? pthread_self () : (pthread_t) 0)
 #  define gl_thread_self_pointer() \
-     (pthread_in_use () ? (void *) (intptr_t) (pthread_t) pthread_self () : NULL)
+     (pthread_in_use () ? (void *) (intptr_t) pthread_self () : NULL)
 # endif
 # define gl_thread_exit(RETVAL) \
     (void) (pthread_in_use () ? (pthread_exit (RETVAL), 0) : 0)
@@ -240,7 +245,12 @@ extern const gl_thread_t gl_null_thread;
 #  define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) \
      (pthread_in_use () ? pthread_atfork (PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) : 0)
 # else
-#  define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) 0
+# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) \
+     ((void) (struct { void (*prepare_func) (void); \
+                       void (*parent_func) (void); \
+                       void (*child_func) (void); }) \
+             { (PREPARE_FUNC), (PARENT_FUNC), (CHILD_FUNC) }, \
+      0)
 # endif
 
 # ifdef __cplusplus
@@ -268,7 +278,10 @@ typedef glwthread_thread_t gl_thread_t;
 # define glthread_create(THREADP, FUNC, ARG) \
     glwthread_thread_create (THREADP, 0, FUNC, ARG)
 # define glthread_sigmask(HOW, SET, OSET) \
-    /* unsupported */ 0
+    /* unsupported */ \
+    ((void) (struct { int how; sigset_t const *set; sigset_t *oset; }) \
+            { (HOW), (SET), (OSET) }, \
+     0)
 # define glthread_join(THREAD, RETVALP) \
     glwthread_thread_join (THREAD, RETVALP)
 # define gl_thread_self() \
@@ -277,7 +290,12 @@ typedef glwthread_thread_t gl_thread_t;
     gl_thread_self ()
 # define gl_thread_exit(RETVAL) \
     glwthread_thread_exit (RETVAL)
-# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) 0
+# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) \
+    ((void) (struct { void (*prepare_func) (void); \
+                      void (*parent_func) (void); \
+                      void (*child_func) (void); }) \
+            { (PREPARE_FUNC), (PARENT_FUNC), (CHILD_FUNC) }, \
+     0)
 
 # ifdef __cplusplus
 }
@@ -292,14 +310,31 @@ typedef glwthread_thread_t gl_thread_t;
 /* Provide dummy implementation if threads are not supported.  */
 
 typedef int gl_thread_t;
-# define glthread_create(THREADP, FUNC, ARG) ENOSYS
-# define glthread_sigmask(HOW, SET, OSET) 0
-# define glthread_join(THREAD, RETVALP) 0
+# define glthread_create(THREADP, FUNC, ARG) \
+    ((void) (struct { gl_thread_t *threadp; \
+                      void *(*func) (void *); \
+                      void *arg; }) \
+            { THREADP, FUNC, ARG }, \
+     ENOSYS)
+# define glthread_sigmask(HOW, SET, OSET) \
+    ((void) (struct { int how; sigset_t const *set; sigset_t *oset; }) \
+            { (HOW), (SET), (OSET) }, \
+     0)
+# define glthread_join(THREAD, RETVALP) \
+    ((void) (struct { gl_thread_t thread; void **retvalp; }) \
+            { THREAD, RETVALP }, \
+     0)
 # define gl_thread_self() 0
 # define gl_thread_self_pointer() \
     ((void *) gl_thread_self ())
-# define gl_thread_exit(RETVAL) (void)0
-# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) 0
+# define gl_thread_exit(RETVAL) \
+    ((void) (int) {(RETVAL)})
+# define glthread_atfork(PREPARE_FUNC, PARENT_FUNC, CHILD_FUNC) \
+    ((void) (struct { void (*prepare_func) (void); \
+                      void (*parent_func) (void); \
+                      void (*child_func) (void); }) \
+            { (PREPARE_FUNC), (PARENT_FUNC), (CHILD_FUNC) }, \
+     0)
 
 #endif
 

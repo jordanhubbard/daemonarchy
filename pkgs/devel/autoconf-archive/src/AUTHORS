@@ -1,4 +1,4 @@
-# Copyright (c) 2024 Autoconf Archive Maintainers <autoconf-archive-maintainers@gnu.org>
+# Copyright (c) 2026 Autoconf Archive Maintainers <autoconf-archive-maintainers@gnu.org>
 #
 # Copying and distribution of this file, with or without modification, are
 # permitted in any medium without royalty provided the copyright notice and this
@@ -7,12 +7,14 @@
 2015, 2016 Philip Withnall
 2016 Endless Mobile, Inc.; contributed by Philip Chimento
 2016 Philip Withnall
+2018 Bastien Roucariès
 2018 Krzesimir Nowak
 2018 Reini Urban
 2022 Ricardo Wurmus
 2022, 2023, 2024 Olly Betts
 2023 Daniel Amelang
 2023 Reini Urban
+2024 Jörn Heusipp
 Aaron Griffith
 Adam Chyla
 Adam Chyła
@@ -34,6 +36,7 @@ Alexander Pletzer
 Alexandre Duret-Lutz
 Alexey Kopytov
 Alexey Sokolov
+Alexis Lothoré
 Allan Caffee
 Anders Kaseorg
 Andreas Oberritter
@@ -55,6 +58,7 @@ Batchyx
 Ben Bergen
 Ben Small
 Ben Stanley
+Benjamin Drung
 Benjamin Eikel
 Benjamin Green
 Benjamin Kosnik
@@ -102,6 +106,7 @@ Daniel Casimiro
 Daniel Muellner
 Daniel Müllner
 Daniel Richard G.
+Daniel Scherzer
 Daniel Trebbien
 Dave Benson
 Dave Nicolson
@@ -155,6 +160,7 @@ Geoffrey M. Oxberry
 Gerald Point
 Gianfranco Costamagna
 Gilles Espinasse
+Gilles Filippini
 Gleen Salmon
 Google Inc.; contributed by Alexey Sokolov
 Gordon Byrnes
@@ -168,6 +174,7 @@ Helmut Grohne
 Henrik Bengtsson
 Henrik Uhrenholt
 Hib Eris
+Hood Chatham
 Horst Knorr
 Ignacy Gawedzki
 Ignacy Gawędzki
@@ -175,6 +182,7 @@ Igor Cota
 Igor Gnatenko
 Ilguiz Latypov
 Ilya Etingof
+Ismael Luceno
 Jaap Eldering
 James Cowgill
 James Morris
@@ -197,6 +205,7 @@ Jim Meyering
 Jimmy Jazz
 Joel Frederico
 Joel Smith
+Joel Uckelman
 John Darrington
 John Peterson
 John Stumpo
@@ -218,6 +227,7 @@ Julian Ospald
 Julian Taylor
 Jörn Heusipp
 Kaelin Colclasure
+Kang-Che Sung
 Karl Wette
 Karl-Johan Alm
 Karlson2k
@@ -228,6 +238,7 @@ Kevin L. Mitchell
 Kevin Locke
 Kip
 Kip Warner
+Kipp Cannon
 Kirill A. Korinskiy
 Krzesimir Nowak
 Krzysztof Burghardt
@@ -261,6 +272,7 @@ Matthew D. Langston
 Matthew Mueller
 Matthew William Cox
 Matthieu Schaller
+Matwey V. Kornilov
 Max Horn
 Max Satula
 Maximilian Heinzler
@@ -319,6 +331,7 @@ Paul Norman
 Paul Wise
 Pauli Nieminen
 Pavel Roskin
+Pavel Stehule
 Perceval Anichini
 Pete Greenwell
 Peter Adolphs
@@ -339,6 +352,7 @@ Rafael Laboissiere
 Rafael de Lucena Valle
 Rafal Rzepecki
 Rafał Rzepecki
+Rainer Orth
 Ralf Habacker
 Ralf Wildenhues
 Reinhard Prix
@@ -351,6 +365,7 @@ Riccardo Murri
 Richard B Winters
 Richard Henderson
 Richard Winters
+Rob Menke
 Robert White
 Robert van Engelen
 Roman Rybalko
@@ -373,6 +388,7 @@ Sebastian Hegler
 Sebastian Huber
 Sebastian Waschik
 Sergio Belkin
+Simon Josefsson
 Simon Marchi
 Simon McVittie
 Sjors Provoost
@@ -456,6 +472,7 @@ gmbonnet
 karypid
 kedzie
 mathar
+okbob@github.com
 raf
 ryanvm
 stes

@@ -1,10 +1,29 @@
 /* SPDX-License-Identifier: MIT */
 /* Copyright © 2022-present Max Bachmann */
 
-#include <rapidfuzz/distance/Jaro.hpp>
+#include "rapidfuzz/distance/Jaro.hpp"
+#include <limits>
 
 namespace rapidfuzz {
 namespace detail {
+
+static inline double jaro_winkler_add_prefix(double Sim, size_t prefix, double prefix_weight)
+{
+    if (Sim > 0.7) {
+        // avoid fma
+        double prefix_sim = static_cast<double>(prefix) * prefix_weight;
+        double bonus = prefix_sim * (1.0 - Sim);
+        Sim += bonus;
+        Sim = std::min(Sim, 1.0);
+    }
+    return Sim;
+}
+
+static inline double cutoff_jaro_winkler_to_jaro(double score_cutoff, double prefix_sim)
+{
+    double jaro_cutoff = (prefix_sim - score_cutoff) / (prefix_sim - 1.0);
+    return jaro_cutoff - 3.0 * std::numeric_limits<double>::epsilon() / (1.0 - prefix_sim);
+}
 
 template <typename InputIt1, typename InputIt2>
 double jaro_winkler_similarity(const Range<InputIt1>& P, const Range<InputIt2>& T, double prefix_weight,
@@ -26,14 +45,11 @@ double jaro_winkler_similarity(const Range<InputIt1>& P, const Range<InputIt2>& 
         if (prefix_sim >= 1.0)
             jaro_score_cutoff = 0.7;
         else
-            jaro_score_cutoff = std::max(0.7, (prefix_sim - jaro_score_cutoff) / (prefix_sim - 1.0));
+            jaro_score_cutoff = std::max(0.7, cutoff_jaro_winkler_to_jaro(jaro_score_cutoff, prefix_sim));
     }
 
     double Sim = jaro_similarity(P, T, jaro_score_cutoff);
-    if (Sim > 0.7) {
-        Sim += static_cast<double>(prefix) * prefix_weight * (1.0 - Sim);
-        Sim = std::min(Sim, 1.0);
-    }
+    Sim = jaro_winkler_add_prefix(Sim, prefix, prefix_weight);
 
     return (Sim >= score_cutoff) ? Sim : 0;
 }
@@ -58,14 +74,11 @@ double jaro_winkler_similarity(const BlockPatternMatchVector& PM, const Range<In
         if (prefix_sim >= 1.0)
             jaro_score_cutoff = 0.7;
         else
-            jaro_score_cutoff = std::max(0.7, (prefix_sim - jaro_score_cutoff) / (prefix_sim - 1.0));
+            jaro_score_cutoff = std::max(0.7, cutoff_jaro_winkler_to_jaro(jaro_score_cutoff, prefix_sim));
     }
 
     double Sim = jaro_similarity(PM, P, T, jaro_score_cutoff);
-    if (Sim > 0.7) {
-        Sim += static_cast<double>(prefix) * prefix_weight * (1.0 - Sim);
-        Sim = std::min(Sim, 1.0);
-    }
+    Sim = jaro_winkler_add_prefix(Sim, prefix, prefix_weight);
 
     return (Sim >= score_cutoff) ? Sim : 0;
 }

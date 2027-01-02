@@ -74,13 +74,30 @@
 #define _XCR_XFEATURE_ENABLED_MASK 0
 #endif
 
-#define _XCR_XMM_AND_YMM_STATE_ENABLED_BY_OS 0x6
+#define bit_XMM      (1 << 1)
+#define bit_YMM      (1 << 2)
+#define bit_OPMASK   (1 << 5)
+#define bit_ZMM      (1 << 6)
+#define bit_HIGH_ZMM (1 << 7)
+
+#define _XCR_XMM_AND_YMM_STATE_ENABLED_BY_OS (bit_XMM | bit_YMM)
+
+#define _AVX_512_ENABLED_BY_OS (bit_XMM | bit_YMM | bit_OPMASK | bit_ZMM | bit_HIGH_ZMM)
+
 #endif
 
-// Function declarations:
-#define BASE64_CODEC_FUNCS(arch)	\
-	BASE64_ENC_FUNCTION(arch);	\
-	BASE64_DEC_FUNCTION(arch);	\
+// Function declarations.
+#define BASE64_CODEC_FUNCS(arch) \
+	extern void base64_stream_encode_ ## arch (struct base64_state *state,    \
+	                                           const char          *src,      \
+	                                           size_t               src_len,  \
+	                                           char                *dst,      \
+	                                           size_t              *dst_len); \
+	extern int  base64_stream_decode_ ## arch (struct base64_state *state,    \
+	                                           const char          *src,      \
+	                                           size_t               src_len,  \
+	                                           char                *dst,      \
+	                                           size_t              *dst_len); \
 
 BASE64_CODEC_FUNCS(avx512)
 BASE64_CODEC_FUNCS(avx2)
@@ -99,7 +116,7 @@ codec_choose_forced (struct codec *codec, int flags)
 	// always allow it, even if the codec is a no-op.
 	// For testing purposes.
 
-	if (!(flags & 0xFFFF)) {
+	if (!(flags & BASE64_FLAGS_ARCH_MASK)) {
 		return false;
 	}
 
@@ -154,13 +171,13 @@ codec_choose_forced (struct codec *codec, int flags)
 static bool
 codec_choose_arm (struct codec *codec)
 {
-#if (defined(__ARM_NEON__) || defined(__ARM_NEON)) && ((defined(__aarch64__) && HAVE_NEON64) || HAVE_NEON32)
+#if HAVE_NEON64 || ((defined(__ARM_NEON__) || defined(__ARM_NEON)) && HAVE_NEON32)
 
 	// Unfortunately there is no portable way to check for NEON
 	// support at runtime from userland in the same way that x86
-	// has cpuid, so just stick to the compile-time configuration:
+	// has cpuid, so just stick to the compile-time configuration.
 
-	#if defined(__aarch64__) && HAVE_NEON64
+	#if HAVE_NEON64
 	codec->enc = base64_stream_encode_neon64;
 	codec->dec = base64_stream_decode_neon64;
 	#else
@@ -210,7 +227,7 @@ codec_choose_x86 (struct codec *codec)
 			xcr_mask = _xgetbv(_XCR_XFEATURE_ENABLED_MASK);
 			if ((xcr_mask & _XCR_XMM_AND_YMM_STATE_ENABLED_BY_OS) == _XCR_XMM_AND_YMM_STATE_ENABLED_BY_OS) { // check multiple bits at once
 				#if HAVE_AVX512
-				if (max_level >= 7) {
+				if (max_level >= 7 && ((xcr_mask & _AVX_512_ENABLED_BY_OS) == _AVX_512_ENABLED_BY_OS)) {
 					__cpuid_count(7, 0, eax, ebx, ecx, edx);
 					if ((ebx & bit_AVX512vl) && (ecx & bit_AVX512vbmi)) {
 						codec->enc = base64_stream_encode_avx512;
@@ -243,7 +260,7 @@ codec_choose_x86 (struct codec *codec)
 	#endif
 
 	#if HAVE_SSE42
-	// Check for SSE42 support:
+	// Check for SSE42 support.
 	if (max_level >= 1) {
 		__cpuid(1, eax, ebx, ecx, edx);
 		if (ecx & bit_SSE42) {
@@ -255,7 +272,7 @@ codec_choose_x86 (struct codec *codec)
 	#endif
 
 	#if HAVE_SSE41
-	// Check for SSE41 support:
+	// Check for SSE41 support.
 	if (max_level >= 1) {
 		__cpuid(1, eax, ebx, ecx, edx);
 		if (ecx & bit_SSE41) {
@@ -267,7 +284,7 @@ codec_choose_x86 (struct codec *codec)
 	#endif
 
 	#if HAVE_SSSE3
-	// Check for SSSE3 support:
+	// Check for SSSE3 support.
 	if (max_level >= 1) {
 		__cpuid(1, eax, ebx, ecx, edx);
 		if (ecx & bit_SSSE3) {
@@ -288,18 +305,20 @@ codec_choose_x86 (struct codec *codec)
 void
 codec_choose (struct codec *codec, int flags)
 {
-	// User forced a codec:
+	// Check if the user forced a codec through the flags.
 	if (codec_choose_forced(codec, flags)) {
 		return;
 	}
 
-	// Runtime feature detection:
+	// Do runtime feature detection.
 	if (codec_choose_arm(codec)) {
 		return;
 	}
 	if (codec_choose_x86(codec)) {
 		return;
 	}
+
+	// Fall back on the plain integer codec, which is always available.
 	codec->enc = base64_stream_encode_plain;
 	codec->dec = base64_stream_decode_plain;
 }

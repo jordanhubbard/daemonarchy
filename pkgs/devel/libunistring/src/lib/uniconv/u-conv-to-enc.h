@@ -79,7 +79,7 @@ FUNC (const char *tocode,
   return result;
 #else
   uint8_t tmpbuf[4096];
-  size_t tmpbufsize = SIZEOF (tmpbuf);
+  size_t tmpbufsize = countof (tmpbuf);
   uint8_t *utf8_src = U_TO_U8 (src, srclen, tmpbuf, &tmpbufsize);
   if (utf8_src == NULL)
     return NULL;
@@ -136,7 +136,10 @@ FUNC (const char *tocode,
          incomplete sequence of units at the end.  */
       if (iunit < srclen)
         {
-          offsets[iunit] = *lengthp;
+          /* NOT
+               offsets[iunit] = *lengthp;
+             because the caller expects that all assigned offsets[i]
+             are < *lengthp.  */
           if (!(U_MBLEN (src + iunit, srclen - iunit) < 0))
             abort ();
         }

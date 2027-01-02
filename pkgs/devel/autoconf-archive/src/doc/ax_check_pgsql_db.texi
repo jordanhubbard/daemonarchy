@@ -58,6 +58,13 @@ You can then call the macro like this:
   AX_CHECK_PGSQL_DB([$pg_db], [$pg_user], [$pg_host], [$pg_password], [AC_MSG_ERROR([We need a database connection!])])
 @end smallexample
 
+@majorheading Bugs
+
+Connection values are interpolated into a command string that is then
+expanded without quoting. A database name, username, host, or password
+containing whitespace is split, and wildcard characters may be expanded
+by the shell if matching files exist. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

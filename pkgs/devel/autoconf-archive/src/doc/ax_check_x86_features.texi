@@ -31,6 +31,13 @@ out if the compiler doesn't has these builtins.
 See also AX_GCC_X86_CPU_SUPPORTS, which is the actual macro that perform
 the checks for the instruction sets.
 
+@majorheading Bugs
+
+ACTION-IF-NOT-FOUND is executed unconditionally after ACTION-IF-FOUND
+(or the default CFLAGS update). A failure action that aborts configure
+therefore runs even when processor features were detected. [Rating:
+major]
+
 @majorheading Source Code
 
 Download the

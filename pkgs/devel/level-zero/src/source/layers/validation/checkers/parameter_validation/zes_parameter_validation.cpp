@@ -2,7 +2,7 @@
  * ***THIS FILE IS GENERATED. ***
  * See param.cpp.mako for modifications
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -61,6 +61,22 @@ namespace validation_layer
             return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
 
         return ParameterValidation::validateExtensions(pDriverProperties);
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesDriverGetApiVersionPrologue(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        zes_api_version_t* pVersion                     ///< [out] api version
+        )
+    {
+        if( nullptr == hDriver )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pVersion )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
     }
 
 
@@ -832,7 +848,7 @@ namespace validation_layer
         if( nullptr == hDevice )
             return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
 
-        if( 0x1ffff < events )
+        if( 0x3ffff < events )
             return ZE_RESULT_ERROR_INVALID_ENUMERATION;
 
         return ZE_RESULT_SUCCESS;
@@ -926,7 +942,7 @@ namespace validation_layer
         if( nullptr == hDriver )
             return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
 
-        if( 0x1ffff < events )
+        if( 0x3ffff < events )
             return ZE_RESULT_ERROR_INVALID_ENUMERATION;
 
         return ZE_RESULT_SUCCESS;
@@ -1825,6 +1841,48 @@ namespace validation_layer
     {
         if( nullptr == hMemory )
             return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pBandwidth )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesMemoryBandwidthSampleGetPrologue(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of the buffer pointed to by `pSample`.
+        void* pSample                                   ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+        )
+    {
+        if( nullptr == hMemory )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pSample )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesMemoryBandwidthSampleCalculatePrologue(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of each of the two samples.
+        const void* pSampleStart,                       ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+        const void* pSampleEnd,                         ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+        zes_mem_bandwidth_sample_result_t* pBandwidth   ///< [in,out] will contain the bandwidth between the samples.
+        )
+    {
+        if( nullptr == hMemory )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pSampleStart )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        if( nullptr == pSampleEnd )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
 
         if( nullptr == pBandwidth )
             return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
@@ -3113,6 +3171,22 @@ namespace validation_layer
 
 
     ze_result_t
+    ZESParameterValidation::zesDeviceGetPowerEventReasonExtPrologue(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        zes_device_power_event_reason_ext_t* pReason    ///< [in,out] Will contain the reason(s) for the pending power event.
+        )
+    {
+        if( nullptr == hDevice )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pReason )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
     ZESParameterValidation::zesDeviceGetHealthStatusExtPrologue(
         zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
         zes_device_health_status_ext_t* pHealth         ///< [out] Current health status of the device.
@@ -3326,6 +3400,204 @@ namespace validation_layer
         )
     {
         if( nullptr == hInfoLogInstance )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextCreateExtPrologue(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the records are read from
+        zes_info_log_decoder_context_handle_t* phDecoderContext ///< [out] handle of the decoder context that was created.
+        )
+    {
+        if( nullptr == hInfoLog )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == phDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextGetFieldInfoExtPrologue(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of fields that can be decoded.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                        ///< if count is greater than the number of fields that can be decoded,
+                                                        ///< then the driver shall update the value with the correct number of fields.
+        zes_info_log_decodable_field_info_ext_t* pFieldInfos///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                        ///< element per field.
+                                                        ///< if count is less than the number of fields that can be decoded, then
+                                                        ///< the driver shall only retrieve that number of descriptors.
+        )
+    {
+        if( nullptr == hDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pCount )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextDecodeStartExtPrologue(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t size,                                  ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                        ///< `*pSize` by the read or peek call
+        const uint8_t* pBuffer,                         ///< [in][optional][range(0, size)] the record data, as returned in
+                                                        ///< `pBuffer` by the read or peek call
+        uint32_t recordCount,                           ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                        ///< the read or peek call
+        const zes_info_log_metadata_ext_t* pDescriptors ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                        ///< each record, as returned in `pDescriptors` by the read or peek call
+        )
+    {
+        if( nullptr == hDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextReadFieldExtPrologue(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context, which must be decoding a batch
+        uint32_t fieldId,                               ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                        ///< ::zes_info_log_decodable_field_info_ext_t
+        uint32_t recordId,                              ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                        ///< ::zesInfoLogDecoderContextDecodeStartExt
+        void* pOutBuffer,                               ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                        ///< the field
+        size_t bufferLen,                               ///< [in] size, in bytes, of `pOutBuffer`
+        size_t* pBytesCopied                            ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                        ///< the driver shall update the value with zero when the record does not
+                                                        ///< carry the field.
+        )
+    {
+        if( nullptr == hDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pOutBuffer )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        if( nullptr == pBytesCopied )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextDecodeStopExtPrologue(
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in] handle of the decoder context
+        )
+    {
+        if( nullptr == hDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesInfoLogDecoderContextDeleteExtPrologue(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the decoder context was created from
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in][release] handle of the decoder context to delete
+        )
+    {
+        if( nullptr == hInfoLog )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == hDecoderContext )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesDriverGetPciDevicePropertiesPrologue(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of PCI devices.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of PCI devices supported by the driver.
+                                                        ///< if count is greater than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall update the value with the correct number
+                                                        ///< of PCI devices supported by the driver.
+        zes_driver_pci_device_properties_t* pProperties ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                        ///< if count is less than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall only retrieve that number of PCI device properties.
+        )
+    {
+        if( nullptr == hDriver )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pCount )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ParameterValidation::validateExtensions(pProperties);
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesDeviceGetMemoryPageOfflineStateExtPrologue(
+        zes_device_handle_t hDevice,                    ///< [in] handle of the device
+        uint64_t* pCount,                               ///< [in,out] pointer to the number of memory pages.
+                                                        ///< if *pCount is zero, then the driver shall update the value with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+                                                        ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                        ///< memory pages.
+                                                        ///< if *pCount is greater than the number of memory pages that are offline
+                                                        ///< or pending offline, then the driver shall update *pCount with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+        zes_device_page_info_ext_t* pPageInfo           ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                        ///< if *pCount is less than the number of memory pages that are offline or
+                                                        ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                        ///< Caller must initialize stype for each element in the array.
+        )
+    {
+        if( nullptr == hDevice )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pCount )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesDeviceRasGetCperOnQueryExtPrologue(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t* pEnabled                             ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                        ///< is queried.
+        )
+    {
+        if( nullptr == hDevice )
+            return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
+
+        if( nullptr == pEnabled )
+            return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+        return ZE_RESULT_SUCCESS;
+    }
+
+
+    ze_result_t
+    ZESParameterValidation::zesDeviceRasSetCperOnQueryExtPrologue(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t enable                                ///< [in] true to enable, false to disable the generation of a CPER log
+                                                        ///< record when a RAS error counter is queried.
+        )
+    {
+        if( nullptr == hDevice )
             return ZE_RESULT_ERROR_INVALID_NULL_HANDLE;
 
         return ZE_RESULT_SUCCESS;

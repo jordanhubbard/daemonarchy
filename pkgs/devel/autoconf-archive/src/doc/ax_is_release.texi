@@ -39,6 +39,13 @@ take the following values:
 
 Other policies may be added in future.
 
+@majorheading Bugs
+
+Private shell variables such as micro_version and minor_version lack an
+ax_ prefix. They share configure's shell namespace with callers and
+other macros, so they may collide with variables of the same name. These
+variables should use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

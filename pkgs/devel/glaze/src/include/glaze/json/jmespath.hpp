@@ -474,8 +474,11 @@ namespace glz
             return false;
          };
 
-         const int32_t start_idx = decomposed_key.start.value_or(0);
-         const int32_t end_idx = decomposed_key.end.value_or((std::numeric_limits<int32_t>::max)());
+         // Indices are 64-bit so start_idx + I cannot wrap for a start near INT32_MAX, and an
+         // omitted end is unbounded so such a start reports a missing element like any other.
+         const int64_t start_idx = decomposed_key.start.value_or(0);
+         const int64_t end_idx =
+            decomposed_key.end.has_value() ? *decomposed_key.end : (std::numeric_limits<int64_t>::max)();
 
          if (at_end()) return;
          if (*it == ']') {
@@ -483,7 +486,7 @@ namespace glz
             return;
          }
 
-         int32_t current_index = 0;
+         int64_t current_index = 0;
 
          // Iterate tuple elements
          using TupleType = std::decay_t<T>;
@@ -492,7 +495,7 @@ namespace glz
          for_each<N>([&]<size_t I>() {
             if (bool(ctx.error)) return;
 
-            int32_t target_idx = start_idx + I;
+            const int64_t target_idx = start_idx + int64_t(I);
 
             // If target is beyond the slice request
             if (target_idx >= end_idx) {
@@ -728,10 +731,12 @@ namespace glz
             }
             else if (step_idx > 0) {
                // Positive step compacts in place: the write index never overtakes the
-               // read index, so every read stays within the live range.
+               // read index, so every read stays within the live range. The index is
+               // stepped in 64 bits: a step larger than the range left (e.g. [1::2147483647])
+               // would overflow int32 and wrap to a negative index.
                std::size_t dest = 0;
-               for (int32_t i = start_idx; i < end_idx; i += step_idx) {
-                  value[dest++] = std::move(value[i]);
+               for (int64_t i = start_idx; i < end_idx; i += step_idx) {
+                  value[dest++] = std::move(value[size_t(i)]);
                }
                value.resize(dest);
             }
@@ -741,8 +746,8 @@ namespace glz
                // wrap_index already clamps start_idx to at most size-1 and end_idx to at
                // least -1, so every read below stays within [0, size).
                std::decay_t<T> result;
-               for (int32_t i = start_idx; i > end_idx; i += step_idx) {
-                  result.emplace_back(std::move(value[i]));
+               for (int64_t i = start_idx; i > end_idx; i += step_idx) {
+                  result.emplace_back(std::move(value[size_t(i)]));
                }
                value = std::move(result);
             }
@@ -821,14 +826,13 @@ namespace glz
       static constexpr auto tokens = jmespath::tokenize_as_array<S>();
       static constexpr auto N = tokens.size();
 
-      constexpr bool use_padded = resizable<Buffer> && non_const_buffer<Buffer> && !check_disable_padding(Options);
+      // The readers bound their own fixed width loads against `end`, so there is nothing here for
+      // a padded buffer to protect and the caller's buffer is left alone. It also puts `end` back
+      // where it belongs: the padding used to be counted as part of the document, because the
+      // iterators were taken after the buffer had already grown. What that padding also supplied,
+      // and what this has to keep supplying, is the terminator `null_terminated` asserts.
+      static constexpr auto Opts = parse_opts_for<Options, Buffer>();
 
-      static constexpr auto Opts = use_padded ? is_padded_on<Options>() : is_padded_off<Options>();
-
-      if constexpr (use_padded) {
-         // Pad the buffer for SWAR
-         buffer.resize(buffer.size() + padding_bytes);
-      }
       auto p = read_iterators<Opts>(buffer);
       auto it = p.first;
       auto end = p.second;
@@ -955,14 +959,29 @@ namespace glz
                      ++it;
                   }
                }
+
+               // The loop above can also end by running out of buffer, which is not a decision --
+               // it is the document being cut short of the key. Saying so here is what stops the
+               // next token starting its own scan from `end`; the runtime overload below has
+               // always had this and the compile-time one did not, because the padding used to
+               // keep `end` far enough away for the loop to fail on a '\0' instead.
+               if (not bool(ctx.error)) [[unlikely]] {
+                  ctx.error = (it == end) ? error_code::unexpected_end : error_code::key_not_found;
+               }
             }
          });
       }
 
-      if constexpr (use_padded) {
-         // Restore the original buffer state
-         buffer.resize(buffer.size() - padding_bytes);
+      // end_reached is the bounded readers' way of saying "the buffer ran out here", and it is
+      // internal: glz::read settles it against the nesting depth before returning. This walks the
+      // document by matching braces rather than by entering depth, so there is no depth to settle
+      // against -- but there is nothing to settle either. Reaching the end of the buffer with a
+      // path still to navigate, or a value still to finish, is a truncated document every time.
+      if (ctx.error == error_code::end_reached) [[unlikely]] {
+         ctx.error = error_code::unexpected_end;
       }
+      // A partial read of the selected value is a completed one; see settle_partial_read_complete.
+      settle_partial_read_complete(ctx);
 
       return {size_t(it - start), ctx.error, ctx.custom_error_message};
    }
@@ -1003,13 +1022,13 @@ namespace glz
       const auto& tokens = expression.tokens;
       const auto N = tokens.size();
 
-      constexpr bool use_padded = resizable<Buffer> && non_const_buffer<Buffer> && !check_disable_padding(Options);
-      static constexpr auto Opts = use_padded ? is_padded_on<Options>() : is_padded_off<Options>();
+      // The readers bound their own fixed width loads against `end`, so there is nothing here for
+      // a padded buffer to protect and the caller's buffer is left alone. It also puts `end` back
+      // where it belongs: the padding used to be counted as part of the document, because the
+      // iterators were taken after the buffer had already grown. What that padding also supplied,
+      // and what this has to keep supplying, is the terminator `null_terminated` asserts.
+      static constexpr auto Opts = parse_opts_for<Options, Buffer>();
 
-      if constexpr (use_padded) {
-         // Pad the buffer for SWAR
-         buffer.resize(buffer.size() + padding_bytes);
-      }
       auto p = read_iterators<Opts>(buffer);
       auto it = p.first;
       auto end = p.second;
@@ -1152,10 +1171,16 @@ namespace glz
          }
       }
 
-      if constexpr (use_padded) {
-         // Restore the original buffer state
-         buffer.resize(buffer.size() - padding_bytes);
+      // end_reached is the bounded readers' way of saying "the buffer ran out here", and it is
+      // internal: glz::read settles it against the nesting depth before returning. This walks the
+      // document by matching braces rather than by entering depth, so there is no depth to settle
+      // against -- but there is nothing to settle either. Reaching the end of the buffer with a
+      // path still to navigate, or a value still to finish, is a truncated document every time.
+      if (ctx.error == error_code::end_reached) [[unlikely]] {
+         ctx.error = error_code::unexpected_end;
       }
+      // A partial read of the selected value is a completed one; see settle_partial_read_complete.
+      settle_partial_read_complete(ctx);
 
       return {size_t(it - start), ctx.error, ctx.custom_error_message};
    }

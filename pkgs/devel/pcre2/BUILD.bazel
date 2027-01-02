@@ -1,4 +1,4 @@
-# pcre2 10.49 (cmake). Replaces the port devel/pcre2. 8/16/32-bit libraries, JIT, static and shared, no libz/libbz2/libedit/readline support (port defaults without the optional ones).
+# pcre2 10.50 (cmake). Replaces the port devel/pcre2. 8/16/32-bit libraries, JIT, static and shared, no libz/libbz2/libedit/readline support (port defaults without the optional ones).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "pcre2",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "10.49",
+    version = "10.50",
 )

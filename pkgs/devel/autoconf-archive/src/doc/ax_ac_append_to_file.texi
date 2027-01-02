@@ -9,8 +9,9 @@ AX_AC_APPEND_TO_FILE([FILE],[DATA])
 
 @majorheading Description
 
-Appends the specified data to the specified Autoconf is run. If you want
-to append to a file when configure is run use AX_APPEND_TO_FILE instead.
+Appends the specified data to the specified file when Autoconf is run.
+If you want to append to a file when configure is run, use
+AX_APPEND_TO_FILE instead.
 
 @majorheading Source Code
 

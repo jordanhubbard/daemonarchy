@@ -1,6 +1,11 @@
 @node ax_python_config_var
 @unnumberedsec ax_python_config_var
 
+@majorheading Obsolete Macro
+
+This macro uses Python 2 syntax and the distutils module, so it does not
+work with Python 3. Use AX_PYTHON_DEVEL instead.
+
 @majorheading Synopsis
 
 @smallexample
@@ -46,6 +51,22 @@ AC_CHECK_PROG(PYTHON, python, python) will be run.
 
 [1]
 http://www.python.org/doc/current/dist/module-distutils.sysconfig.html
+
+@majorheading Bugs
+
+(1) All three queries use Python 2 print statements. With Python 3 they
+fail with SyntaxError, so the configuration values and paths cannot be
+retrieved. [Rating: broken]
+
+(2) The error paths in AX_PYTHON_CONFIG_H and AX_PYTHON_MAKEFILE use
+py_error = "yes" instead of an assignment. The shell tries to execute
+py_error and the macro can report a failed query as success. [Rating:
+major]
+
+(3) Private shell variables such as py_error and pyval lack an ax_
+prefix. They share configure's shell namespace with callers and other
+macros, so they may collide with variables of the same name. These
+variables should use macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

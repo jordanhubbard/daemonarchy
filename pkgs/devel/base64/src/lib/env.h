@@ -56,12 +56,6 @@
 #  error BASE64_WORDSIZE_NOT_DEFINED
 #endif
 
-// End-of-file definitions.
-// Almost end-of-file when waiting for the last '=' character:
-#define BASE64_AEOF 1
-// End-of-file when stream end has been reached or invalid input provided:
-#define BASE64_EOF 2
-
 // GCC 7 defaults to issuing a warning for fallthrough in switch statements,
 // unless the fallthrough cases are marked with an attribute. As we use
 // fallthrough deliberately, define an alias for the attribute:
@@ -69,6 +63,16 @@
 #  define BASE64_FALLTHROUGH  __attribute__((fallthrough));
 #else
 #  define BASE64_FALLTHROUGH
+#endif
+
+// Declare macros to ensure that functions that are intended to be inlined, are
+// actually inlined, even when no optimization is applied. A lot of inner loop
+// code is factored into separate functions for reasons of readability, but
+// that code should always be inlined (and optimized) in the main loop.
+#ifdef _MSC_VER
+#  define BASE64_FORCE_INLINE	__forceinline
+#else
+#  define BASE64_FORCE_INLINE  inline __attribute__((always_inline))
 #endif
 
 #endif	// BASE64_ENV_H

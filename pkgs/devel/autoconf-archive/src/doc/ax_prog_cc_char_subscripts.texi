@@ -18,6 +18,13 @@ Currently this macro knows about GCC. hopefully will evolve to use:
 Solaris C compiler, Digital Unix C compiler, C for AIX Compiler, HP-UX C
 compiler, and IRIX C compiler.
 
+@majorheading Bugs
+
+Private shell variables such as hard and msg lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

@@ -26,6 +26,6 @@ rm -rf "$TMPDIR"
     pname = "re2",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "20251105",
+    version = "20261208",
     deps = ["//pkgs/devel/abseil"],
 )

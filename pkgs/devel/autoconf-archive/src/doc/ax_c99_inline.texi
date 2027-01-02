@@ -13,6 +13,13 @@ This macro defines HAVE_C99_INLINE if the C compiler supports "inline"
 and "extern inline" correctly. An application may replace "inline" with
 "static inline" as a workaround for older compilers.
 
+@majorheading Bugs
+
+Expansion ends with a standalone semicolon outside the macro definition.
+In the usual aclocal workflow it is discarded, but if the file is
+m4_include'd after AC_INIT, the semicolon ends up in configure and
+causes a shell syntax error. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

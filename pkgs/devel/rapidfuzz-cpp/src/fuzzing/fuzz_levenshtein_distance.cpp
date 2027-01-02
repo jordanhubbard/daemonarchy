@@ -15,7 +15,7 @@ void validate_simd(const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s
     size_t count = s1.size() / MaxLen + ((s1.size() % MaxLen) != 0);
     if (count == 0) return;
 
-    rapidfuzz::experimental::MultiLevenshtein<MaxLen> scorer(count);
+    rapidfuzz::experimental::MultiLevenshteinShort<MaxLen> scorer(count);
 
     std::vector<std::vector<uint8_t>> strings;
 
@@ -52,6 +52,50 @@ void validate_simd(const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s
 #endif
 }
 
+static void validate_simd_long(const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s2)
+{
+#ifdef RAPIDFUZZ_SIMD
+    static const size_t chunk_lens[] = {64, 65, 1, 130, 63, 200, 127, 128, 0, 192};
+
+    std::vector<std::vector<uint8_t>> strings;
+    size_t longest = 0;
+    size_t pos = 0;
+    for (size_t i = 0; pos < s1.size(); ++i) {
+        size_t len = std::min(chunk_lens[i % (sizeof(chunk_lens) / sizeof(chunk_lens[0]))], s1.size() - pos);
+        strings.emplace_back(s1.begin() + static_cast<ptrdiff_t>(pos),
+                             s1.begin() + static_cast<ptrdiff_t>(pos + len));
+        longest = std::max(longest, len);
+        pos += len;
+    }
+    if (strings.empty()) return;
+
+    rapidfuzz::experimental::MultiLevenshteinLong scorer(strings.size(), longest);
+    for (const auto& s : strings)
+        scorer.insert(s);
+
+    std::vector<size_t> results(scorer.result_count());
+    size_t max = std::numeric_limits<size_t>::max();
+    for (size_t cutoff : {max, size_t(0), size_t(5), size_t(40), s2.size() / 2}) {
+        scorer.distance(&results[0], results.size(), s2, cutoff);
+        for (size_t i = 0; i < strings.size(); ++i) {
+            size_t expected = rapidfuzz::levenshtein_distance(strings[i], s2, {1, 1, 1}, cutoff);
+            if (expected != results[i]) {
+                print_seq("s1: ", strings[i]);
+                print_seq("s2: ", s2);
+                throw std::logic_error(
+                    std::string("levenshtein distance using blockwise simd failed (score_cutoff = ") +
+                    std::to_string(cutoff) + std::string(", reference_score = ") + std::to_string(expected) +
+                    std::string(", score = ") + std::to_string(results[i]) + std::string(", i = ") +
+                    std::to_string(i) + ")");
+            }
+        }
+    }
+#else
+    (void)s1;
+    (void)s2;
+#endif
+}
+
 void validate_distance(size_t reference_dist, const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s2,
                        size_t score_cutoff)
 {
@@ -66,11 +110,69 @@ void validate_distance(size_t reference_dist, const std::vector<uint8_t>& s1, co
                                std::to_string(reference_dist) + std::string(", score = ") +
                                std::to_string(dist) + ")");
     }
+}
+
+/* validates a pair for the boundary cutoffs and a dense range of small cutoffs, in both directions */
+static void validate_pair(const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s2, bool dense)
+{
+    size_t reference_dist = rapidfuzz_reference::levenshtein_distance(s1, s2);
+
+    for (size_t cutoff : interesting_cutoffs(reference_dist, s1.size(), s2.size())) {
+        validate_distance(reference_dist, s1, s2, cutoff);
+        /* the distance is symmetric */
+        validate_distance(reference_dist, s2, s1, cutoff);
+    }
+
+    /* mbleven (< 4), small band, and banded implementation */
+    if (dense) {
+        for (size_t cutoff = 12; cutoff < 40; ++cutoff)
+            validate_distance(reference_dist, s1, s2, cutoff);
+    }
 
     validate_simd<8>(s1, s2);
     validate_simd<16>(s1, s2);
     validate_simd<32>(s1, s2);
     validate_simd<64>(s1, s2);
+    validate_simd_long(s1, s2);
+}
+
+static void validate_all_alphabets(const std::vector<uint8_t>& s1, const std::vector<uint8_t>& s2,
+                                   bool dense = false)
+{
+    validate_pair(s1, s2, dense);
+    for (uint8_t alphabet : {2, 3, 5})
+        validate_pair(reduce_alphabet(s1, alphabet), reduce_alphabet(s2, alphabet), false);
+}
+
+/*
+ * Pointers to the same character type use the diagonal transition algorithm for long strings with few
+ * differences. The iterator based API always uses the bit-parallel algorithms, which are validated against
+ * the reference implementation for shorter strings above.
+ */
+template <typename CharT>
+static void validate_long_pair(const std::vector<uint8_t>& narrow1, const std::vector<uint8_t>& narrow2)
+{
+    std::vector<CharT> s1 = widen<CharT>(narrow1);
+    std::vector<CharT> s2 = widen<CharT>(narrow2);
+    /* iterators of a deque are never converted to pointers, so they use the bit-parallel algorithms */
+    std::deque<CharT> ref1(s1.begin(), s1.end());
+    std::deque<CharT> ref2(s2.begin(), s2.end());
+    size_t reference_dist =
+        rapidfuzz::levenshtein_distance(ref1.begin(), ref1.end(), ref2.begin(), ref2.end());
+
+    for (size_t cutoff : interesting_cutoffs(reference_dist, s1.size(), s2.size())) {
+        size_t expected = reference_dist <= cutoff ? reference_dist : cutoff + 1;
+        size_t dist = rapidfuzz::levenshtein_distance(s1.data(), s1.data() + s1.size(), s2.data(),
+                                                      s2.data() + s2.size(), {1, 1, 1}, cutoff);
+        if (dist != expected) {
+            print_seq("s1: ", s1);
+            print_seq("s2: ", s2);
+            throw std::logic_error(std::string("levenshtein distance of pointers failed (score_cutoff = ") +
+                                   std::to_string(cutoff) + std::string(", reference_score = ") +
+                                   std::to_string(expected) + std::string(", score = ") +
+                                   std::to_string(dist) + ")");
+        }
+    }
 }
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -78,22 +180,23 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     std::vector<uint8_t> s1, s2;
     if (!extract_strings(data, size, s1, s2)) return 0;
 
-    size_t reference_dist = rapidfuzz_reference::levenshtein_distance(s1, s2);
+    /* independent strings */
+    validate_all_alphabets(s1, s2, true);
 
-    /* test mbleven */
-    for (size_t i = 0; i < 4; ++i)
-        validate_distance(reference_dist, s1, s2, i);
+    /* similar strings: s2 is used as edit script for s1, so the distance is small and the banded
+     * implementations are exercised with cutoffs close to the real distance */
+    validate_all_alphabets(s1, apply_edits(s1, s2));
 
-    /* test small band */
-    for (size_t i = 4; i < 32; ++i)
-        validate_distance(reference_dist, s1, s2, i);
+    /* few edits, mostly transpositions: narrow bands with the real distance as cutoff */
+    validate_all_alphabets(s1, apply_few_edits(s1, s2));
 
-    /* unrestricted */
-    validate_distance(reference_dist, s1, s2, std::numeric_limits<size_t>::max());
-
-    /* score_cutoff to trigger banded implementation */
-    validate_distance(reference_dist, s1, s2, s1.size() / 2);
-    validate_distance(reference_dist, s1, s2, s2.size() / 2);
+    /* long strings with few differences, which are handled by the diagonal transition algorithm */
+    for (const auto& pair : long_similar_pairs(s1, s2)) {
+        validate_long_pair<uint8_t>(pair.first, pair.second);
+        validate_long_pair<uint16_t>(pair.first, pair.second);
+        validate_long_pair<uint32_t>(pair.first, pair.second);
+        validate_simd_long(pair.first, pair.second);
+    }
 
     return 0;
 }

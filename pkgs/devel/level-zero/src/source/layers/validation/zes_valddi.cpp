@@ -101,6 +101,35 @@ namespace validation_layer
         context.logger->log_trace(oss.str());
         return result;
     }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDriverGetApiVersion(
+        ze_result_t result,
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        zes_api_version_t* pVersion                     ///< [out] api version
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDriverGetApiVersion(";
+        
+        
+        oss << "hDriver=";
+        oss << loader::to_string(hDriver);
+        
+        oss << ", ";
+        oss << "pVersion=";
+        // Dereference output parameter if not null and result is success
+        if (result == ZE_RESULT_SUCCESS && pVersion != nullptr) {
+            oss << loader::to_string(*pVersion);
+        } else {
+            oss << loader::to_string(pVersion);
+        }
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
         VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDriverGetExtensionProperties(
         ze_result_t result,
         zes_driver_handle_t hDriver,                    ///< [in] handle of the driver instance
@@ -2861,6 +2890,74 @@ namespace validation_layer
         context.logger->log_trace(oss.str());
         return result;
     }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesMemoryBandwidthSampleGet(
+        ze_result_t result,
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of the buffer pointed to by `pSample`.
+        void* pSample                                   ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesMemoryBandwidthSampleGet(";
+        
+        
+        oss << "hMemory=";
+        oss << loader::to_string(hMemory);
+        
+        oss << ", ";
+        oss << "sampleSize=";
+        oss << loader::to_string(sampleSize);
+        
+        oss << ", ";
+        oss << "pSample=";
+        oss << loader::to_string(pSample);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesMemoryBandwidthSampleCalculate(
+        ze_result_t result,
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of each of the two samples.
+        const void* pSampleStart,                       ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+        const void* pSampleEnd,                         ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+        zes_mem_bandwidth_sample_result_t* pBandwidth   ///< [in,out] will contain the bandwidth between the samples.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesMemoryBandwidthSampleCalculate(";
+        
+        
+        oss << "hMemory=";
+        oss << loader::to_string(hMemory);
+        
+        oss << ", ";
+        oss << "sampleSize=";
+        oss << loader::to_string(sampleSize);
+        
+        oss << ", ";
+        oss << "pSampleStart=";
+        oss << loader::to_string(pSampleStart);
+        
+        oss << ", ";
+        oss << "pSampleEnd=";
+        oss << loader::to_string(pSampleEnd);
+        
+        oss << ", ";
+        oss << "pBandwidth=";
+        oss << loader::to_string(pBandwidth);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
         VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceEnumPerformanceFactorDomains(
         ze_result_t result,
         zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
@@ -4863,6 +4960,30 @@ namespace validation_layer
         context.logger->log_trace(oss.str());
         return result;
     }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceGetPowerEventReasonExt(
+        ze_result_t result,
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        zes_device_power_event_reason_ext_t* pReason    ///< [in,out] Will contain the reason(s) for the pending power event.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDeviceGetPowerEventReasonExt(";
+        
+        
+        oss << "hDevice=";
+        oss << loader::to_string(hDevice);
+        
+        oss << ", ";
+        oss << "pReason=";
+        oss << loader::to_string(pReason);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
         VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceGetHealthStatusExt(
         ze_result_t result,
         zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
@@ -5199,6 +5320,341 @@ namespace validation_layer
         context.logger->log_trace(oss.str());
         return result;
     }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextCreateExt(
+        ze_result_t result,
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the records are read from
+        zes_info_log_decoder_context_handle_t* phDecoderContext ///< [out] handle of the decoder context that was created.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextCreateExt(";
+        
+        
+        oss << "hInfoLog=";
+        oss << loader::to_string(hInfoLog);
+        
+        oss << ", ";
+        oss << "phDecoderContext=";
+        // Dereference output parameter if not null and result is success
+        if (result == ZE_RESULT_SUCCESS && phDecoderContext != nullptr) {
+            oss << loader::to_string(*phDecoderContext);
+        } else {
+            oss << loader::to_string(phDecoderContext);
+        }
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(
+        ze_result_t result,
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of fields that can be decoded.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                        ///< if count is greater than the number of fields that can be decoded,
+                                                        ///< then the driver shall update the value with the correct number of fields.
+        zes_info_log_decodable_field_info_ext_t* pFieldInfos///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                        ///< element per field.
+                                                        ///< if count is less than the number of fields that can be decoded, then
+                                                        ///< the driver shall only retrieve that number of descriptors.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextGetFieldInfoExt(";
+        
+        
+        oss << "hDecoderContext=";
+        oss << loader::to_string(hDecoderContext);
+        
+        oss << ", ";
+        oss << "pCount=";
+        oss << loader::to_string(pCount);
+        
+        oss << ", ";
+        oss << "pFieldInfos=";
+        oss << loader::to_string(pFieldInfos);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(
+        ze_result_t result,
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t size,                                  ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                        ///< `*pSize` by the read or peek call
+        const uint8_t* pBuffer,                         ///< [in][optional][range(0, size)] the record data, as returned in
+                                                        ///< `pBuffer` by the read or peek call
+        uint32_t recordCount,                           ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                        ///< the read or peek call
+        const zes_info_log_metadata_ext_t* pDescriptors ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                        ///< each record, as returned in `pDescriptors` by the read or peek call
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextDecodeStartExt(";
+        
+        
+        oss << "hDecoderContext=";
+        oss << loader::to_string(hDecoderContext);
+        
+        oss << ", ";
+        oss << "size=";
+        oss << loader::to_string(size);
+        
+        oss << ", ";
+        oss << "pBuffer=";
+        oss << loader::to_string(pBuffer);
+        
+        oss << ", ";
+        oss << "recordCount=";
+        oss << loader::to_string(recordCount);
+        
+        oss << ", ";
+        oss << "pDescriptors=";
+        oss << loader::to_string(pDescriptors);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(
+        ze_result_t result,
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context, which must be decoding a batch
+        uint32_t fieldId,                               ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                        ///< ::zes_info_log_decodable_field_info_ext_t
+        uint32_t recordId,                              ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                        ///< ::zesInfoLogDecoderContextDecodeStartExt
+        void* pOutBuffer,                               ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                        ///< the field
+        size_t bufferLen,                               ///< [in] size, in bytes, of `pOutBuffer`
+        size_t* pBytesCopied                            ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                        ///< the driver shall update the value with zero when the record does not
+                                                        ///< carry the field.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextReadFieldExt(";
+        
+        
+        oss << "hDecoderContext=";
+        oss << loader::to_string(hDecoderContext);
+        
+        oss << ", ";
+        oss << "fieldId=";
+        oss << loader::to_string(fieldId);
+        
+        oss << ", ";
+        oss << "recordId=";
+        oss << loader::to_string(recordId);
+        
+        oss << ", ";
+        oss << "pOutBuffer=";
+        oss << loader::to_string(pOutBuffer);
+        
+        oss << ", ";
+        oss << "bufferLen=";
+        oss << loader::to_string(bufferLen);
+        
+        oss << ", ";
+        oss << "pBytesCopied=";
+        // Dereference output parameter if not null and result is success
+        if (result == ZE_RESULT_SUCCESS && pBytesCopied != nullptr) {
+            oss << loader::to_string(*pBytesCopied);
+        } else {
+            oss << loader::to_string(pBytesCopied);
+        }
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(
+        ze_result_t result,
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in] handle of the decoder context
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextDecodeStopExt(";
+        
+        
+        oss << "hDecoderContext=";
+        oss << loader::to_string(hDecoderContext);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(
+        ze_result_t result,
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the decoder context was created from
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in][release] handle of the decoder context to delete
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesInfoLogDecoderContextDeleteExt(";
+        
+        
+        oss << "hInfoLog=";
+        oss << loader::to_string(hInfoLog);
+        
+        oss << ", ";
+        oss << "hDecoderContext=";
+        oss << loader::to_string(hDecoderContext);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDriverGetPciDeviceProperties(
+        ze_result_t result,
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of PCI devices.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of PCI devices supported by the driver.
+                                                        ///< if count is greater than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall update the value with the correct number
+                                                        ///< of PCI devices supported by the driver.
+        zes_driver_pci_device_properties_t* pProperties ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                        ///< if count is less than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall only retrieve that number of PCI device properties.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDriverGetPciDeviceProperties(";
+        
+        
+        oss << "hDriver=";
+        oss << loader::to_string(hDriver);
+        
+        oss << ", ";
+        oss << "pCount=";
+        oss << loader::to_string(pCount);
+        
+        oss << ", ";
+        oss << "pProperties=";
+        oss << loader::to_string(pProperties);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(
+        ze_result_t result,
+        zes_device_handle_t hDevice,                    ///< [in] handle of the device
+        uint64_t* pCount,                               ///< [in,out] pointer to the number of memory pages.
+                                                        ///< if *pCount is zero, then the driver shall update the value with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+                                                        ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                        ///< memory pages.
+                                                        ///< if *pCount is greater than the number of memory pages that are offline
+                                                        ///< or pending offline, then the driver shall update *pCount with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+        zes_device_page_info_ext_t* pPageInfo           ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                        ///< if *pCount is less than the number of memory pages that are offline or
+                                                        ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                        ///< Caller must initialize stype for each element in the array.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDeviceGetMemoryPageOfflineStateExt(";
+        
+        
+        oss << "hDevice=";
+        oss << loader::to_string(hDevice);
+        
+        oss << ", ";
+        oss << "pCount=";
+        oss << loader::to_string(pCount);
+        
+        oss << ", ";
+        oss << "pPageInfo=";
+        oss << loader::to_string(pPageInfo);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(
+        ze_result_t result,
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t* pEnabled                             ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                        ///< is queried.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDeviceRasGetCperOnQueryExt(";
+        
+        
+        oss << "hDevice=";
+        oss << loader::to_string(hDevice);
+        
+        oss << ", ";
+        oss << "pEnabled=";
+        // Dereference output parameter if not null and result is success
+        if (result == ZE_RESULT_SUCCESS && pEnabled != nullptr) {
+            oss << loader::to_string(*pEnabled);
+        } else {
+            oss << loader::to_string(pEnabled);
+        }
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
+        VALIDATION_MAYBE_UNUSED static ze_result_t logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(
+        ze_result_t result,
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t enable                                ///< [in] true to enable, false to disable the generation of a CPER log
+                                                        ///< record when a RAS error counter is queried.
+) {
+        // Only log success results if verbose logging is enabled
+        if (result == ZE_RESULT_SUCCESS && !context.verboseLogging) {
+            return result;
+        }
+        std::string status = (result == ZE_RESULT_SUCCESS) ? "SUCCESS" : "ERROR";
+        std::ostringstream oss;
+        oss << status << " (" << loader::to_string(result) << ") in zesDeviceRasSetCperOnQueryExt(";
+        
+        
+        oss << "hDevice=";
+        oss << loader::to_string(hDevice);
+        
+        oss << ", ";
+        oss << "enable=";
+        oss << loader::to_string(enable);
+        oss << ")";
+        context.logger->log_trace(oss.str());
+        return result;
+    }
 
     ///////////////////////////////////////////////////////////////////////////////
     /// @brief Intercept function for zesInit
@@ -5341,6 +5797,48 @@ namespace validation_layer
         }
 
         return logAndPropagateResult_zesDriverGetProperties(driver_result, hDriver, pDriverProperties);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetApiVersion
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetApiVersion(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        zes_api_version_t* pVersion                     ///< [out] api version
+        )
+    {
+        context.logger->log_trace("zesDriverGetApiVersion(hDriver, pVersion)");
+
+        auto pfnGetApiVersion = context.zesDdiTable.Driver.pfnGetApiVersion;
+
+        if( nullptr == pfnGetApiVersion )
+            return logAndPropagateResult_zesDriverGetApiVersion(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDriver, pVersion);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDriverGetApiVersionPrologue( hDriver, pVersion );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetApiVersion(result, hDriver, pVersion);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDriverGetApiVersionPrologue( hDriver, pVersion );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetApiVersion(result, hDriver, pVersion);
+        }
+
+        auto driver_result = pfnGetApiVersion( hDriver, pVersion );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDriverGetApiVersionEpilogue( hDriver, pVersion ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetApiVersion(result, hDriver, pVersion);
+        }
+
+        return logAndPropagateResult_zesDriverGetApiVersion(driver_result, hDriver, pVersion);
     }
 
     ///////////////////////////////////////////////////////////////////////////////
@@ -9436,6 +9934,98 @@ namespace validation_layer
     }
 
     ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleGet
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleGet(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of the buffer pointed to by `pSample`.
+        void* pSample                                   ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+        )
+    {
+        context.logger->log_trace("zesMemoryBandwidthSampleGet(hMemory, sampleSize, pSample)");
+
+        auto pfnBandwidthSampleGet = context.zesDdiTable.Memory.pfnBandwidthSampleGet;
+
+        if( nullptr == pfnBandwidthSampleGet )
+            return logAndPropagateResult_zesMemoryBandwidthSampleGet(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hMemory, sampleSize, pSample);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesMemoryBandwidthSampleGetPrologue( hMemory, sampleSize, pSample );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleGet(result, hMemory, sampleSize, pSample);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesMemoryBandwidthSampleGetPrologue( hMemory, sampleSize, pSample );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleGet(result, hMemory, sampleSize, pSample);
+        }
+
+        auto driver_result = pfnBandwidthSampleGet( hMemory, sampleSize, pSample );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesMemoryBandwidthSampleGetEpilogue( hMemory, sampleSize, pSample ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleGet(result, hMemory, sampleSize, pSample);
+        }
+
+
+        if( driver_result == ZE_RESULT_SUCCESS && context.enableHandleLifetime ){
+            
+        }
+        return logAndPropagateResult_zesMemoryBandwidthSampleGet(driver_result, hMemory, sampleSize, pSample);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleCalculate
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleCalculate(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of each of the two samples.
+        const void* pSampleStart,                       ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+        const void* pSampleEnd,                         ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+        zes_mem_bandwidth_sample_result_t* pBandwidth   ///< [in,out] will contain the bandwidth between the samples.
+        )
+    {
+        context.logger->log_trace("zesMemoryBandwidthSampleCalculate(hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth)");
+
+        auto pfnBandwidthSampleCalculate = context.zesDdiTable.Memory.pfnBandwidthSampleCalculate;
+
+        if( nullptr == pfnBandwidthSampleCalculate )
+            return logAndPropagateResult_zesMemoryBandwidthSampleCalculate(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesMemoryBandwidthSampleCalculatePrologue( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleCalculate(result, hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesMemoryBandwidthSampleCalculatePrologue( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleCalculate(result, hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth);
+        }
+
+        auto driver_result = pfnBandwidthSampleCalculate( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesMemoryBandwidthSampleCalculateEpilogue( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesMemoryBandwidthSampleCalculate(result, hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth);
+        }
+
+        return logAndPropagateResult_zesMemoryBandwidthSampleCalculate(driver_result, hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
     /// @brief Intercept function for zesDeviceEnumPerformanceFactorDomains
     __zedlllocal ze_result_t ZE_APICALL
     zesDeviceEnumPerformanceFactorDomains(
@@ -12479,6 +13069,48 @@ namespace validation_layer
     }
 
     ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetPowerEventReasonExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetPowerEventReasonExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        zes_device_power_event_reason_ext_t* pReason    ///< [in,out] Will contain the reason(s) for the pending power event.
+        )
+    {
+        context.logger->log_trace("zesDeviceGetPowerEventReasonExt(hDevice, pReason)");
+
+        auto pfnGetPowerEventReasonExt = context.zesDdiTable.Device.pfnGetPowerEventReasonExt;
+
+        if( nullptr == pfnGetPowerEventReasonExt )
+            return logAndPropagateResult_zesDeviceGetPowerEventReasonExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDevice, pReason);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceGetPowerEventReasonExtPrologue( hDevice, pReason );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetPowerEventReasonExt(result, hDevice, pReason);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDeviceGetPowerEventReasonExtPrologue( hDevice, pReason );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetPowerEventReasonExt(result, hDevice, pReason);
+        }
+
+        auto driver_result = pfnGetPowerEventReasonExt( hDevice, pReason );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceGetPowerEventReasonExtEpilogue( hDevice, pReason ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetPowerEventReasonExt(result, hDevice, pReason);
+        }
+
+        return logAndPropagateResult_zesDeviceGetPowerEventReasonExt(driver_result, hDevice, pReason);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
     /// @brief Intercept function for zesDeviceGetHealthStatusExt
     __zedlllocal ze_result_t ZE_APICALL
     zesDeviceGetHealthStatusExt(
@@ -12909,6 +13541,479 @@ namespace validation_layer
         return logAndPropagateResult_zesInfoLogInstanceDeleteExt(driver_result, hInfoLogInstance);
     }
 
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextCreateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextCreateExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the records are read from
+        zes_info_log_decoder_context_handle_t* phDecoderContext ///< [out] handle of the decoder context that was created.
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextCreateExt(hInfoLog, phDecoderContext)");
+
+        auto pfnCreateExt = context.zesDdiTable.InfoLogDecoderContext.pfnCreateExt;
+
+        if( nullptr == pfnCreateExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextCreateExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hInfoLog, phDecoderContext);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextCreateExtPrologue( hInfoLog, phDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextCreateExt(result, hInfoLog, phDecoderContext);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextCreateExtPrologue( hInfoLog, phDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextCreateExt(result, hInfoLog, phDecoderContext);
+        }
+
+        auto driver_result = pfnCreateExt( hInfoLog, phDecoderContext );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextCreateExtEpilogue( hInfoLog, phDecoderContext ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextCreateExt(result, hInfoLog, phDecoderContext);
+        }
+
+
+        if( driver_result == ZE_RESULT_SUCCESS && context.enableHandleLifetime ){
+            
+            if (phDecoderContext){
+                context.handleLifetime->addHandle( *phDecoderContext );
+                context.handleLifetime->addDependent( hInfoLog, *phDecoderContext );
+
+            }
+        }
+        return logAndPropagateResult_zesInfoLogDecoderContextCreateExt(driver_result, hInfoLog, phDecoderContext);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextGetFieldInfoExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextGetFieldInfoExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of fields that can be decoded.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                        ///< if count is greater than the number of fields that can be decoded,
+                                                        ///< then the driver shall update the value with the correct number of fields.
+        zes_info_log_decodable_field_info_ext_t* pFieldInfos///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                        ///< element per field.
+                                                        ///< if count is less than the number of fields that can be decoded, then
+                                                        ///< the driver shall only retrieve that number of descriptors.
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextGetFieldInfoExt(hDecoderContext, pCount, pFieldInfos)");
+
+        auto pfnGetFieldInfoExt = context.zesDdiTable.InfoLogDecoderContext.pfnGetFieldInfoExt;
+
+        if( nullptr == pfnGetFieldInfoExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDecoderContext, pCount, pFieldInfos);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextGetFieldInfoExtPrologue( hDecoderContext, pCount, pFieldInfos );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(result, hDecoderContext, pCount, pFieldInfos);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextGetFieldInfoExtPrologue( hDecoderContext, pCount, pFieldInfos );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(result, hDecoderContext, pCount, pFieldInfos);
+        }
+
+        auto driver_result = pfnGetFieldInfoExt( hDecoderContext, pCount, pFieldInfos );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextGetFieldInfoExtEpilogue( hDecoderContext, pCount, pFieldInfos ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(result, hDecoderContext, pCount, pFieldInfos);
+        }
+
+        return logAndPropagateResult_zesInfoLogDecoderContextGetFieldInfoExt(driver_result, hDecoderContext, pCount, pFieldInfos);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStartExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStartExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t size,                                  ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                        ///< `*pSize` by the read or peek call
+        const uint8_t* pBuffer,                         ///< [in][optional][range(0, size)] the record data, as returned in
+                                                        ///< `pBuffer` by the read or peek call
+        uint32_t recordCount,                           ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                        ///< the read or peek call
+        const zes_info_log_metadata_ext_t* pDescriptors ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                        ///< each record, as returned in `pDescriptors` by the read or peek call
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextDecodeStartExt(hDecoderContext, size, pBuffer, recordCount, pDescriptors)");
+
+        auto pfnDecodeStartExt = context.zesDdiTable.InfoLogDecoderContext.pfnDecodeStartExt;
+
+        if( nullptr == pfnDecodeStartExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDecoderContext, size, pBuffer, recordCount, pDescriptors);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDecodeStartExtPrologue( hDecoderContext, size, pBuffer, recordCount, pDescriptors );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(result, hDecoderContext, size, pBuffer, recordCount, pDescriptors);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextDecodeStartExtPrologue( hDecoderContext, size, pBuffer, recordCount, pDescriptors );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(result, hDecoderContext, size, pBuffer, recordCount, pDescriptors);
+        }
+
+        auto driver_result = pfnDecodeStartExt( hDecoderContext, size, pBuffer, recordCount, pDescriptors );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDecodeStartExtEpilogue( hDecoderContext, size, pBuffer, recordCount, pDescriptors ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(result, hDecoderContext, size, pBuffer, recordCount, pDescriptors);
+        }
+
+        return logAndPropagateResult_zesInfoLogDecoderContextDecodeStartExt(driver_result, hDecoderContext, size, pBuffer, recordCount, pDescriptors);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextReadFieldExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextReadFieldExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context, which must be decoding a batch
+        uint32_t fieldId,                               ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                        ///< ::zes_info_log_decodable_field_info_ext_t
+        uint32_t recordId,                              ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                        ///< ::zesInfoLogDecoderContextDecodeStartExt
+        void* pOutBuffer,                               ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                        ///< the field
+        size_t bufferLen,                               ///< [in] size, in bytes, of `pOutBuffer`
+        size_t* pBytesCopied                            ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                        ///< the driver shall update the value with zero when the record does not
+                                                        ///< carry the field.
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextReadFieldExt(hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied)");
+
+        auto pfnReadFieldExt = context.zesDdiTable.InfoLogDecoderContext.pfnReadFieldExt;
+
+        if( nullptr == pfnReadFieldExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextReadFieldExtPrologue( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(result, hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextReadFieldExtPrologue( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(result, hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied);
+        }
+
+        auto driver_result = pfnReadFieldExt( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextReadFieldExtEpilogue( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(result, hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied);
+        }
+
+        return logAndPropagateResult_zesInfoLogDecoderContextReadFieldExt(driver_result, hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStopExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStopExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in] handle of the decoder context
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextDecodeStopExt(hDecoderContext)");
+
+        auto pfnDecodeStopExt = context.zesDdiTable.InfoLogDecoderContext.pfnDecodeStopExt;
+
+        if( nullptr == pfnDecodeStopExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDecoderContext);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDecodeStopExtPrologue( hDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(result, hDecoderContext);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextDecodeStopExtPrologue( hDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(result, hDecoderContext);
+        }
+
+        auto driver_result = pfnDecodeStopExt( hDecoderContext );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDecodeStopExtEpilogue( hDecoderContext ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(result, hDecoderContext);
+        }
+
+        return logAndPropagateResult_zesInfoLogDecoderContextDecodeStopExt(driver_result, hDecoderContext);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDeleteExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDeleteExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the decoder context was created from
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in][release] handle of the decoder context to delete
+        )
+    {
+        context.logger->log_trace("zesInfoLogDecoderContextDeleteExt(hInfoLog, hDecoderContext)");
+
+        auto pfnDeleteExt = context.zesDdiTable.InfoLogDecoderContext.pfnDeleteExt;
+
+        if( nullptr == pfnDeleteExt )
+            return logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hInfoLog, hDecoderContext);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDeleteExtPrologue( hInfoLog, hDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(result, hInfoLog, hDecoderContext);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesInfoLogDecoderContextDeleteExtPrologue( hInfoLog, hDecoderContext );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(result, hInfoLog, hDecoderContext);
+        }
+
+        auto driver_result = pfnDeleteExt( hInfoLog, hDecoderContext );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesInfoLogDecoderContextDeleteExtEpilogue( hInfoLog, hDecoderContext ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(result, hInfoLog, hDecoderContext);
+        }
+
+        return logAndPropagateResult_zesInfoLogDecoderContextDeleteExt(driver_result, hInfoLog, hDecoderContext);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetPciDeviceProperties
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetPciDeviceProperties(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of PCI devices.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of PCI devices supported by the driver.
+                                                        ///< if count is greater than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall update the value with the correct number
+                                                        ///< of PCI devices supported by the driver.
+        zes_driver_pci_device_properties_t* pProperties ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                        ///< if count is less than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall only retrieve that number of PCI device properties.
+        )
+    {
+        context.logger->log_trace("zesDriverGetPciDeviceProperties(hDriver, pCount, pProperties)");
+
+        auto pfnGetPciDeviceProperties = context.zesDdiTable.Driver.pfnGetPciDeviceProperties;
+
+        if( nullptr == pfnGetPciDeviceProperties )
+            return logAndPropagateResult_zesDriverGetPciDeviceProperties(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDriver, pCount, pProperties);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDriverGetPciDevicePropertiesPrologue( hDriver, pCount, pProperties );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetPciDeviceProperties(result, hDriver, pCount, pProperties);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDriverGetPciDevicePropertiesPrologue( hDriver, pCount, pProperties );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetPciDeviceProperties(result, hDriver, pCount, pProperties);
+        }
+
+        auto driver_result = pfnGetPciDeviceProperties( hDriver, pCount, pProperties );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDriverGetPciDevicePropertiesEpilogue( hDriver, pCount, pProperties ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDriverGetPciDeviceProperties(result, hDriver, pCount, pProperties);
+        }
+
+        return logAndPropagateResult_zesDriverGetPciDeviceProperties(driver_result, hDriver, pCount, pProperties);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetMemoryPageOfflineStateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetMemoryPageOfflineStateExt(
+        zes_device_handle_t hDevice,                    ///< [in] handle of the device
+        uint64_t* pCount,                               ///< [in,out] pointer to the number of memory pages.
+                                                        ///< if *pCount is zero, then the driver shall update the value with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+                                                        ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                        ///< memory pages.
+                                                        ///< if *pCount is greater than the number of memory pages that are offline
+                                                        ///< or pending offline, then the driver shall update *pCount with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+        zes_device_page_info_ext_t* pPageInfo           ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                        ///< if *pCount is less than the number of memory pages that are offline or
+                                                        ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                        ///< Caller must initialize stype for each element in the array.
+        )
+    {
+        context.logger->log_trace("zesDeviceGetMemoryPageOfflineStateExt(hDevice, pCount, pPageInfo)");
+
+        auto pfnGetMemoryPageOfflineStateExt = context.zesDdiTable.Device.pfnGetMemoryPageOfflineStateExt;
+
+        if( nullptr == pfnGetMemoryPageOfflineStateExt )
+            return logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDevice, pCount, pPageInfo);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceGetMemoryPageOfflineStateExtPrologue( hDevice, pCount, pPageInfo );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(result, hDevice, pCount, pPageInfo);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDeviceGetMemoryPageOfflineStateExtPrologue( hDevice, pCount, pPageInfo );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(result, hDevice, pCount, pPageInfo);
+        }
+
+        auto driver_result = pfnGetMemoryPageOfflineStateExt( hDevice, pCount, pPageInfo );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceGetMemoryPageOfflineStateExtEpilogue( hDevice, pCount, pPageInfo ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(result, hDevice, pCount, pPageInfo);
+        }
+
+        return logAndPropagateResult_zesDeviceGetMemoryPageOfflineStateExt(driver_result, hDevice, pCount, pPageInfo);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasGetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasGetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t* pEnabled                             ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                        ///< is queried.
+        )
+    {
+        context.logger->log_trace("zesDeviceRasGetCperOnQueryExt(hDevice, pEnabled)");
+
+        auto pfnRasGetCperOnQueryExt = context.zesDdiTable.Device.pfnRasGetCperOnQueryExt;
+
+        if( nullptr == pfnRasGetCperOnQueryExt )
+            return logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDevice, pEnabled);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceRasGetCperOnQueryExtPrologue( hDevice, pEnabled );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(result, hDevice, pEnabled);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDeviceRasGetCperOnQueryExtPrologue( hDevice, pEnabled );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(result, hDevice, pEnabled);
+        }
+
+        auto driver_result = pfnRasGetCperOnQueryExt( hDevice, pEnabled );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceRasGetCperOnQueryExtEpilogue( hDevice, pEnabled ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(result, hDevice, pEnabled);
+        }
+
+        return logAndPropagateResult_zesDeviceRasGetCperOnQueryExt(driver_result, hDevice, pEnabled);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasSetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasSetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t enable                                ///< [in] true to enable, false to disable the generation of a CPER log
+                                                        ///< record when a RAS error counter is queried.
+        )
+    {
+        context.logger->log_trace("zesDeviceRasSetCperOnQueryExt(hDevice, enable)");
+
+        auto pfnRasSetCperOnQueryExt = context.zesDdiTable.Device.pfnRasSetCperOnQueryExt;
+
+        if( nullptr == pfnRasSetCperOnQueryExt )
+            return logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(ZE_RESULT_ERROR_UNSUPPORTED_FEATURE, hDevice, enable);
+
+        auto numValHandlers = context.validationHandlers.size();
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceRasSetCperOnQueryExtPrologue( hDevice, enable );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(result, hDevice, enable);
+        }
+
+
+        if( context.enableThreadingValidation ){ 
+            //Unimplemented
+        }
+
+        
+        if(context.enableHandleLifetime ){
+            auto result = context.handleLifetime->zesHandleLifetime.zesDeviceRasSetCperOnQueryExtPrologue( hDevice, enable );
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(result, hDevice, enable);
+        }
+
+        auto driver_result = pfnRasSetCperOnQueryExt( hDevice, enable );
+
+        for (size_t i = 0; i < numValHandlers; i++) {
+            auto result = context.validationHandlers[i]->zesValidation->zesDeviceRasSetCperOnQueryExtEpilogue( hDevice, enable ,driver_result);
+            if(result!=ZE_RESULT_SUCCESS) return logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(result, hDevice, enable);
+        }
+
+        return logAndPropagateResult_zesDeviceRasSetCperOnQueryExt(driver_result, hDevice, enable);
+    }
+
 } // namespace validation_layer
 
 #if defined(__cplusplus)
@@ -13082,6 +14187,22 @@ zesGetDeviceProcAddrTable(
         dditable.pfnSetHealthStatusExt                       = pDdiTable->pfnSetHealthStatusExt;
         pDdiTable->pfnSetHealthStatusExt                     = validation_layer::zesDeviceSetHealthStatusExt;
     }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnGetPowerEventReasonExt                   = pDdiTable->pfnGetPowerEventReasonExt;
+        pDdiTable->pfnGetPowerEventReasonExt                 = validation_layer::zesDeviceGetPowerEventReasonExt;
+    }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnGetMemoryPageOfflineStateExt             = pDdiTable->pfnGetMemoryPageOfflineStateExt;
+        pDdiTable->pfnGetMemoryPageOfflineStateExt           = validation_layer::zesDeviceGetMemoryPageOfflineStateExt;
+    }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnRasGetCperOnQueryExt                     = pDdiTable->pfnRasGetCperOnQueryExt;
+        pDdiTable->pfnRasGetCperOnQueryExt                   = validation_layer::zesDeviceRasGetCperOnQueryExt;
+    }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnRasSetCperOnQueryExt                     = pDdiTable->pfnRasSetCperOnQueryExt;
+        pDdiTable->pfnRasSetCperOnQueryExt                   = validation_layer::zesDeviceRasSetCperOnQueryExt;
+    }
     if (version >= ZE_API_VERSION_1_4) {
         dditable.pfnEccAvailable                             = pDdiTable->pfnEccAvailable;
         pDdiTable->pfnEccAvailable                           = validation_layer::zesDeviceEccAvailable;
@@ -13219,6 +14340,14 @@ zesGetDriverProcAddrTable(
     if (version >= ZE_API_VERSION_1_19) {
         dditable.pfnEnumInfoLogsExt                          = pDdiTable->pfnEnumInfoLogsExt;
         pDdiTable->pfnEnumInfoLogsExt                        = validation_layer::zesDriverEnumInfoLogsExt;
+    }
+    if (version >= ZE_API_VERSION_1_20) {
+        dditable.pfnGetPciDeviceProperties                   = pDdiTable->pfnGetPciDeviceProperties;
+        pDdiTable->pfnGetPciDeviceProperties                 = validation_layer::zesDriverGetPciDeviceProperties;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnGetApiVersion                            = pDdiTable->pfnGetApiVersion;
+        pDdiTable->pfnGetApiVersion                          = validation_layer::zesDriverGetApiVersion;
     }
     if (version >= ZE_API_VERSION_1_5) {
         dditable.pfnGet                                      = pDdiTable->pfnGet;
@@ -13705,6 +14834,14 @@ zesGetMemoryProcAddrTable(
     if (version >= ZE_API_VERSION_1_0) {
         dditable.pfnGetBandwidth                             = pDdiTable->pfnGetBandwidth;
         pDdiTable->pfnGetBandwidth                           = validation_layer::zesMemoryGetBandwidth;
+    }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnBandwidthSampleGet                       = pDdiTable->pfnBandwidthSampleGet;
+        pDdiTable->pfnBandwidthSampleGet                     = validation_layer::zesMemoryBandwidthSampleGet;
+    }
+    if (version >= ZE_API_VERSION_1_22) {
+        dditable.pfnBandwidthSampleCalculate                 = pDdiTable->pfnBandwidthSampleCalculate;
+        pDdiTable->pfnBandwidthSampleCalculate               = validation_layer::zesMemoryBandwidthSampleCalculate;
     }
     return result;
 }
@@ -14246,6 +15383,57 @@ zesGetInfoLogProcAddrTable(
     if (version >= ZE_API_VERSION_1_19) {
         dditable.pfnCreateInstanceExt                        = pDdiTable->pfnCreateInstanceExt;
         pDdiTable->pfnCreateInstanceExt                      = validation_layer::zesInfoLogCreateInstanceExt;
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's InfoLogDecoderContext table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTable(
+    ze_api_version_t version,                       ///< [in] API version requested
+    zes_info_log_decoder_context_dditable_t* pDdiTable  ///< [in,out] pointer to table of DDI function pointers
+    )
+{
+    auto& dditable = validation_layer::context.zesDdiTable.InfoLogDecoderContext;
+
+    if( nullptr == pDdiTable )
+        return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+    if (validation_layer::context.version < version)
+        return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+
+    ze_result_t result = ZE_RESULT_SUCCESS;
+
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnCreateExt                                = pDdiTable->pfnCreateExt;
+        pDdiTable->pfnCreateExt                              = validation_layer::zesInfoLogDecoderContextCreateExt;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnGetFieldInfoExt                          = pDdiTable->pfnGetFieldInfoExt;
+        pDdiTable->pfnGetFieldInfoExt                        = validation_layer::zesInfoLogDecoderContextGetFieldInfoExt;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnDecodeStartExt                           = pDdiTable->pfnDecodeStartExt;
+        pDdiTable->pfnDecodeStartExt                         = validation_layer::zesInfoLogDecoderContextDecodeStartExt;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnReadFieldExt                             = pDdiTable->pfnReadFieldExt;
+        pDdiTable->pfnReadFieldExt                           = validation_layer::zesInfoLogDecoderContextReadFieldExt;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnDecodeStopExt                            = pDdiTable->pfnDecodeStopExt;
+        pDdiTable->pfnDecodeStopExt                          = validation_layer::zesInfoLogDecoderContextDecodeStopExt;
+    }
+    if (version >= ZE_API_VERSION_1_21) {
+        dditable.pfnDeleteExt                                = pDdiTable->pfnDeleteExt;
+        pDdiTable->pfnDeleteExt                              = validation_layer::zesInfoLogDecoderContextDeleteExt;
     }
     return result;
 }

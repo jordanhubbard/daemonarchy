@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file zes_ddi.h
- * @version v1.19-r1.19.12
+ * @version v1.22-r1.22.20
  *
  */
 #ifndef _ZES_DDI_H
@@ -360,6 +360,35 @@ typedef ze_result_t (ZE_APICALL *zes_pfnDeviceSetHealthStatusExt_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDeviceGetPowerEventReasonExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnDeviceGetPowerEventReasonExt_t)(
+    zes_device_handle_t,
+    zes_device_power_event_reason_ext_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDeviceGetMemoryPageOfflineStateExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnDeviceGetMemoryPageOfflineStateExt_t)(
+    zes_device_handle_t,
+    uint64_t*,
+    zes_device_page_info_ext_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDeviceRasGetCperOnQueryExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnDeviceRasGetCperOnQueryExt_t)(
+    zes_device_handle_t,
+    ze_bool_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDeviceRasSetCperOnQueryExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnDeviceRasSetCperOnQueryExt_t)(
+    zes_device_handle_t,
+    ze_bool_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Device functions pointers
 typedef struct _zes_device_dditable_t
 {
@@ -403,6 +432,10 @@ typedef struct _zes_device_dditable_t
     zes_pfnDevicePciLinkSpeedUpdateExt_t                        pfnPciLinkSpeedUpdateExt;
     zes_pfnDeviceGetHealthStatusExt_t                           pfnGetHealthStatusExt;
     zes_pfnDeviceSetHealthStatusExt_t                           pfnSetHealthStatusExt;
+    zes_pfnDeviceGetPowerEventReasonExt_t                       pfnGetPowerEventReasonExt;
+    zes_pfnDeviceGetMemoryPageOfflineStateExt_t                 pfnGetMemoryPageOfflineStateExt;
+    zes_pfnDeviceRasGetCperOnQueryExt_t                         pfnRasGetCperOnQueryExt;
+    zes_pfnDeviceRasSetCperOnQueryExt_t                         pfnRasSetCperOnQueryExt;
 } zes_device_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -562,6 +595,21 @@ typedef ze_result_t (ZE_APICALL *zes_pfnDriverEnumInfoLogsExt_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDriverGetPciDeviceProperties 
+typedef ze_result_t (ZE_APICALL *zes_pfnDriverGetPciDeviceProperties_t)(
+    zes_driver_handle_t,
+    uint32_t*,
+    zes_driver_pci_device_properties_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesDriverGetApiVersion 
+typedef ze_result_t (ZE_APICALL *zes_pfnDriverGetApiVersion_t)(
+    zes_driver_handle_t,
+    zes_api_version_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Driver functions pointers
 typedef struct _zes_driver_dditable_t
 {
@@ -574,6 +622,8 @@ typedef struct _zes_driver_dditable_t
     zes_pfnDriverEventRegisterExt_t                             pfnEventRegisterExt;
     zes_pfnDriverEventListenExt_t                               pfnEventListenExt;
     zes_pfnDriverEnumInfoLogsExt_t                              pfnEnumInfoLogsExt;
+    zes_pfnDriverGetPciDeviceProperties_t                       pfnGetPciDeviceProperties;
+    zes_pfnDriverGetApiVersion_t                                pfnGetApiVersion;
 } zes_driver_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1419,12 +1469,32 @@ typedef ze_result_t (ZE_APICALL *zes_pfnMemoryGetBandwidth_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesMemoryBandwidthSampleGet 
+typedef ze_result_t (ZE_APICALL *zes_pfnMemoryBandwidthSampleGet_t)(
+    zes_mem_handle_t,
+    size_t,
+    void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesMemoryBandwidthSampleCalculate 
+typedef ze_result_t (ZE_APICALL *zes_pfnMemoryBandwidthSampleCalculate_t)(
+    zes_mem_handle_t,
+    size_t,
+    const void*,
+    const void*,
+    zes_mem_bandwidth_sample_result_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Memory functions pointers
 typedef struct _zes_memory_dditable_t
 {
     zes_pfnMemoryGetProperties_t                                pfnGetProperties;
     zes_pfnMemoryGetState_t                                     pfnGetState;
     zes_pfnMemoryGetBandwidth_t                                 pfnGetBandwidth;
+    zes_pfnMemoryBandwidthSampleGet_t                           pfnBandwidthSampleGet;
+    zes_pfnMemoryBandwidthSampleCalculate_t                     pfnBandwidthSampleCalculate;
 } zes_memory_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2195,6 +2265,89 @@ typedef ze_result_t (ZE_APICALL *zes_pfnGetInfoLogInstanceProcAddrTable_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextCreateExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextCreateExt_t)(
+    zes_info_log_handle_t,
+    zes_info_log_decoder_context_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextGetFieldInfoExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextGetFieldInfoExt_t)(
+    zes_info_log_decoder_context_handle_t,
+    uint32_t*,
+    zes_info_log_decodable_field_info_ext_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextDecodeStartExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextDecodeStartExt_t)(
+    zes_info_log_decoder_context_handle_t,
+    uint32_t,
+    const uint8_t*,
+    uint32_t,
+    const zes_info_log_metadata_ext_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextReadFieldExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextReadFieldExt_t)(
+    zes_info_log_decoder_context_handle_t,
+    uint32_t,
+    uint32_t,
+    void*,
+    size_t,
+    size_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextDecodeStopExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextDecodeStopExt_t)(
+    zes_info_log_decoder_context_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesInfoLogDecoderContextDeleteExt 
+typedef ze_result_t (ZE_APICALL *zes_pfnInfoLogDecoderContextDeleteExt_t)(
+    zes_info_log_handle_t,
+    zes_info_log_decoder_context_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Table of InfoLogDecoderContext functions pointers
+typedef struct _zes_info_log_decoder_context_dditable_t
+{
+    zes_pfnInfoLogDecoderContextCreateExt_t                     pfnCreateExt;
+    zes_pfnInfoLogDecoderContextGetFieldInfoExt_t               pfnGetFieldInfoExt;
+    zes_pfnInfoLogDecoderContextDecodeStartExt_t                pfnDecodeStartExt;
+    zes_pfnInfoLogDecoderContextReadFieldExt_t                  pfnReadFieldExt;
+    zes_pfnInfoLogDecoderContextDecodeStopExt_t                 pfnDecodeStopExt;
+    zes_pfnInfoLogDecoderContextDeleteExt_t                     pfnDeleteExt;
+} zes_info_log_decoder_context_dditable_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's InfoLogDecoderContext table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTable(
+    ze_api_version_t version,                                               ///< [in] API version requested
+    zes_info_log_decoder_context_dditable_t* pDdiTable                      ///< [in,out] pointer to table of DDI function pointers
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zesGetInfoLogDecoderContextProcAddrTable
+typedef ze_result_t (ZE_APICALL *zes_pfnGetInfoLogDecoderContextProcAddrTable_t)(
+    ze_api_version_t,
+    zes_info_log_decoder_context_dditable_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Container for all DDI tables
 typedef struct _zes_dditable_t
 {
@@ -2224,6 +2377,7 @@ typedef struct _zes_dditable_t
     zes_vf_management_exp_dditable_t    VFManagementExp;
     zes_info_log_dditable_t             InfoLog;
     zes_info_log_instance_dditable_t    InfoLogInstance;
+    zes_info_log_decoder_context_dditable_t InfoLogDecoderContext;
 } zes_dditable_t;
 /// @brief Container for all DDI tables with version and tables set by the Driver
 typedef struct _zes_dditable_driver_t
@@ -2256,6 +2410,7 @@ typedef struct _zes_dditable_driver_t
     zes_vf_management_exp_dditable_t *  VFManagementExp;
     zes_info_log_dditable_t *           InfoLog;
     zes_info_log_instance_dditable_t *  InfoLogInstance;
+    zes_info_log_decoder_context_dditable_t *   InfoLogDecoderContext;
 } zes_dditable_driver_t;
 
 #if defined(__cplusplus)

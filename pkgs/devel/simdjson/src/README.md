@@ -13,14 +13,12 @@ approach. The simdjson library uses commonly available SIMD instructions and mic
 to parse JSON 4x  faster than RapidJSON and 25x faster than JSON for Modern C++.
 
 * **Fast:** Over 4x faster than commonly used production-grade JSON parsers.
-* **Record Breaking Features:** Minify JSON  at 6 GB/s, validate UTF-8  at 13 GB/s,  NDJSON at 3.5 GB/s.
+* **Record Breaking Features:** Minify JSON at up to 20 GB/s, validate UTF-8 at 14 to 45 GB/s, NDJSON at 6 GB/s.
 * **Easy:** First-class, easy to use and carefully documented APIs.
 * **Strict:** Full JSON and UTF-8 validation, lossless parsing. Performance with no compromises.
 * **Automatic:** Selects a CPU-tailored parser at runtime. No configuration needed.
 * **Reliable:** From memory allocation to error handling, simdjson's design avoids surprises.
 * **Peer Reviewed:** Our research appears in venues like VLDB Journal, Software: Practice and Experience.
-
-This library is part of the [Awesome Modern C++](https://awesomecpp.com) list.
 
 Table of Contents
 -----------------
@@ -31,6 +29,7 @@ Table of Contents
 * [Godbolt](#godbolt)
 * [Performance results](#performance-results)
 * [Packages](#packages)
+* [Companion libraries](#companion-libraries)
 * [Bindings and Ports of simdjson](#bindings-and-ports-of-simdjson)
 * [About simdjson](#about-simdjson)
 * [Funding](#funding)
@@ -71,6 +70,21 @@ Real-world usage
 - [Timeplus Proton](https://github.com/timeplus-io/proton)
 - [TiFlash](https://github.com/pingcap/tiflash)
 - [ata-validator](https://ata-validator.com)
+- [Apache Arrow](https://github.com/apache/arrow)
+- [Groonga](https://github.com/groonga/groonga)
+- [Elasticsearch](https://github.com/elastic/elasticsearch)
+- [Wazuh](https://github.com/wazuh/wazuh)
+- [YTsaurus](https://github.com/ytsaurus/ytsaurus)
+- [Alibaba LoongCollector](https://github.com/alibaba/loongcollector)
+- [ByteDance Bolt](https://github.com/bytedance/bolt)
+- [OpenMLDB](https://github.com/4paradigm/OpenMLDB)
+- [CLP](https://github.com/y-scope/clp)
+- [Estuary Flow](https://github.com/estuary/flow)
+- [Axmol Engine](https://github.com/axmolengine/axmol)
+- [OpenModelica](https://github.com/OpenModelica/OpenModelica)
+- [NVIDIA Vulkan Video Samples](https://github.com/nvpro-samples/vk_video_samples)
+- [Adapty iOS SDK](https://github.com/adaptyteam/AdaptySDK-iOS)
+- [SlimeVR OpenVR Driver](https://github.com/SlimeVR/SlimeVR-OpenVR-Driver)
 
 If you are planning to use simdjson in a product, please work from one of our releases.
 
@@ -151,12 +165,12 @@ validation and exact number parsing. You can reproduce these results with our
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="doc/perf_parsing_twitter_dark.png">
-  <img src="doc/perf_parsing_twitter.png" width="80%" alt="Parsing twitter.json into native structs: simdjson 5.11 GB/s, Serde 1.85 GB/s, Glaze 1.67 GB/s, yyjson 1.18 GB/s, RapidJSON 0.85 GB/s, nlohmann::json 0.15 GB/s">
+  <img src="doc/perf_parsing_twitter.png" width="80%" alt="Parsing twitter.json into native structs: simdjson 5.52 GB/s, Serde 1.90 GB/s, Glaze 1.71 GB/s, yyjson 1.22 GB/s, RapidJSON 0.83 GB/s, nlohmann::json 0.15 GB/s">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="doc/perf_serialization_twitter_dark.png">
-  <img src="doc/perf_serialization_twitter.png" width="80%" alt="Serializing native structs to twitter.json: simdjson 11.2 GB/s, Glaze 6.72 GB/s, Serde 1.85 GB/s, yyjson 1.55 GB/s, reflect-cpp 1.20 GB/s, nlohmann::json 0.19 GB/s">
+  <img src="doc/perf_serialization_twitter.png" width="80%" alt="Serializing native structs to twitter.json: simdjson 12.8 GB/s, Glaze 6.56 GB/s, yyjson 1.57 GB/s, Serde 1.35 GB/s, reflect-cpp 1.23 GB/s, nlohmann::json 0.19 GB/s">
 </picture>
 
 The simdjson library offers high speed whether it processes tiny files (e.g., 300 bytes)
@@ -173,6 +187,16 @@ Packages
 [![Packaging status](https://repology.org/badge/vertical-allrepos/simdjson.svg)](https://repology.org/project/simdjson/versions)
 
 
+Companion libraries
+-------------------
+
+The simdjson organization maintains libraries and tools built on simdjson:
+
+- [fastsimdjson](https://github.com/simdjson/fastpysimdjson): our official Python bindings (`pip install fastsimdjson`). A drop-in replacement for the `json` module's `loads`, `load`, `dumps` and `dump`, over 3 times faster than the standard library. It also offers lazy parsing, multithreaded NDJSON with free-threaded Python, and conversion to Apache Arrow and MessagePack.
+- [simdjson_arrow](https://github.com/simdjson/simdjson_arrow): reads newline-delimited JSON into [Apache Arrow](https://arrow.apache.org/) record batches, and writes Arrow record batches as JSON, on one thread or many. Several times faster than Arrow C++'s own JSON reader.
+- [simdjson_msgpack](https://github.com/simdjson/simdjson_msgpack): converts JSON to [MessagePack](https://msgpack.org/) and back, one document or many, on many threads.
+- [sjq](https://github.com/simdjson/sjq): a jq-compatible command-line JSON processor, ten to almost two hundred times faster than jq on large inputs. Prebuilt binaries for Linux, macOS and Windows, also through Homebrew (`brew install simdjson/tap/sjq`) and Scoop.
+
 Bindings and Ports of simdjson
 ------------------------------
 
@@ -182,7 +206,7 @@ We distinguish between "bindings" (which just wrap the C++ code) and a port to a
 - [libpy_simdjson](https://github.com/gerrymanoim/libpy_simdjson/): high-speed Python bindings for simdjson using [libpy](https://github.com/quantopian/libpy).
 - [pysimdjson](https://github.com/TkTech/pysimdjson): Python bindings for the simdjson project.
 - [cysimdjson](https://github.com/TeskaLabs/cysimdjson): high-speed Python bindings for the simdjson project.
-- [fastpysimdjson](https://github.com/simdjson/fastpysimdjson): fast JSON parsing in Python using simdjson.
+- [fastsimdjson](https://github.com/simdjson/fastpysimdjson): our official Python bindings (see [Companion libraries](#companion-libraries)).
 - [simdjson-rs](https://github.com/simd-lite): Rust port.
 - [simdjson-rust](https://github.com/SunDoge/simdjson-rust): Rust wrapper (bindings).
 - [SimdJsonSharp](https://github.com/EgorBo/SimdJsonSharp): C# version for .NET Core (bindings and full port).
@@ -199,6 +223,7 @@ We distinguish between "bindings" (which just wrap the C++ code) and a port to a
 - [hermes-json](https://hackage.haskell.org/package/hermes-json): haskell bindings.
 - [zimdjson](https://github.com/EzequielRamis/zimdjson): Zig port.
 - [simdjzon](https://github.com/travisstaloch/simdjzon): Zig port.
+- [simdjson-zig](https://github.com/ephraimkunz/simdjson-zig): Zig bindings.
 - [JSON-Simd](https://github.com/rawleyfowler/JSON-simd): Raku bindings.
 - [JSON::SIMD](https://metacpan.org/pod/JSON::SIMD): Perl bindings; fully-featured JSON module that uses simdjson for decoding.
 - [gemmaJSON](https://github.com/sainttttt/gemmaJSON): Nim JSON parser based on simdjson bindings.
@@ -282,6 +307,6 @@ Under Windows, we build some tools using the windows/dirent_portable.h file (whi
 
 For compilers that do not support [C++17](https://en.wikipedia.org/wiki/C%2B%2B17), we bundle the string-view library which is published under the [Boost license](https://www.boost.org/LICENSE_1_0.txt). Like the Apache license, the Boost license is a permissive license allowing commercial redistribution.
 
-For efficient number serialization, we bundle Junekey Jeon's implementation of the Dragonbox algorithm for binary to decimal floating-point numbers (https://github.com/jk-jeon/dragonbox). The Dragonbox implementation is provided under the Apache License Version 2.0 with LLVM Exceptions (LICENSE-Apache2-LLVM or https://llvm.org/foundation/relicensing/LICENSE.txt) or the Boost Software License Version 1.0 (LICENSE-Boost or https://www.boost.org/LICENSE_1_0.txt).
+For efficient number serialization, we bundle a port of Victor Zverovich's Żmij algorithm for binary to decimal floating-point numbers (https://github.com/vitaut/zmij). Żmij is provided under the MIT License or the Boost Software License Version 1.0 (https://www.boost.org/LICENSE_1_0.txt).
 
 For runtime dispatching, we use some code from the PyTorch project licensed under 3-clause BSD.

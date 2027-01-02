@@ -20,6 +20,19 @@
 #
 #     HAVE_BOOST_ASIO
 #
+# BUGS
+#
+#   (1) The automatic library search sets link_thread rather than link_asio.
+#   If candidates exist but none links, the subsequent link_asio=no check
+#   does not detect the failure and configure can continue without a usable
+#   BOOST_ASIO_LIB. [Rating: minor]
+#
+#   (2) Private shell variables such as CPPFLAGS_SAVED, LDFLAGS_SAVED, and
+#   BN lack an ax_ prefix. They share configure's shell namespace with
+#   callers and other macros, so they may collide with variables of the same
+#   name. These variables should use macro-specific ax_ names. [Rating:
+#   minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Thomas Porschberg <thomas@randspringer.de>
@@ -30,7 +43,26 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 18
+#serial 21
+
+dnl The test program, used for both the compile and the link check.
+m4_define([_AX_BOOST_ASIO_PROGRAM], [AC_LANG_PROGRAM([[ @%:@include <boost/asio.hpp>
+@%:@include <boost/version.hpp>
+											]],
+                                  [[
+
+@%:@if BOOST_VERSION >= 106600
+                                    boost::asio::io_context io;
+                                    boost::asio::steady_timer t(io);
+@%:@else
+                                    boost::asio::io_service io;
+                                    boost::asio::deadline_timer t(io);
+@%:@endif
+                                    boost::system::error_code timer_result;
+                                    t.cancel();
+                                    io.run_one();
+									return 0;
+                                   ]])])
 
 AC_DEFUN([AX_BOOST_ASIO],
 [
@@ -65,17 +97,7 @@ AC_DEFUN([AX_BOOST_ASIO],
         AC_CACHE_CHECK(whether the Boost::ASIO library is available,
 					   ax_cv_boost_asio,
         [AC_LANG_PUSH([C++])
-		 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[ @%:@include <boost/asio.hpp>
-											]],
-                                  [[
-
-                                    boost::asio::io_service io;
-                                    boost::system::error_code timer_result;
-                                    boost::asio::deadline_timer t(io);
-                                    t.cancel();
-                                    io.run_one();
-									return 0;
-                                   ]])],
+		 AC_COMPILE_IFELSE([_AX_BOOST_ASIO_PROGRAM],
                              ax_cv_boost_asio=yes, ax_cv_boost_asio=no)
          AC_LANG_POP([C++])
 		])
@@ -97,7 +119,14 @@ AC_DEFUN([AX_BOOST_ASIO],
 
             fi
             if test "x$ax_lib" = "x"; then
-                AC_MSG_ERROR(Could not find a version of the Boost::Asio library!)
+                dnl Boost.System is header-only since Boost 1.69 and no longer
+                dnl shipped as a library since 1.89; accept that if it links.
+                AC_LANG_PUSH([C++])
+                AC_LINK_IFELSE([_AX_BOOST_ASIO_PROGRAM],
+                               [BOOST_ASIO_LIB=""
+                                AC_SUBST(BOOST_ASIO_LIB)],
+                               [AC_MSG_ERROR(Could not find a version of the Boost::Asio library!)])
+                AC_LANG_POP([C++])
             fi
 			if test "x$link_asio" = "xno"; then
 				AC_MSG_ERROR(Could not link against $ax_lib !)

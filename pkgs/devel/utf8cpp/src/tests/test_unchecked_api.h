@@ -93,11 +93,32 @@ TEST(UnCheckedAPITests, test_next16)
     EXPECT_EQ (w, u + 3);
 }
 
+TEST(UnCheckedAPITests, test_next16_signed_words)
+{
+    // Words of a signed 16-bit type must not be sign-extended when decoding a surrogate pair
+    const short u[2] = {static_cast<short>(0xd800), static_cast<short>(0xdf46)};
+    const short* w = u;
+    utf8::utfchar32_t cp = utf8::unchecked::next16(w);
+    EXPECT_EQ (cp, 0x10346);
+    EXPECT_EQ (w, u + 2);
+}
+
 TEST(UnCheckedAPITests, test_peek_next)
 {
     const char* const cw = "\xe6\x97\xa5\xd1\x88";
     unsigned int cp = utf8::unchecked::peek_next(cw);
     EXPECT_EQ (cp, 0x65e5);
+}
+
+TEST(UnCheckedAPITests, test_peek_next16)
+{
+    const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+    const unsigned short* w = u;
+    EXPECT_EQ (utf8::unchecked::peek_next16(w), 0x65e5);
+    EXPECT_EQ (w, u);
+    w = u + 1;
+    EXPECT_EQ (utf8::unchecked::peek_next16(w), 0x10346);
+    EXPECT_EQ (w, u + 1);
 }
 
 TEST(UnCheckedAPITests, test_prior)
@@ -121,6 +142,27 @@ TEST(UnCheckedAPITests, test_prior)
     EXPECT_EQ (w, threechars);
 }
 
+TEST(UnCheckedAPITests, test_prior16)
+{
+    const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+    const unsigned short* w = u + 3;
+    EXPECT_EQ (utf8::unchecked::prior16(w), 0x10346);
+    EXPECT_EQ (w, u + 1);
+    EXPECT_EQ (utf8::unchecked::prior16(w), 0x65e5);
+    EXPECT_EQ (w, u);
+}
+
+TEST(UnCheckedAPITests, test_prior16_signed_words)
+{
+    // Words of a signed 16-bit type must not be sign-extended when walking back
+    const short u[3] = {0x65e5, static_cast<short>(0xd800), static_cast<short>(0xdf46)};
+    const short* w = u + 3;
+    EXPECT_EQ (utf8::unchecked::prior16(w), 0x10346);
+    EXPECT_EQ (w, u + 1);
+    EXPECT_EQ (utf8::unchecked::prior16(w), 0x65e5);
+    EXPECT_EQ (w, u);
+}
+
 TEST(UnCheckedAPITests, test_advance)
 {
     const char* threechars = "\xf0\x90\x8d\x86\xe6\x97\xa5\xd1\x88";
@@ -137,11 +179,33 @@ TEST(UnCheckedAPITests, test_advance)
     EXPECT_EQ(w, threechars);
 }
 
+TEST(UnCheckedAPITests, test_advance16)
+{
+    const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+    const unsigned short* w = u;
+    utf8::unchecked::advance16(w, 2);
+    EXPECT_EQ(w, u + 3);
+    utf8::unchecked::advance16(w, -2);
+    EXPECT_EQ(w, u);
+    utf8::unchecked::advance16(w, 3);
+    EXPECT_EQ(w, u + 4);
+    utf8::unchecked::advance16(w, -2);
+    EXPECT_EQ(w, u + 1);
+    utf8::unchecked::advance16(w, -1);
+    EXPECT_EQ(w, u);
+}
+
 TEST(UnCheckedAPITests, test_distance)
 {
     const char* twochars = "\xe6\x97\xa5\xd1\x88";
     size_t dist = static_cast<size_t>(utf8::unchecked::distance(twochars, twochars + 5));
     EXPECT_EQ (dist, 2);
+}
+
+TEST(UnCheckedAPITests, test_distance16)
+{
+    const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+    EXPECT_EQ (utf8::unchecked::distance16(u, u + 4), 3);
 }
 
 TEST(UnCheckedAPITests, test_utf32to8)
@@ -204,6 +268,36 @@ TEST(UnCheckedAPITests, test_replace_invalid)
     const char fixed_invalid_sequence2[] = "\xD9\x85\xD8\x80???z";
     EXPECT_EQ (sizeof(fixed_invalid_sequence2), replace_invalid_result.size());
     EXPECT_TRUE (std::equal(replace_invalid_result.begin(), replace_invalid_result.begin() + sizeof(fixed_invalid_sequence2), fixed_invalid_sequence2));
+}
+
+TEST(UnCheckedAPITests, test_replace_invalid16)
+{
+    const unsigned short invalid_sequence[] = {
+        0x65e5, 0xd800, 0xdf46, 0xdc00, 0xd800, 0x0041, 0xd800
+    };
+    vector<unsigned short> replace_invalid_result;
+    utf8::unchecked::replace_invalid16(
+        invalid_sequence, invalid_sequence + 7, back_inserter(replace_invalid_result));
+    const unsigned short fixed_invalid_sequence[] = {
+        0x65e5, 0xd800, 0xdf46, 0xfffd, 0xfffd, 0x0041, 0xfffd
+    };
+    EXPECT_EQ (7, replace_invalid_result.size());
+    EXPECT_TRUE (std::equal(replace_invalid_result.begin(), replace_invalid_result.end(), fixed_invalid_sequence));
+    EXPECT_TRUE (utf8::is_valid16(replace_invalid_result.begin(), replace_invalid_result.end()));
+
+    replace_invalid_result.clear();
+    utf8::unchecked::replace_invalid16(
+        invalid_sequence, invalid_sequence + 7, back_inserter(replace_invalid_result), 0x10346);
+    const unsigned short fixed_invalid_sequence_with_replacement[] = {
+        0x65e5, 0xd800, 0xdf46, 0xd800, 0xdf46, 0xd800, 0xdf46,
+        0x0041, 0xd800, 0xdf46
+    };
+    EXPECT_EQ (10, replace_invalid_result.size());
+    EXPECT_TRUE (std::equal(
+        replace_invalid_result.begin(),
+        replace_invalid_result.end(),
+        fixed_invalid_sequence_with_replacement));
+    EXPECT_TRUE (utf8::is_valid16(replace_invalid_result.begin(), replace_invalid_result.end()));
 }
 
 #endif

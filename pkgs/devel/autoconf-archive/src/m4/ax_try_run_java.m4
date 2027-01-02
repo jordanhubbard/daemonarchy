@@ -20,6 +20,13 @@
 #   general documentation, as well as the sample configure.in, is included
 #   in the AX_PROG_JAVA macro.
 #
+# BUGS
+#
+#   The test source prefixes the requested import with include instead of
+#   the Java keyword import. Any nonempty import argument produces invalid
+#   Java source and makes a working Java environment fail the test. [Rating:
+#   major]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Devin Weaver <ktohg@tritarget.com>
@@ -29,10 +36,12 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 3
+#serial 5
 
 AU_ALIAS([AC_TRY_RUN_JAVA], [AX_TRY_RUN_JAVA])
 AC_DEFUN([AX_TRY_RUN_JAVA],[
+  m4_warn([syntax],
+    [$0: Any nonempty import argument makes the Java test fail.])
 AC_REQUIRE([AX_PROG_JAVAC])dnl
 AC_REQUIRE([AX_PROG_JAVA])dnl
 cat << \EOF > Test.java

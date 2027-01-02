@@ -7,10 +7,11 @@ env:
 
 jobs:
   build_linux_clang:
-    runs-on: ubuntu-latest
+    runs-on: ${{matrix.os}}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
         BUILD_TYPE: [Release, Debug]
 
     steps:
@@ -36,6 +37,10 @@ jobs:
           fuzzing/fuzz_indel_editops -max_total_time=30
           fuzzing/fuzz_osa_distance -max_total_time=30
           fuzzing/fuzz_damerau_levenshtein_distance -max_total_time=30
+          fuzzing/fuzz_damerau_levenshtein_editops -max_total_time=30
+          fuzzing/fuzz_jaro_similarity -max_total_time=30
+          fuzzing/fuzz_smith_waterman_similarity -max_total_time=30
+          fuzzing/fuzz_partial_ratio -max_total_time=30
 
   build_linux_clang_32:
     runs-on: ubuntu-latest
@@ -75,12 +80,17 @@ jobs:
           fuzzing/fuzz_indel_editops -max_total_time=30
           fuzzing/fuzz_osa_distance -max_total_time=30
           fuzzing/fuzz_damerau_levenshtein_distance -max_total_time=30
+          fuzzing/fuzz_damerau_levenshtein_editops -max_total_time=30
+          fuzzing/fuzz_jaro_similarity -max_total_time=30
+          fuzzing/fuzz_smith_waterman_similarity -max_total_time=30
+          fuzzing/fuzz_partial_ratio -max_total_time=30
 
   build_linux_gcc:
-    runs-on: ubuntu-latest
+    runs-on: ${{matrix.os}}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
         BUILD_TYPE: [Release, Debug]
 
     steps:
@@ -97,10 +107,11 @@ jobs:
         run: ctest -C ${{matrix.BUILD_TYPE}} --rerun-failed --output-on-failure
 
   build_windows:
-    runs-on: windows-latest
+    runs-on: ${{matrix.os}}
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-latest, windows-11-arm]
         BUILD_TYPE: [Release, Debug]
 
     steps:

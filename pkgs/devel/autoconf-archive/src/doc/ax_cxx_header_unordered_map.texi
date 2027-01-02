@@ -1,6 +1,13 @@
 @node ax_cxx_header_unordered_map
 @unnumberedsec ax_cxx_header_unordered_map
 
+@majorheading Obsolete Macro
+
+This macro requires the undefined macro AC_COMPILE_STDCXX_0X, so
+autoconf fails whenever it is used. The header <unordered_map> is part
+of C++11: use AX_CXX_COMPILE_STDCXX([11]) to require C++11, or
+AC_CHECK_HEADERS to check for the header directly.
+
 @majorheading Synopsis
 
 @smallexample
@@ -11,6 +18,18 @@ AX_CXX_HEADER_UNORDERED_MAP
 
 Check whether the C++ include <unordered_map> exists and define
 HAVE_UNORDERED_MAP if it does.
+
+@majorheading Bugs
+
+(1) The macro requires AC_COMPILE_STDCXX_0X, which is not defined by
+Autoconf or this archive. Even with the archived C++ standard-check
+macros loaded, standalone use fails unless the caller supplies this
+missing macro. [Rating: broken]
+
+(2) Private shell variables such as ac_save_CXXFLAGS lack an ax_ prefix.
+They share configure's shell namespace with callers and other macros, so
+they may collide with variables of the same name. These variables should
+use macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

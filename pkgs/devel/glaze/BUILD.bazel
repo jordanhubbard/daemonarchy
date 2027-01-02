@@ -1,4 +1,4 @@
-# glaze 8.4.0: header-only C++ JSON library (cmake). Replaces the port devel/glaze; no tests.
+# glaze 9.1.0: header-only C++ JSON library (cmake). Replaces the port devel/glaze; no tests.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "glaze",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "8.4.0",
+    version = "9.1.0",
 )

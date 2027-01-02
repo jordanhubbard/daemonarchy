@@ -20,11 +20,18 @@
 
 #include <config.h>
 
+#if GNULIB_LOCALENAME_SINGLE_THREAD
+# undef USE_ISOC_AND_POSIX_THREADS
+# undef USE_ISOC_THREADS
+# undef USE_POSIX_THREADS
+# undef USE_WINDOWS_THREADS
+#endif
+
 /* Specification.  */
 #include "getlocalename_l-unsafe.h"
 
 #include <locale.h>
-#include <limits.h>
+#include <stdbit.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -452,7 +459,7 @@ getlocalename_l_unsafe (int category, locale_t locale)
     {
 #if GNULIB_defined_locale_t
       struct gl_locale_category_t *plc =
-        &locale->category[gl_log2_lcmask_to_index (gl_log2_lc_mask (category))];
+        &locale->category[_gl_log2_lcmask_to_index (_gl_log2_lc_mask (category))];
       return (struct string_with_storage) { plc->name, STORAGE_OBJECT };
 #elif __GLIBC__ >= 2 && !defined __UCLIBC__
       /* Work around an incorrect definition of the _NL_LOCALE_NAME macro in

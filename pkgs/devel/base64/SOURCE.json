@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/aklomp/base64/tar.gz/v0.5.2",
- "sha256": "723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d",
- "strip_prefix": "base64-0.5.2",
- "version": "v0.5.2",
+ "url": "http://distcache.FreeBSD.org/ports-distfiles/aklomp-base64-v0.6.0_GH0.tar.gz",
+ "sha256": "2e84a02a0119c0c5baf0cd73e4b35ee5cd8878dca57309442ef21b0a8349660a",
+ "strip_prefix": "base64-0.6.0",
+ "version": "v0.6.0",
  "license": "BSD2CLAUSE",
  "origin": "devel/base64",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "ebbf16bf1ddfc2cd4b647389f5d2199e5167558d8625d88c61f9c3a7b78eba3f",
+ "result_digest": "f37a07783eb2fdef7527b86db9f718b71a04854ba8f8ce0ac9f814656dc36c78",
  "dropped_files": [
   ".gitignore",
   "lib/tables/.gitignore"

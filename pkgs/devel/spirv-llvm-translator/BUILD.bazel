@@ -1,4 +1,4 @@
-# SPIRV-LLVM-Translator 21.1.12 (cmake, shared libLLVMSPIRVLib and llvm-spirv) against the in-tree LLVM 21.1.8 dylib (//pkgs/toolchain/llvm-libs); SPIRV-Headers 575b651 (the port's pin) unpacked in src/projects/SPIRV-Headers. For libclc and Mesa's mesa_clc.
+# SPIRV-LLVM-Translator 21.1.14 (cmake, shared libLLVMSPIRVLib and llvm-spirv) against the in-tree LLVM 21.1.8 dylib (//pkgs/toolchain/llvm-libs); SPIRV-Headers 575b651 (the port's pin) unpacked in src/projects/SPIRV-Headers. For libclc and Mesa's mesa_clc.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,6 +26,6 @@ rm -rf "$TMPDIR"
     pname = "spirv-llvm-translator",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "21.1.12",
+    version = "21.1.14",
     deps = ["//pkgs/toolchain/llvm-libs", "//pkgs/graphics/spirv-tools"],
 )

@@ -54,7 +54,7 @@ public:
     inline bool operator>=(const iterator& other) const noexcept;
     inline bool operator>(const iterator& other) const noexcept;
 
-    iterator() noexcept = default;
+    simdjson_inline iterator() noexcept {}
     iterator(const iterator&) noexcept = default;
     iterator& operator=(const iterator&) noexcept = default;
   private:
@@ -82,7 +82,7 @@ public:
     inline bool operator==(const reverse_iterator& other) const noexcept;
     inline bool operator!=(const reverse_iterator& other) const noexcept;
 
-    reverse_iterator() noexcept = default;
+    simdjson_inline reverse_iterator() noexcept {}
     reverse_iterator(const reverse_iterator&) noexcept = default;
     reverse_iterator& operator=(const reverse_iterator&) noexcept = default;
   private:
@@ -231,7 +231,6 @@ public:
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
 
   inline simdjson_result<dom::element> at_pointer(std::string_view json_pointer) const noexcept;
-  inline void process_json_path_of_child_elements(std::vector<dom::element>::iterator& current, std::vector<dom::element>::iterator& end, const std::string_view& path_suffix, std::vector<dom::element>& accumulator) const noexcept;
   inline simdjson_result<std::vector<dom::element>> at_path_with_wildcard(std::string_view json_path) const noexcept;
   inline simdjson_result<dom::element> at_path(std::string_view json_path) const noexcept;
   inline simdjson_result<dom::element> at(size_t index) const noexcept;

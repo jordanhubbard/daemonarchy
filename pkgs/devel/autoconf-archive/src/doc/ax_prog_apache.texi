@@ -44,6 +44,19 @@ instance:
  ...
 @end smallexample
 
+@majorheading Bugs
+
+(1) The version check removes dots and splits at fixed positions, then
+compares the remaining parts independently. It can reject a newer
+major/minor release merely because its patch number is smaller than the
+requested patch number. [Rating: major]
+
+(2) Private shell variables such as APACHE_REQUEST,
+APACHE_REQUEST_MAJOR, and dir lack an ax_ prefix. They share configure's
+shell namespace with callers and other macros, so they may collide with
+variables of the same name. These variables should use macro-specific
+ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

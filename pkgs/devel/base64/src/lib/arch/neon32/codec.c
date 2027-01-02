@@ -7,6 +7,8 @@
 #include "../../codecs.h"
 #include "config.h"
 #include "../../env.h"
+#include "../generic/stream_dec.h"
+#include "../generic/stream_enc.h"
 
 #ifdef __arm__
 #  if (defined(__ARM_NEON__) || defined(__ARM_NEON)) && HAVE_NEON32
@@ -22,7 +24,7 @@
 #define BASE64_NEON32_USE_ASM
 #endif
 
-static inline uint8x16_t
+static BASE64_FORCE_INLINE uint8x16_t
 vqtbl1q_u8 (const uint8x16_t lut, const uint8x16_t indices)
 {
 	// NEON32 only supports 64-bit wide lookups in 128-bit tables. Emulate
@@ -48,30 +50,32 @@ vqtbl1q_u8 (const uint8x16_t lut, const uint8x16_t indices)
 
 #endif	// BASE64_USE_NEON32
 
-// Stride size is so large on these NEON 32-bit functions
-// (48 bytes encode, 32 bytes decode) that we inline the
-// uint32 codec to stay performant on smaller inputs.
-
-BASE64_ENC_FUNCTION(neon32)
+void
+base64_stream_encode_neon32 (struct base64_state *state,
+                             const char          *src,
+                             size_t               src_len,
+                             char                *dst,
+                             size_t              *dst_len)
 {
 #ifdef BASE64_USE_NEON32
-	#include "../generic/enc_head.c"
-	enc_loop_neon32(&s, &slen, &o, &olen);
-	enc_loop_generic_32(&s, &slen, &o, &olen);
-	#include "../generic/enc_tail.c"
+	stream_enc(state, src, src_len, dst, dst_len,
+	           enc_loop_neon32, enc_loop_generic_32);
 #else
-	BASE64_ENC_STUB
+	stream_enc_stub(state, src, src_len, dst, dst_len);
 #endif
 }
 
-BASE64_DEC_FUNCTION(neon32)
+int
+base64_stream_decode_neon32 (struct base64_state *state,
+                             const char          *src,
+                             size_t               src_len,
+                             char                *dst,
+                             size_t              *dst_len)
 {
 #ifdef BASE64_USE_NEON32
-	#include "../generic/dec_head.c"
-	dec_loop_neon32(&s, &slen, &o, &olen);
-	dec_loop_generic_32(&s, &slen, &o, &olen);
-	#include "../generic/dec_tail.c"
+	return stream_dec(state, src, src_len, dst, dst_len,
+	                  dec_loop_neon32, dec_loop_generic_32);
 #else
-	BASE64_DEC_STUB
+	return stream_dec_stub(state, src, src_len, dst, dst_len);
 #endif
 }

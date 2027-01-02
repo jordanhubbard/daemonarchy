@@ -1,14 +1,14 @@
 {
- "url": "https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz",
- "version": "2.56.1",
+ "url": "https://www.kernel.org/pub/software/scm/git/git-2.98.0.tar.xz",
+ "version": "2.98.0",
  "license": "GPL-2.0-only",
  "origin": "devel/git",
  "package": "//pkgs/devel/git",
- "tarball_sha256": "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f",
+ "tarball_sha256": "e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725",
  "imported_patches": [
   "patches/patch-Makefile.daemonarchy",
   "patches/patch-daemonarchy-config.mak.uname"
  ],
- "result_digest": "546c3be1d256f8acb676d3de121f9968a7c081ade439fc466c9b9ddec3b09d13",
+ "result_digest": "45a1e442b98885ef6b96270cde2c7fd26dd8d54ed5fa1f4ce051da350be584bd",
  "dropped_build_files": []
 }

@@ -27,6 +27,13 @@ This macro makes use of AX_AM_MACROS, so you must add the following line
 
 to your Makefile.am files.
 
+@majorheading Bugs
+
+The default --enable-jobserver=yes path increments the CPU count with
+((enable_jobserver++)), which is not portable shell syntax. Under dash
+the statement fails and the count stays unchanged, so make runs with -jN
+instead of the intended -j(N+1). [Rating: minor]
+
 @majorheading Source Code
 
 Download the

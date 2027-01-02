@@ -46,6 +46,15 @@ USAGE
 
 ```
 
+EXAMPLES
+--------
+Example scripts are installed with the package under `pyzes.examples`:
+```bash
+python3 -m pyzes.examples.pyzes_example
+python3 -m pyzes.examples.pyzes_black_box_test -h
+```
+See the [examples README](https://github.com/oneapi-src/level-zero/blob/master/bindings/sysman/python/source/pyzes/examples/README.md) for details.
+
 ## C Structure and its python module class ##
 struct zes_process_state_t {
 
@@ -136,7 +145,7 @@ HOW TO USE STRUCTURE CHAINING
 >>> ext = zes_device_ext_properties_t()
 >>> ext.stype = ZES_STRUCTURE_TYPE_DEVICE_EXT_PROPERTIES
 >>> ext.pNext = None
->>> base.pNext = cast(pointer(ext), c_void_p)
+>>> props.pNext = cast(pointer(ext), c_void_p)
 >>> pyzes.zesDeviceGetProperties(devices[i], byref(props))
 >>> print(f"Extension properties flags: {ext.flags}")
 ```
@@ -150,54 +159,148 @@ All meaningful constants and enums are exposed in Python module.
 SUPPORTED APIs
 --------------
 
-| API Function | Module | Since Version | Limitations |
-|--------------|--------|---------------|-------------|
-| `zesInit` | Device | 0.1.0 | None |
-| `zesDriverGet` | Device | 0.1.0 | None |
-| `zesDeviceGet` | Device | 0.1.0 | None |
-| `zesDeviceGetProperties` | Device | 0.1.0 | None |
-| `zesDriverGetDeviceByUuidExp` | Device | 0.1.0 | Experimental API |
-| `zesDeviceProcessesGetState` | Device | 0.1.0 | None |
-| **Memory Management** |-|-|-|
-| `zesDeviceEnumMemoryModules` | Memory | 0.1.0 | None |
-| `zesMemoryGetProperties` | Memory | 0.1.0 | None |
-| `zesMemoryGetState` | Memory | 0.1.0 | None |
-| `zesMemoryGetBandwidth` | Memory | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes |
-| **Power Management** |-|-|-|
-| `zesDeviceEnumPowerDomains` | Power | 0.1.0 | None |
-| `zesPowerGetEnergyCounter` | Power | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes |
-| `zesPowerGetProperties` | Power | 0.1.2 | None |
-| `zesPowerGetLimitsExt` | Power | 0.1.2 | Extended power limits API |
-| `zesPowerSetLimitsExt` | Power | 0.1.2 | Linux: Requires superuser or write permissions for telem nodes |
-| **Frequency Management** |-|-|-|
-| `zesDeviceEnumFrequencyDomains` | Frequency | 0.1.0 | None |
-| `zesFrequencyGetState` | Frequency | 0.1.0 | None |
-| `zesFrequencyGetProperties` | Frequency | 0.1.2 | None |
-| `zesFrequencyGetAvailableClocks` | Frequency | 0.1.2 | None |
-| `zesFrequencyGetRange` | Frequency | 0.1.2 | None |
-| `zesFrequencySetRange` | Frequency | 0.1.2 | Linux: Requires superuser or write permissions for telem nodes |
-| `zesFrequencyGetThrottleTime` | Frequency | 0.1.2 | None |
-| **Temperature Monitoring** |-|-|-|
-| `zesDeviceEnumTemperatureSensors` | Temperature | 0.1.0 | None |
-| `zesTemperatureGetProperties` | Temperature | 0.1.0 | None |
-| `zesTemperatureGetConfig` | Temperature | 0.1.0 | None |
-| `zesTemperatureGetState` | Temperature | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes |
-| **Engine Management** |-|-|-|
-| `zesDeviceEnumEngineGroups` | Engine | 0.1.0 | Linux: Shows "no handles found" error when not in superuser mode |
-| `zesEngineGetProperties` | Engine | 0.1.0 | None |
-| `zesEngineGetActivity` | Engine | 0.1.0 | None |
-| **PCI Management** |-|-|-|
-| `zesDevicePciGetProperties` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes |
-| `zesDevicePciGetState` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes |
-| `zesDevicePciGetStats` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes |
-| **ECC (Error Correction Code) Management** |-|-|-|
-| `zesDeviceEccAvailable` | ECC | 0.1.2 | None |
-| `zesDeviceEccConfigurable` | ECC | 0.1.2 | None |
-| `zesDeviceGetEccState` | ECC | 0.1.2 | None |
-| `zesDeviceSetEccState` | ECC | 0.1.2 | None |
+The Linux Dependencies and Windows Dependencies columns list the external libraries that the Level Zero driver needs at runtime on that OS to support the API. Which of them is used depends on the platform.
+- Linux:
+  - `libigsc`: libigsc.so.1 or libigsc.so.0
+  - `libudev`: libudev.so.1
+  - `libnl-genl-3`: libnl-genl-3.so.200
+  - `libtracefs`: libtracefs.so.1, version 1.8.0 or newer
+- Windows:
+  - `igsc.dll`
+
+| API Function | Module | Since Version | Limitations | Linux Dependencies | Windows Dependencies |
+|--------------|--------|---------------|-------------|--------------------|----------------------|
+| `zesInit` | Device | 0.1.0 | None | None | None |
+| `zesDriverGet` | Device | 0.1.0 | None | None | None |
+| `zesDeviceGet` | Device | 0.1.0 | None | None | None |
+| `zesDeviceGetProperties` | Device | 0.1.0 | Extensions `zes_device_index_ext_properties_t` and `zes_device_gpu_topology_ext_properties_t` since 0.1.5 | None | None |
+| `zesDriverGetDeviceByUuidExp` | Device | 0.1.0 | Experimental API | None | None |
+| `zesDeviceGetSubDevicePropertiesExp` | Device | 0.1.0 | Experimental API | None | None |
+| `zesDeviceProcessesGetState` | Device | 0.1.0 | None | None | None |
+| **Driver Management** |-|-|-|-|-|
+| `zesDriverGetProperties` | Driver | 0.1.4 | None | None | None |
+| `zesDriverGetExtensionProperties` | Driver | 0.1.4 | None | None | None |
+| `zesDriverGetExtensionFunctionAddress` | Driver | 0.1.4 | Returns a raw function address | None | None |
+| `zesDriverEventListenEx` | Driver | 0.1.4 | Linux: Requires superuser | `libudev`, `libnl-genl-3` | None |
+| `zesDriverEventRegisterExt` | Driver | 0.1.4 | None | None | None |
+| `zesDriverEventListenExt` | Driver | 0.1.4 | Linux: Requires superuser | `libudev`, `libnl-genl-3`, `libtracefs` | None |
+| `zesDriverGetApiVersion` | Driver | 0.1.5 | None | None | None |
+| `zesDriverGetPciDeviceProperties` | Driver | 0.1.5 | Linux: `configProperties.supportedLinkSpeeds` requires superuser, otherwise reported as 0. Windows: Not supported | None | None |
+| `zesDeviceGetState` | Device | 0.1.4 | None | `libigsc` | None |
+| `zesDeviceResetExt` | Device | 0.1.4 | Linux: Requires superuser; all device state is lost | None | None |
+| `zesDeviceEventRegister` | Device | 0.1.4 | Linux: Requires superuser | None | None |
+| `zesDeviceGetHealthStatusExt` | Device | 0.1.4 | None | None | None |
+| `zesDeviceSetHealthStatusExt` | Device | 0.1.4 | Linux: Requires superuser; persisted to non-volatile memory | None | None |
+| `zesDeviceEnumFirmwares` | Device | 0.1.4 | None | `libigsc` | `igsc.dll` |
+| `zesFirmwareGetProperties` | Firmware | 0.1.4 | None | `libigsc` | `igsc.dll` |
+| **Memory Management** |-|-|-|-|-|
+| `zesDeviceEnumMemoryModules` | Memory | 0.1.0 | None | None | None |
+| `zesMemoryGetProperties` | Memory | 0.1.0 | None | None | None |
+| `zesMemoryGetState` | Memory | 0.1.0 | None | `libigsc` | None |
+| `zesMemoryGetBandwidth` | Memory | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| **Power Management** |-|-|-|-|-|
+| `zesDeviceEnumPowerDomains` | Power | 0.1.0 | None | None | None |
+| `zesPowerGetEnergyCounter` | Power | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| `zesPowerGetProperties` | Power | 0.1.2 | None | None | None |
+| `zesPowerGetLimitsExt` | Power | 0.1.2 | Extended power limits API | None | None |
+| `zesPowerSetLimitsExt` | Power | 0.1.2 | Linux: Requires superuser or write permissions for telem nodes | None | None |
+| `zesPowerGetUsage` | Power | 0.1.4 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| `zesPowerGetLimitsExt2` | Power | 0.1.4 | None | None | None |
+| `zesPowerSetLimitsExt2` | Power | 0.1.4 | Linux: Requires superuser | None | None |
+| `zesPowerGetEnergyThreshold` | Power | 0.1.4 | None | None | None |
+| `zesPowerSetEnergyThreshold` | Power | 0.1.4 | Linux: Requires superuser | None | None |
+| **Frequency Management** |-|-|-|-|-|
+| `zesDeviceEnumFrequencyDomains` | Frequency | 0.1.0 | None | None | None |
+| `zesFrequencyGetState` | Frequency | 0.1.0 | None | None | None |
+| `zesFrequencyGetProperties` | Frequency | 0.1.2 | None | None | None |
+| `zesFrequencyGetAvailableClocks` | Frequency | 0.1.2 | None | None | None |
+| `zesFrequencyGetRange` | Frequency | 0.1.2 | None | None | None |
+| `zesFrequencySetRange` | Frequency | 0.1.2 | Linux: Requires superuser or write permissions for telem nodes | None | None |
+| `zesFrequencyGetThrottleTime` | Frequency | 0.1.2 | None | None | None |
+| **Temperature Monitoring** |-|-|-|-|-|
+| `zesDeviceEnumTemperatureSensors` | Temperature | 0.1.0 | None | None | None |
+| `zesTemperatureGetProperties` | Temperature | 0.1.0 | None | None | None |
+| `zesTemperatureGetConfig` | Temperature | 0.1.0 | None | None | None |
+| `zesTemperatureGetState` | Temperature | 0.1.0 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| `zesTemperatureSetConfig` | Temperature | 0.1.4 | Linux: Requires superuser | None | None |
+| **Engine Management** |-|-|-|-|-|
+| `zesDeviceEnumEngineGroups` | Engine | 0.1.0 | Linux: Shows "no handles found" error when not in superuser mode | None | None |
+| `zesEngineGetProperties` | Engine | 0.1.0 | None | None | None |
+| `zesEngineGetActivity` | Engine | 0.1.0 | None | None | None |
+| `zesEngineGetActivityExt` | Engine | 0.1.4 | None | None | None |
+| **Standby Management** |-|-|-|-|-|
+| `zesDeviceEnumStandbyDomains` | Standby | 0.1.4 | None | None | None |
+| `zesStandbyGetProperties` | Standby | 0.1.4 | None | None | None |
+| `zesStandbyGetMode` | Standby | 0.1.4 | None | None | None |
+| `zesStandbySetMode` | Standby | 0.1.4 | Linux: Requires superuser | None | None |
+| **Virtual Function (VF) Management** |-|-|-|-|-|
+| `zesDeviceEnumEnabledVFExp` | VF Management | 0.1.4 | Experimental API | None | None |
+| `zesVFManagementGetVFCapabilitiesExp2` | VF Management | 0.1.4 | Experimental API | None | None |
+| `zesVFManagementGetVFEngineUtilizationExp2` | VF Management | 0.1.4 | Experimental API. Linux: Requires superuser | None | None |
+| `zesVFManagementGetVFMemoryUtilizationExp2` | VF Management | 0.1.4 | Experimental API | None | None |
+| **PCI Management** |-|-|-|-|-|
+| `zesDevicePciGetProperties` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| `zesDevicePciGetState` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| `zesDevicePciGetStats` | PCI | 0.1.2 | Linux: Requires superuser or read permissions for telem nodes | None | None |
+| **ECC (Error Correction Code) Management** |-|-|-|-|-|
+| `zesDeviceEccAvailable` | ECC | 0.1.2 | None | `libigsc` | `igsc.dll` |
+| `zesDeviceEccConfigurable` | ECC | 0.1.2 | None | `libigsc` | `igsc.dll` |
+| `zesDeviceGetEccState` | ECC | 0.1.2 | None | `libigsc` | `igsc.dll` |
+| `zesDeviceSetEccState` | ECC | 0.1.2 | None | `libigsc` | `igsc.dll` |
+| **RAS (Reliability, Availability, Serviceability)** |-|-|-|-|-|
+| `zesDeviceEnumRasErrorSets` | RAS | 0.1.4 | Linux: Requires superuser | `libnl-genl-3`, `libigsc` | None |
+| `zesRasGetProperties` | RAS | 0.1.4 | None | `libnl-genl-3`, `libigsc` | None |
+| `zesRasGetSupportedCategoriesExp` | RAS | 0.1.4 | Experimental API | `libnl-genl-3`, `libigsc` | None |
+| `zesRasGetStateExp2` | RAS | 0.1.4 | Experimental API. Linux: Requires superuser | `libnl-genl-3`, `libigsc` | None |
+| `zesRasGetConfigExp` | RAS | 0.1.4 | Experimental API. Linux: Requires superuser | `libnl-genl-3` | None |
+| `zesRasSetConfigExp` | RAS | 0.1.4 | Experimental API. Linux: Requires superuser | `libnl-genl-3` | None |
+| `zesRasClearStateExp` | RAS | 0.1.4 | Experimental API. Linux: Requires superuser | `libnl-genl-3`, `libigsc` | None |
+| **Info Log Management** |-|-|-|-|-|
+| `zesDriverEnumInfoLogsExt` | Info Log | 0.1.4 | Linux: Requires superuser | None | None |
+| `zesInfoLogGetPropertiesExt` | Info Log | 0.1.4 | None | None | None |
+| `zesInfoLogCreateInstanceExt` | Info Log | 0.1.4 | Linux: Requires superuser | `libtracefs` | None |
+| `zesInfoLogInstanceReadWithMetadataExt` | Info Log | 0.1.4 | Records returned are consumed. Linux: Requires superuser | `libtracefs` | None |
+| `zesInfoLogInstancePeekWithMetadataExt` | Info Log | 0.1.4 | Linux: Requires superuser | `libtracefs` | None |
+| `zesInfoLogInstanceDeleteExt` | Info Log | 0.1.4 | Linux: Requires superuser | `libtracefs` | None |
 
 RELEASE NOTES
 -------------
+Version 0.1.5
+- **New API Functions:**
+  - Driver: `zesDriverGetApiVersion`, `zesDriverGetPciDeviceProperties`
+- **New Structures:**
+  - `zes_device_index_ext_properties_t` (`ZES_STRUCTURE_TYPE_DEVICE_INDEX_EXT_PROPERTIES`), chained on `zesDeviceGetProperties`
+  - `zes_device_gpu_topology_ext_properties_t` (`ZES_STRUCTURE_TYPE_DEVICE_GPU_TOPOLOGY_EXT_PROPERTIES`), chained on `zesDeviceGetProperties`
+  - `zes_driver_pci_device_properties_t`, `zes_pci_config_properties_t` and the `ZES_PCI_LINK_SPEED_FLAG_*` flags
+  - `zes_api_version_t` with `ZES_API_VERSION_*`, and the `ZES_MAKE_VERSION`, `ZES_MAJOR_VERSION` and `ZES_MINOR_VERSION` helpers
+- **Examples:**
+  - `pyzes_black_box_test.py`: the driver properties test (`-D`) prints the Sysman API version and the PCI device list, and the global operations test prints the device index and GPU topology extensions.
+- **Bug Fixes:**
+  - Linux: the Level Zero loader is now loaded by SONAME instead of a hardcoded library path
+- **Documentation:**
+  - Fixed the structure chaining example, which set `pNext` on an undefined `base` variable
+
+Version 0.1.4
+- **New API Functions:**
+  - Driver: `zesDriverGetProperties`, `zesDriverGetExtensionProperties`, `zesDriverGetExtensionFunctionAddress`, `zesDriverEventListenEx`, `zesDriverEventRegisterExt`, `zesDriverEventListenExt`
+  - Device: `zesDeviceGetState`, `zesDeviceResetExt`, `zesDeviceEventRegister`, `zesDeviceGetHealthStatusExt`, `zesDeviceSetHealthStatusExt`
+  - Firmware: `zesDeviceEnumFirmwares`, `zesFirmwareGetProperties`
+  - Power: `zesPowerGetUsage`, `zesPowerGetLimitsExt2`, `zesPowerSetLimitsExt2`, `zesPowerGetEnergyThreshold`, `zesPowerSetEnergyThreshold`
+  - Temperature: `zesTemperatureSetConfig`
+  - Engine: `zesEngineGetActivityExt`
+  - Standby: `zesDeviceEnumStandbyDomains`, `zesStandbyGetProperties`, `zesStandbyGetMode`, `zesStandbySetMode`
+  - VF Management (experimental): `zesDeviceEnumEnabledVFExp`, `zesVFManagementGetVFCapabilitiesExp2`, `zesVFManagementGetVFEngineUtilizationExp2`, `zesVFManagementGetVFMemoryUtilizationExp2`
+  - RAS: `zesDeviceEnumRasErrorSets`, `zesRasGetProperties`, `zesRasGetSupportedCategoriesExp`, `zesRasGetStateExp2`, `zesRasGetConfigExp`, `zesRasSetConfigExp`, `zesRasClearStateExp`
+  - Info Log: `zesDriverEnumInfoLogsExt`, `zesInfoLogGetPropertiesExt`, `zesInfoLogCreateInstanceExt`, `zesInfoLogInstanceReadWithMetadataExt`, `zesInfoLogInstancePeekWithMetadataExt`, `zesInfoLogInstanceDeleteExt`
+- **Documentation:**
+  - Added Linux Dependencies and Windows Dependencies columns to the SUPPORTED APIs table
+
+Version 0.1.3
+- **Packaging:**
+  - `pyzes` is now a package (`pyzes/__init__.py`) instead of a single `pyzes.py` module. `import pyzes` and `from pyzes import *` are unchanged.
+  - Example scripts moved from the top-level `examples` package to `pyzes.examples`, so installing pyzes no longer puts an `examples` package in `site-packages` that conflicts with other projects.
+  - Run the examples with `python3 -m pyzes.examples.pyzes_example` and `python3 -m pyzes.examples.pyzes_black_box_test` (previously `python3 -m examples.<name>`).
+
 Version 0.1.2
 - **New API Functions:**
   - `zesDevicePciGetProperties`, `zesDevicePciGetStats`, `zesDevicePciGetState`

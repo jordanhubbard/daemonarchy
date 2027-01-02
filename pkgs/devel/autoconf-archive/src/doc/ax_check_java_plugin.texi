@@ -1,6 +1,12 @@
 @node ax_check_java_plugin
 @unnumberedsec ax_check_java_plugin
 
+@majorheading Obsolete Macro
+
+The check for zipinfo or unzip never succeeds, so this macro always
+skips Java plugin detection. Java browser plugins are no longer
+supported since JDK 11 anyway.
+
 @majorheading Synopsis
 
 @smallexample
@@ -20,6 +26,18 @@ list the contents of the jar archive). The first two are assumed to work
 similarly enough to the infozip versions. The pkzipc version is assumed
 to work if I understand the documentation on pkware's site but YMMV. I
 do not have access to pwkware's version to test it.
+
+@majorheading Bugs
+
+(1) Private shell variables such as jfile, jhome, and jplugin lack an
+ax_ prefix. They share configure's shell namespace with callers and
+other macros, so they may collide with variables of the same name. These
+variables should use macro-specific ax_ names. [Rating: minor]
+
+(2) AC_CHECK_PROG(ZIPINFO,[zipinfo unzip pkzipc]) searches for a single
+program with that literal name instead of trying each one, so the check
+always fails and the macro reports "skipped", even when unzip is
+installed. [Rating: broken]
 
 @majorheading Source Code
 

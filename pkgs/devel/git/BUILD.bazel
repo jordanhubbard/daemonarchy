@@ -1,4 +1,4 @@
-# git 2.56.1, unpacked in src/ (SOURCE.json; the port's Makefile patch pre-applied, with its %%SITE_PERL%% placeholder replaced by git's
+# git 2.98.0, unpacked in src/ (SOURCE.json; the port's Makefile patch pre-applied, with its %%SITE_PERL%% placeholder replaced by git's
 # own default), built by upstream's own Makefile, staged under /usr.  Native replacement of the port devel/git.
 # Port Makefile read statically: MAKE_ARGS DEVELOPER= NO_RUST=yes NO_TCLTK=yes; options default CONTRIB CURL GITWEB ICONV PCRE2 PERL
 # SEND_EMAIL SUBTREE.  Base default here, on purpose: NO_PERL=1 (so no gitweb, git-send-email, git add -p, git-svn, cvs and p4 helpers:
@@ -52,5 +52,5 @@ find "$OUT" -type f \\( -perm -u+x \\) | while read f; do strip "$f" 2>/dev/null
     pname = "git",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "2.56.1",
+    version = "2.98.0",
 )

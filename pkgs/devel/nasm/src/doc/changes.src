@@ -2,12 +2,289 @@
 \# NASM revision history in nasmdoc format
 \#
 
+\H{cl-3.xx} NASM 3 Series
+
+The NASM 3 series added support for the APX instruction encodings
+(extended GPRs), as well as preprocessor enhancements meant to make
+evolving code simpler.
+
+It is the production version of NASM since 2025.
+
+
+\S{cl-3.02} Version 3.02
+
+\b Fix build problems on C23 compilers using a pre-C23 version of
+   \c{<stdbool.h>} which defines \c{bool} as a macro in violation of the
+   C23 specification.
+
+\b The immediate form of the \c{JMPE} instruction (opcode \c{0F B8})
+   has been changed to an absolute address, as in
+   the Itanium Architecture Software Developer's Manual, version 2.3,
+   Volume 4, page 4:249. Hopefully this won't break whatever virtual
+   environments use \c{JMPE}, but it is the closest thing there is to
+   an official specification for this opcode.
+
+\> Being an \e{absolute} address, treat it equivalent to a \c{FAR}
+   jump and do not default to 64 bits in 64-bit mode.
+
+\> That \c{JMPE} has apparently been wrong all these years is probably
+   as good of a hint as any how much it has been actually used, but it
+   \e{does} have the possibility of breaking virtual environments. In
+   that case, please file a bug report to
+   \W{https://bugs.nasm.us/}\c{https://bugs.nasm.us} with details about the
+   virtual environment, and we will figure out a suitable solution.
+
+\b Various build fixes. Fix the documentation not building on MacOS
+   because of the \c{cp} utility lacking \c{-u} there. Also fix not
+   building generally due to wrong link formatting. Another fix was a
+   typo in \c{compiler.h} related to a C++ check.
+
+\b Corrections to assembling encodings:
+
+\> Fix \c{CMP} allowing \c{LOCK} which is illegal.
+
+\> Correct multiple \c{AVX512} instructions such as \c{VCVTSD2SI},
+   \c{VCVTSD2USI}, \c{VCVTSS2SI}, \c{VCVTSS2USI}, \c{VCVTTSD2SI},
+   \c{VCVTTSD2USI}, \c{VCVTTSS2SI}, \c{VCVTTSS2USI}, \c{VGETEXPSH},
+   \c{VGETMANTSH}, \c{MOVDDUP}, \c{VMOVDDUP}.
+
+\> Fixed other encodings or instruction formats for instructions \c{UWRMSR},
+   \c{CMPSD}, \c{VCMPSS}, \c{V4FMADDSS}, \c{V4FNMADDSS}, \c{VCVTDQ2PH},
+   \c{VCVTPD2PH}, \c{VCVTPH2UDQ}, \c{VCVTQQ2PH}, \c{VCVTUDQ2PH}, \c{VCVTUQQ2PH},
+   \c{VGETEXPSH}, \c{VGETMANTSH}, \c{VRCPPH}, \c{VRSQRTPH}, \c{VCVTPH2BF8},
+   \c{VCVTPH2BF8S}, \c{VCVTPH2HF8}, \c{VCVTPH2HF8S}.
+
+\> Fixed typos in \c{VP4DPWSSD} mnemonic.
+
+\> Fixed \c{BYTE} and \c{WORD} operands getting the same encoding on
+   arithmetic instructions such as \c{CMP}.
+
+\> Fixed \c{PUSH} not assembling when used with a \c{DWORD} in 64-bit
+   mode. This is not a recommended syntax as the operand size is still
+   64 bits, but was permitted by earlier versions of NASM.
+
+\> Fix parsing of \c{$}-escaped symbols in directives (\c{GLOBAL},
+   \c{STATIC}, \c{EXTERN}, \c{REQUIRED}, \c{COMMON}).
+
+\b Corrections to disassembling:
+
+\> Shift instructions with the unity operand were getting disassembled to a zero
+   operand instead of one.
+
+\> \c{JMP}, \c{CALL} and \c{JMPE} disassembled incorrectly with the
+   register operands.
+
+\b Whole bunch of minor fixes to operand sizes, operand size prefixes. Changes
+   mostly return the behavior known from 2.16.03.
+
+\> \c{MOV [mem], label} would be accepted without size specifiers
+   which could cause unintended consequences. Raise an error if no
+   size was specified and one of the operands is a memory reference
+   and another operands is a label.
+
+\> \c{JMP NEAR} is now the same as \c{JMP STRICT NEAR} as the
+   \c{STRICT} is redundant here. \c{JMP WORD} on the other hand is
+   up for optimization as \c{NEAR} and \c{WORD} relate to different
+   things - jump lengths and operation sizes respectively.
+
+\> Using redundant (or not) but valid operands size prefixes was fixed on
+   instructions such as \c{IRET}, \c{PUSHF}, \c{POPF}, \c{PUSH} and \c{POP}.
+
+\> Using an operand size prefix on a \c{JMP} or \c{CALL} instruction
+   could generate an invalid instruction. This appears to have been a
+   long-standing bug. Specifying the operand size by specifying the
+   size of the immediate explicitly (e.g. \c{JMP DWORD label}) has
+   always worked correctly, however.
+
+\b Add support for C2y-style \c{\\o} escape sequences, braced escape
+   sequences, and as NASM extensions, decimal escape sequences
+   (\c{\\d}) and control-character escape sequences (\c{\\^}). See
+   \k{strings}.
+
+\b Fix generation of the short opcodes for \c{ADD}, \c{OR}, \c{ADC},
+   \c{SBB}, \c{AND}, \c{SUB}, \c{XOR}, and \c{CMP AL,imm8}.
+
+\b Fix truncation of the generated constant to 63 bits when invoking a
+   single-line macro when an argument is defined as \c{=/b} or
+   \c{=/ub}.
+
+\b Add an \c{%env()} preprocessor function as a more robust and
+   flexible alternative to the \c{%!} construct. See \k{f_env}.
+
+\b The maximum number of multi-line macro parameters is now a
+   configurable limit. See \k{opt-limit}.
+
+\b The \c{--limit-} options and \c{%pragma limit} now accept the
+   keywords \c{default}, \c{maximum}, and \c{reset}. See
+   \k{opt-limit}.
+
+\b Fix parsing of \c{seg:offs}-style \c{FAR} pointers in \c{EQU}.
+
+\b Fix the \c{%clear} preprocessor directive hanging when given parameters.
+
+\b The never properly implemented (or documented) preprocessor
+   directives \c{%rmacro} and \c{%irmacro} are now properly disabled; to
+   avoid breaking existing code, they fall back to \c{%macro} and
+   \c{%imacro} with a suitable warning.
+
+\> Programmers should \e{not} rely on this behavior: in the future,
+   these directives might actually be (properly) implemented.
+
+\b Fix a crash when \c{-M} directives were used in response files.
+
+\b New listing option \c{-Lc} to include the contents of \c{INCBIN}
+   files, see \k{opt-L}.
+
+\b New listing option \c{-Lt} to include the output from every
+   iteration of \c{TIMES} and \c{ALIGN} directives, see \k{opt-L}.
+
+\b The \c{%pragma list options} directive now support resetting
+   options to their command-line default, see \k{opt-L}.
+
+\b New predefined macros \c{__?LIST_OPTIONS?__} and
+   \c{__?LIST_OPTIONS_DEFAULT?__} to query the active and command-line
+   default listing options. See \k{opt-L}.
+
+
+\S{cl-3.01} Version 3.01
+
+\b A new \c{obj2} version of the \c{obj} output format, intended for
+   use on OS/2. See \k{obj2fmt}.
+
+\b The condition after \c{%if} or \c{%elif} would be evaluated while
+   output is suppressed after \c{%exitrep} or \c{%exitmacro}. Although
+   no output would be generated in either case, assembly would fail if
+   evaluating the expression triggered an error.
+
+\b Fix encoding of \c{TCVTROWPS2PHL}, correct multiple AVX512-BF16
+   instructions' operand formats and typoed mnemonics.
+
+\b The unofficial but obvious alternate form \c{TEST reg,mem} was not
+   accepted by NASM 3.00; corrected.
+
+\b For the \c{obj} output format, multiple \c{GROUP} directives can
+   now be specified for the same group; the resulting group includes
+   all sections specified in all \c{GROUP} directives for the group.
+
+\b A new \c{%selbits()} preprocessor function.  See \k{f_selbits}.
+
+\b A new \c{--bits} option as convenience shorthand for \c{--before
+   "BITS ..."}.  See \k{opt-bits}.
+
+\b The options and pragmas for configuring external label mangling
+   were inconsistent, the former using the spelling \c{postfix} and
+   the latter \c{suffix}. Furthermore, these were also documented as
+   \e{directives} in addition to pragmas. Implement the already
+   documented directives (bracketed forms only) and allow both
+   \c{postfix} and \c{suffix} in all cases.
+
+\> See \k{opt-pfix} and \k{mangling}.
+
+\b Define additional permissive patterns and fix several opcode bugs.
+
+\b Fix parsing of two-operand forms of x87 instructions.
+
+\b Fix bogus "absolute address can not be RIP-relative" warning.
+
+\b Hopefully fix building with OpenWatcom.
+
+\b Generate a warning, promoted to error by default, on the use of
+   \c{o64} prefixes in 16- or 32-bit mode. If demoted to a warning or
+   suppressed the prefix is ignored, but likely will trigger
+   subsequent, harder to debug, error messages.
+
+\b More consistent handling of jump and call instructions with
+   specified operand sizes.
+
+\b Fix an operand size handling bug in the \c{CMPXCHG} instruction.
+
+
+\S{cl-3.00} Version 3.00
+
+\b Improve the documentation for building from source (\k{source}).
+
+\b Add support for the APX and AVX10 instruction sets, and various
+   miscellaneous new instructions.
+
+\b Add new preprocessor functions: \c{%b2hs()}, \c{%chr()},
+   \c{%depend()}, \c{%find()}, \c{%findi()}, \c{%hs2b()}, \c{%null()},
+   \c{%ord()}, \c{%pathsearch()}, and \c{%realpath()}. See \k{ppfunc}.
+
+\b New preprocessor directive \c{%note} to insert a note in the list
+   file, without issuing an external diagnosic.  Unlike a comment, it
+   is optionally macro-expanded, see \k{pperror}.
+
+\b New preprocessor directive \c{%iffile} (and corresponding function
+   \c{%isfile()}) to test for the existence of a file. See \k{iffile}.
+
+\b New preprocessor directive \c{%ifdirective} to test for the
+   existence of a preprocessor directive, assembly directive, or
+   pseudo-instruction; see \k{ifdirective}.
+
+\b Fix a number of invalid memory references (usually causing crashes)
+   on various invalid inputs.
+
+\b Fix multiple bugs in the handling of \c{$}-escaped symbols.
+
+\b The use of \c{$} as a prefix for hexadecimal numbers has been
+   deprecated, and will now issue a warning. A new directive
+   \c{[DOLLARHEX]} can be used to disable this syntax entirely, see
+   \k{dollarhex}.
+
+\b Fix the generation of segment selector references (mainly used in
+   the \c{obj} output format.)
+
+\b Fix crash in the \c{obj} backend when code was emitted into the
+   default segment, without any labels having been defined.
+
+\b Clean up the command-line help text (\c{-h}) and break it down into
+   individual topics, as the previous output was just too verbose to be
+   practical as a quick reference.
+
+\b The implicit \c{DEFAULT ABS} in 64-bit mode is deprecated and may
+   be changed to \c{REL} in the future. See \k{default}. A warning
+   is now emitted for this condition.
+
+\b It is now possible to set the \c{REL}/\c{ABS} default for memory
+   accesses using \c{FS:} or \c{GS:}, see \k{default}.
+
+\b The \c{__?DEFAULT?__} standard macro now reflects the settings of
+   the \c{DEFAULT} directive. See \k{defaultm}.
+
+\b The NASM preprocessor now assumes that an unknown directive
+   starting with \c{%if} or \c{%elif} is a misspelled or not yet
+   implemented conditional directive, and tries to match it with a
+   corresponding \c{%endif}.  See \k{if_caveat}.
+
+\b The \c{masm} macro package now defines a macro for x87 register
+   syntax.  See \k{pkg_masm}.
+
+\b A new macro package, \c{vtern}, to simplify generation of the
+   control immediates for the \c{VPTERNLOGD} and \c{VPTERNLOGQ}
+   instructions.  See \k{pkg_vtern}.
+
+\b A new command line option \c{-LF} allows overriding \c{[LIST -]}
+   directives.
+
+\b In the \c{obj} output format, allow a segment in the \c{FLAT}
+   pseudo-group to also belong to another (real) group. Used on OS/2.
+
+\b Add a new \c{build_version} directive to the Mach-O backend. See
+   \k{macho-bver}.
+
+\b Fix a spec violation in the generation of DWARF debugging
+   information on ELF.
+
+\b Response files can now be nested.
+
+\b Many documentation improvements.
+
 \H{cl-2.xx} NASM 2 Series
 
-The NASM 2 series supports x86-64, and is the production version of NASM
-since 2007.
+The NASM 2 series added support for x86-64, and was the production
+versions of NASM from 2007 to 2025.
 
-\S{cl-2.16.02} Version 2.16.03
+\S{cl-2.16.03} Version 2.16.03
 
 \e{This is a source build machinery and documentation update
 only. There are no functionality changes.}
@@ -118,6 +395,7 @@ functionality changes.}
 
 \b Fix the creation of the table of contents in the HTML version of
 the documentation.
+
 
 \S{cl-2.16} Version 2.16
 
@@ -2650,7 +2928,7 @@ an error.
 specification warning when sizes agree).
 
 
-\H{cl-0.9x} NASM 0.9 Series
+\H{cl-0.9x} NASM 0.90-0.97
 
 Revisions before 0.98.
 

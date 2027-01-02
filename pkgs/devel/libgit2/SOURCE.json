@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/libgit2/libgit2/tar.gz/v1.9.7",
- "sha256": "1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7",
- "strip_prefix": "libgit2-1.9.7",
- "version": "1.9.7",
+ "url": "https://codeload.github.com/libgit2/libgit2/tar.gz/v1.9.8",
+ "sha256": "392a850a06ae1810364c0bbdf0c7c25c969a0b9191455a44c256b8c65d4fa4ff",
+ "strip_prefix": "libgit2-1.9.8",
+ "version": "1.9.8",
  "license": "GPL-2.0 WITH GCC-exception",
  "origin": "devel/libgit2",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "34272e6196463b73fe19f0fa96288e0a39a49ad0b79eaa0b320658684754dd13",
+ "result_digest": "7c42b0260c9b6d1a848fb3e28867737a21d4fa6b9cbf1e39519bab8d779c8ca2",
  "dropped_build_files": []
 }

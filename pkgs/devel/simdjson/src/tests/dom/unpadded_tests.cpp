@@ -251,6 +251,29 @@ bool escapes_at_end() {
   TEST_SUCCEED();
 }
 
+// A run of adjacent escapes can start far from the end and reach it. The last
+// one may be cut short: it must not be decoded past the end of the buffer.
+bool escape_runs_to_end() {
+  TEST_START();
+  const std::vector<std::string> firsts = {"", R"(\n)", R"(\u0041)"};
+  const std::vector<std::string> units = {R"(\u0041)", R"(\ud83d\ude00)", R"(\n)", R"(a\u0041)", R"(a\n\n)"};
+  const std::vector<std::string> tails = {"", R"(\u)", R"(\u1)", R"(\u004)", R"(\ud83d)", R"(\ud83d\u)", R"(\n)", R"(\x)"};
+  for (const auto &first : firsts) {
+    for (const auto &unit : units) {
+      for (const auto &tail : tails) {
+        for (size_t pad = 0; pad < 32; pad++) {
+          std::string root;
+          root.append("\"").append(pad, 'x').append(first);
+          for (size_t i = 0; i < 40; i++) { root += unit; }
+          root.append(tail).append("\"");
+          if (!check_matches(root)) { return false; }
+        }
+      }
+    }
+  }
+  TEST_SUCCEED();
+}
+
 // Targeted regression test for a surrogate-pair lookahead read that reaches
 // +11 bytes past a backslash in the fast (BYTES_PROCESSED-sized) loop of
 // parse_string_safe. On kernels where BYTES_PROCESSED == SIMDJSON_PADDING
@@ -414,6 +437,34 @@ bool nan_inf_at_end() {
 }
 #endif
 
+// A backslash at the last byte has no escaped character in the buffer.
+// parse_unpadded must not read past len. A padding zero must not turn that
+// into UNESCAPED_CHARS. An escaped control that is in the buffer still is.
+bool trailing_backslash_at_end() {
+  TEST_START();
+  const std::vector<std::string> open = {
+    "\"\\", "\"abc\\", "[\"abc\\", "{\"a\":\"b\\",
+  };
+  for (const auto &d : open) {
+    if (!check_matches(d)) { return false; }
+    std::vector<char> exact(d.begin(), d.end());
+    dom::parser parser;
+    dom::element elt;
+    ASSERT_ERROR(parser.parse_unpadded(exact.data(), exact.size()).get(elt), UNCLOSED_STRING);
+  }
+  const std::vector<std::string> controls = {
+    "\"\\\n\"", "\"a\\\n",
+  };
+  for (const auto &d : controls) {
+    if (!check_matches(d)) { return false; }
+    std::vector<char> exact(d.begin(), d.end());
+    dom::parser parser;
+    dom::element elt;
+    ASSERT_ERROR(parser.parse_unpadded(exact.data(), exact.size()).get(elt), UNESCAPED_CHARS);
+  }
+  TEST_SUCCEED();
+}
+
 // A multi-byte UTF-8 sequence cut off by the end of the buffer: the fallback
 // scanner must not read the continuation byte that would sit at buf[len].
 bool truncated_utf8_at_end() {
@@ -431,6 +482,7 @@ bool truncated_utf8_at_end() {
 
 bool run() {
   return
+         trailing_backslash_at_end() &&
          truncated_utf8_at_end() &&
 #if SIMDJSON_ENABLE_NAN_INF
          nan_inf_at_end() &&
@@ -440,6 +492,7 @@ bool run() {
          malformed_atoms_at_end() &&
          string_at_end_sweep() &&
          escapes_at_end() &&
+         escape_runs_to_end() &&
          surrogate_pair_deep_lookahead_at_chunk_boundary() &&
          assorted_documents() &&
          degenerate_inputs() &&

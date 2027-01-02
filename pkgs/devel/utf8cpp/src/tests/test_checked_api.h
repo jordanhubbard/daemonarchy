@@ -158,6 +158,20 @@ TEST(CheckedAPITests, test_peek_next)
     EXPECT_EQ (cp, 0x65e5);
 }
 
+TEST(CheckedAPITests, test_peek_next16)
+{
+    const utfchar16_t u[] = {0x65e5, 0xd800, 0xdf46};
+    const utfchar16_t* w = u;
+    EXPECT_EQ (peek_next16(w, u + 3), 0x65e5);
+    EXPECT_EQ (w, u);
+    w = u + 1;
+    EXPECT_EQ (peek_next16(w, u + 3), 0x10346);
+    EXPECT_EQ (w, u + 1);
+
+    const utfchar16_t unpaired_lead[] = {0xd800};
+    EXPECT_THROW(peek_next16(unpaired_lead, unpaired_lead + 1), not_enough_room);
+}
+
 TEST(CheckedAPITests, test_prior)
 {
     const char* twochars = "\xe6\x97\xa5\xd1\x88";
@@ -179,6 +193,43 @@ TEST(CheckedAPITests, test_prior)
     EXPECT_EQ (w, threechars);
 }
 
+TEST(CheckedAPITests, test_prior16)
+{
+    const utfchar16_t u[] = {0x65e5, 0xd800, 0xdf46};
+    const utfchar16_t* w = u + 3;
+    EXPECT_EQ (prior16(w, u), 0x10346);
+    EXPECT_EQ (w, u + 1);
+    EXPECT_EQ (prior16(w, u), 0x65e5);
+    EXPECT_EQ (w, u);
+    EXPECT_THROW(prior16(w, u), not_enough_room);
+
+    const utfchar16_t unpaired_trail[] = {0xdc00};
+    w = unpaired_trail + 1;
+    EXPECT_THROW(prior16(w, unpaired_trail), invalid_utf16);
+    EXPECT_EQ (w, unpaired_trail);
+
+    const utfchar16_t trail_after_bmp[] = {0x0041, 0xdc00};
+    w = trail_after_bmp + 2;
+    EXPECT_THROW(prior16(w, trail_after_bmp), invalid_utf16);
+    EXPECT_EQ (w, trail_after_bmp + 1);
+
+    const utfchar16_t trail_after_pair[] = {0xd800, 0xdf46, 0xdc00};
+    w = trail_after_pair + 3;
+    EXPECT_THROW(prior16(w, trail_after_pair), invalid_utf16);
+    EXPECT_EQ (w, trail_after_pair + 2);
+}
+
+TEST(CheckedAPITests, test_prior16_signed_words)
+{
+    // Words of a signed 16-bit type must not be sign-extended when walking back
+    const short u[3] = {0x65e5, static_cast<short>(0xd800), static_cast<short>(0xdf46)};
+    const short* w = u + 3;
+    EXPECT_EQ (prior16(w, u), 0x10346);
+    EXPECT_EQ (w, u + 1);
+    EXPECT_EQ (prior16(w, u), 0x65e5);
+    EXPECT_EQ (w, u);
+}
+
 TEST(CheckedAPITests, test_advance)
 {
     const char* threechars = "\xf0\x90\x8d\x86\xe6\x97\xa5\xd1\x88";
@@ -195,11 +246,34 @@ TEST(CheckedAPITests, test_advance)
     EXPECT_EQ(w, threechars);
 }
 
+TEST(CheckedAPITests, test_advance16)
+{
+    const utfchar16_t u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+    const utfchar16_t* w = u;
+    advance16(w, 2, u + 4);
+    EXPECT_EQ(w, u + 3);
+    advance16(w, -2, u);
+    EXPECT_EQ(w, u);
+    advance16(w, 3, u + 4);
+    EXPECT_EQ(w, u + 4);
+    advance16(w, -2, u);
+    EXPECT_EQ(w, u + 1);
+    advance16(w, -1, u);
+    EXPECT_EQ(w, u);
+    EXPECT_THROW(advance16(w, -1, u), not_enough_room);
+}
+
 TEST(CheckedAPITests, test_distance)
 {
     const char* twochars = "\xe6\x97\xa5\xd1\x88";
     size_t dist = static_cast<size_t>(utf8::distance(twochars, twochars + 5));
     EXPECT_EQ (dist, 2);
+}
+
+TEST(CheckedAPITests, test_distance16)
+{
+    const utfchar16_t u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+    EXPECT_EQ (distance16(u, u + 4), 3);
 }
 
 TEST(CheckedAPITests, test_utf32to8)
@@ -248,6 +322,32 @@ TEST(CheckedAPITests, test_replace_invalid)
     EXPECT_TRUE (std::equal(replace_invalid_result.begin(), replace_invalid_result.begin() + sizeof(fixed_invalid_sequence), fixed_invalid_sequence));
 }
 
+TEST(CheckedAPITests, test_replace_invalid16)
+{
+    const utfchar16_t invalid_sequence[] = {0x65e5, 0xd800, 0x0041};
+    vector<utfchar16_t> replace_invalid_result;
+    replace_invalid16(
+        invalid_sequence, invalid_sequence + 3, back_inserter(replace_invalid_result), '?');
+    const utfchar16_t fixed_invalid_sequence[] = {0x65e5, 0x003f, 0x0041};
+    EXPECT_TRUE (std::equal(
+        replace_invalid_result.begin(),
+        replace_invalid_result.end(),
+        fixed_invalid_sequence));
+
+    replace_invalid_result.clear();
+    replace_invalid16(
+        invalid_sequence, invalid_sequence + 3, back_inserter(replace_invalid_result));
+    const utfchar16_t fixed_invalid_sequence_default[] = {0x65e5, 0xfffd, 0x0041};
+    EXPECT_TRUE (std::equal(
+        replace_invalid_result.begin(),
+        replace_invalid_result.end(),
+        fixed_invalid_sequence_default));
+    EXPECT_THROW(
+        replace_invalid16(
+            invalid_sequence, invalid_sequence + 3, back_inserter(replace_invalid_result), 0xd800),
+        invalid_code_point);
+}
+
 TEST(CheckedAPITests, test_find_invalid)
 {
     char utf_invalid[] = "\xe6\x97\xa5\xd1\x88\xfa";
@@ -255,6 +355,30 @@ TEST(CheckedAPITests, test_find_invalid)
     EXPECT_EQ (invalid, utf_invalid + 5);
     invalid = find_invalid(utf_invalid);
     EXPECT_EQ (invalid, utf_invalid + 5);
+}
+
+TEST(CheckedAPITests, test_find_invalid16)
+{
+    const utfchar16_t utf_valid[] = {0x65e5, 0xd800, 0xdf46};
+    EXPECT_EQ (find_invalid16(utf_valid, utf_valid + 3), utf_valid + 3);
+
+    const utfchar16_t unpaired_lead[] = {0x65e5, 0xd800, 0x0041};
+    EXPECT_EQ (find_invalid16(unpaired_lead, unpaired_lead + 3), unpaired_lead + 1);
+
+    const utfchar16_t unpaired_trail[] = {0x65e5, 0xdc00};
+    EXPECT_EQ (find_invalid16(unpaired_trail, unpaired_trail + 2), unpaired_trail + 1);
+}
+
+TEST(CheckedAPITests, test_is_valid16)
+{
+    const utfchar16_t utf_valid[] = {0x65e5, 0xd800, 0xdf46};
+    EXPECT_TRUE (is_valid16(utf_valid, utf_valid + 3));
+
+    const utfchar16_t unpaired_lead[] = {0x65e5, 0xd800, 0x0041};
+    EXPECT_FALSE (is_valid16(unpaired_lead, unpaired_lead + 3));
+
+    const utfchar16_t unpaired_trail[] = {0x65e5, 0xdc00};
+    EXPECT_FALSE (is_valid16(unpaired_trail, unpaired_trail + 2));
 }
 
 TEST(CheckedAPITests, test_is_valid)

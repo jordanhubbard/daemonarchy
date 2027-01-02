@@ -3,16 +3,29 @@
 
 #pragma once
 
+#include "rapidfuzz/details/config.hpp"
 #include <bitset>
 #include <cassert>
 #include <cstddef>
 #include <limits>
-#include <rapidfuzz/details/config.hpp>
 #include <stdint.h>
 #include <type_traits>
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #    include <intrin.h>
+#endif
+
+#if defined(__has_builtin)
+#    if __has_builtin(__builtin_addcll)
+#        define RAPIDFUZZ_HAS_BUILTIN_ADDCLL 1
+#    endif
+#endif
+
+#if !defined(RAPIDFUZZ_HAS_BUILTIN_ADDCLL) && (defined(__x86_64__) || defined(_M_X64))
+#    if !defined(_MSC_VER) || defined(__clang__)
+#        include <immintrin.h>
+#    endif
+#    define RAPIDFUZZ_HAS_ADDCARRY_U64 1
 #endif
 
 namespace rapidfuzz {
@@ -52,14 +65,25 @@ constexpr uint64_t shl64(uint64_t a, U shift)
     return (shift < 64) ? a << shift : 0;
 }
 
-RAPIDFUZZ_CONSTEXPR_CXX14 uint64_t addc64(uint64_t a, uint64_t b, uint64_t carryin, uint64_t* carryout)
+inline uint64_t addc64(uint64_t a, uint64_t b, uint64_t carryin, uint64_t* carryout)
 {
-    /* todo should use _addcarry_u64 when available */
+#if defined(RAPIDFUZZ_HAS_BUILTIN_ADDCLL)
+    unsigned long long carry;
+    unsigned long long res = __builtin_addcll(a, b, carryin, &carry);
+    *carryout = carry;
+    return res;
+#elif defined(RAPIDFUZZ_HAS_ADDCARRY_U64)
+    unsigned long long res;
+    *carryout = _addcarry_u64(static_cast<unsigned char>(carryin), a, b, &res);
+    return res;
+#else
+    // this isn't detected as add carry chain by many compilers
     a += carryin;
     *carryout = a < carryin;
     a += b;
     *carryout |= a < b;
     return a;
+#endif
 }
 
 template <typename T, typename U>
@@ -199,15 +223,51 @@ static inline unsigned int countr_zero(uint8_t x)
     return countr_zero(static_cast<uint32_t>(x));
 }
 
+#if defined(_MSC_VER) && !defined(__clang__)
+static inline unsigned int countl_zero(uint32_t x)
+{
+    unsigned long index = 0;
+    _BitScanReverse(&index, x);
+    return 31 - index;
+}
+
+#    if defined(_M_ARM) || defined(_M_X64)
+static inline unsigned int countl_zero(uint64_t x)
+{
+    unsigned long index = 0;
+    _BitScanReverse64(&index, x);
+    return 63 - index;
+}
+#    else
+static inline unsigned int countl_zero(uint64_t x)
+{
+    uint32_t msh = (uint32_t)(x >> 32);
+    uint32_t lsh = (uint32_t)(x & 0xFFFFFFFF);
+    if (msh != 0) return countl_zero(msh);
+    return 32 + countl_zero(lsh);
+}
+#    endif
+#else /*  gcc / clang */
+static inline unsigned int countl_zero(uint32_t x)
+{
+    return static_cast<unsigned int>(__builtin_clz(x));
+}
+
+static inline unsigned int countl_zero(uint64_t x)
+{
+    return static_cast<unsigned int>(__builtin_clzll(x));
+}
+#endif
+
 template <typename T, T N, T Pos = 0, bool IsEmpty = (N == 0)>
 struct UnrollImpl;
 
 template <typename T, T N, T Pos>
 struct UnrollImpl<T, N, Pos, false> {
     template <typename F>
-    static void call(F&& f)
+    static RAPIDFUZZ_FORCE_INLINE void call(F&& f)
     {
-        f(Pos);
+        RAPIDFUZZ_FORCE_INLINE_CALLS f(Pos);
         UnrollImpl<T, N - 1, Pos + 1>::call(std::forward<F>(f));
     }
 };
@@ -220,7 +280,7 @@ struct UnrollImpl<T, N, Pos, true> {
 };
 
 template <typename T, T N, class F>
-RAPIDFUZZ_CONSTEXPR_CXX14 void unroll(F&& f)
+RAPIDFUZZ_CONSTEXPR_CXX14 RAPIDFUZZ_FORCE_INLINE void unroll(F&& f)
 {
     UnrollImpl<T, N>::call(f);
 }

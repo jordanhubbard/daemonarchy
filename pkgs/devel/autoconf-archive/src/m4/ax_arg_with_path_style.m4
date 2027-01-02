@@ -2,6 +2,11 @@
 #  https://www.gnu.org/software/autoconf-archive/ax_arg_with_path_style.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   This macro ignores the URL style: --with-path-style=url never sets the
+#   documented URL bit in PATH_STYLE.
+#
 # SYNOPSIS
 #
 #   AX_ARG_WITH_PATH_STYLE
@@ -33,6 +38,18 @@
 #             to make it accept ";" as pathsep, and
 #             both "/" and "\" as dirseps.
 #
+# BUGS
+#
+#   (1) The URL style sets ac_with_path_style__url to 64, but this variable
+#   is omitted from the PATH_STYLE sum. Consequently --with-path-style=url
+#   never sets the documented URL bit. [Rating: major]
+#
+#   (2) Private shell variables such as ac_with_path_style__use and
+#   ac_with_path_style__level lack an ax_ prefix. They share configure's
+#   shell namespace with callers and other macros, so they may collide with
+#   variables of the same name. These variables should use macro-specific
+#   ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -63,13 +80,14 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 10
+#serial 13
 
 AU_ALIAS([AC_ARG_WITH_PATH_STYLE], [AX_ARG_WITH_PATH_STYLE])
 AC_DEFUN([AX_ARG_WITH_PATH_STYLE],
 [
+  m4_warn([obsolete], [$0 is obsolete: it ignores --with-path-style=url])
  AC_ARG_WITH(path-style,
-[  --with-path-style=[dos,unix,url,also,slash,comma],
+[  --with-path-style=@<:@dos,unix,url,also,slash,comma@:>@],
 [ac_with_path_style="$withval"],
 [dnl
   case "$target_os" in

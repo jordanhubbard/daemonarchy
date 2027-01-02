@@ -37,7 +37,9 @@ namespace misc_tests {
     TEST_START();
     std::vector<std::pair<std::string, bool>> examples = {{R"("hello")", false},
                                           {R"(\"hello)", true},
-                                          {R"("hello\")", true},
+                                          {R"("hello\")", false},
+                                          {R"(")", false},
+                                          {R"(":1,)", false},
                                           {R"("hel\"lo")", false},
                                           {R"("hel\\lo")", false},
                                           {R"(\"hel\\\"lo\")", true},
@@ -98,6 +100,19 @@ namespace misc_tests {
     ASSERT_SUCCESS(parser.iterate(error_phrase).get(doc));
     bool b;
     ASSERT_ERROR( doc.get_bool().get(b), INCORRECT_TYPE);
+    TEST_SUCCEED();
+  }
+
+  bool root_bool_rejects_invalid_fifth_char() {
+    TEST_START();
+    for (auto bad : {"falsx", "fals1", "fals "}) {
+      ondemand::parser parser;
+      padded_string json{std::string(bad)};
+      ondemand::document doc;
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      bool b;
+      ASSERT_ERROR(doc.get_bool().get(b), INCORRECT_TYPE);
+    }
     TEST_SUCCEED();
   }
 
@@ -169,6 +184,70 @@ namespace misc_tests {
     TEST_SUCCEED();
   }
 
+  // A root array or object obtained with document::get_value() is a value at
+  // depth 1. Calling a scalar getter on it used to trip the debug assertion
+  // in value_iterator::assert_at_non_root_start() (undefined behavior in
+  // release builds). It must return an error (INCORRECT_TYPE, or NUMBER_ERROR
+  // for the generic number getters, as for nested values) and leave the value
+  // usable.
+  template <typename F>
+  bool scalar_getter_on_root_container(F getter) {
+    for (std::string_view text : {R"([1,"a",true,null])", R"({"a":1,"b":"c"})"}) {
+      padded_string json(text);
+      ondemand::parser parser;
+      ondemand::document doc;
+      ASSERT_SUCCESS(parser.iterate(json).get(doc));
+      ondemand::value val;
+      ASSERT_SUCCESS(doc.get_value().get(val));
+      if (!getter(val)) { return false; }
+      // The value has not been consumed: we can still iterate over it.
+      ondemand::json_type type;
+      ASSERT_SUCCESS(val.type().get(type));
+      size_t count{};
+      if (type == ondemand::json_type::array) {
+        ASSERT_SUCCESS(val.count_elements().get(count));
+        ASSERT_EQUAL(count, 4);
+      } else {
+        ASSERT_SUCCESS(val.count_fields().get(count));
+        ASSERT_EQUAL(count, 2);
+      }
+    }
+    return true;
+  }
+
+  bool scalar_getters_on_root_container_value() {
+    TEST_START();
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      uint64_t x; ASSERT_ERROR(v.get_uint64().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      uint64_t x; ASSERT_ERROR(v.get_uint64_in_string().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      int64_t x; ASSERT_ERROR(v.get_int64().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      int64_t x; ASSERT_ERROR(v.get_int64_in_string().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      double x; ASSERT_ERROR(v.get_double().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      double x; ASSERT_ERROR(v.get_double_in_string().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      float x; ASSERT_ERROR(v.get_float().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      bool x; ASSERT_ERROR(v.get_bool().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      bool x; ASSERT_SUCCESS(v.is_null().get(x)); ASSERT_FALSE(x); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      std::string_view x; ASSERT_ERROR(v.get_string().get(x), INCORRECT_TYPE); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      ondemand::number x; ASSERT_ERROR(v.get_number().get(x), NUMBER_ERROR); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      bool x; ASSERT_ERROR(v.is_integer().get(x), NUMBER_ERROR); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      ondemand::number_type x; ASSERT_ERROR(v.get_number_type().get(x), NUMBER_ERROR); return true; }));
+    ASSERT_TRUE(scalar_getter_on_root_container([](ondemand::value &v) {
+      ASSERT_FALSE(v.is_negative()); return true; }));
+    TEST_SUCCEED();
+  }
+
   bool issue1661a() {
     TEST_START();
     ondemand::parser parser;
@@ -176,10 +255,7 @@ namespace misc_tests {
     ondemand::document doc;
     ASSERT_SUCCESS(parser.iterate(docdata).get(doc));
     ondemand::value global_groups;
-    ASSERT_SUCCESS(doc["global-groups"].get(global_groups));
-    ondemand::json_type global_type;
-    ASSERT_SUCCESS(global_groups.type().get(global_type));
-    ASSERT_EQUAL(global_type, ondemand::json_type::array);
+    ASSERT_ERROR(doc["global-groups"].get(global_groups), TAPE_ERROR);
     TEST_SUCCEED();
   }
 
@@ -575,7 +651,7 @@ namespace misc_tests {
     ondemand::document doc;
     ASSERT_SUCCESS(parser.iterate(docdata).get(doc));
     ondemand::object global_groups;
-    ASSERT_ERROR(doc["global-groups"].get(global_groups), INCORRECT_TYPE);
+    ASSERT_ERROR(doc["global-groups"].get(global_groups), TAPE_ERROR);
     ondemand::object globals;
     auto error = doc["globals"].get(globals);
     if(error == SUCCESS) { return false; }
@@ -597,6 +673,45 @@ namespace misc_tests {
     std::string_view raw;
     ASSERT_SUCCESS(doc.raw_json().get(raw));
     ASSERT_EQUAL(raw, "\"abc\"");
+    TEST_SUCCEED();
+  }
+
+  // raw_json() on a document, an array or an object ends on its last byte, not on
+  // the white space after it.
+  simdjson_warn_unused bool raw_json_ends_on_the_value() {
+    TEST_START();
+    const std::pair<std::string, std::string_view> documents[] = {
+      {"  [1,2]  \n", "[1,2]"},
+      {" {\"a\" : 1}\n\n", "{\"a\" : 1}"},
+      {" 42 ", "42"},
+      {"-1.5e3\t", "-1.5e3"},
+      {" true\r\n", "true"},
+      {" \"str ing\"  ", "\"str ing\""},
+      {"\"a\\\"b\" ", "\"a\\\"b\""},
+      {"\"c\\\\\" ", "\"c\\\\\""},
+    };
+    for (const auto &d : documents) {
+      ondemand::parser parser;
+      padded_string json(d.first);
+      std::string_view raw;
+      ASSERT_SUCCESS(parser.iterate(json).raw_json().get(raw));
+      ASSERT_EQUAL(raw, d.second);
+    }
+    auto json = R"([ [1] , {"a":1}
+, [ ] ,{ } ])"_padded;
+    const std::string_view expected[] = {"[1]", "{\"a\":1}", "[ ]", "{ }"};
+    ondemand::parser parser;
+    ondemand::document doc;
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    size_t i = 0;
+    for (auto element : doc) {
+      std::string_view raw;
+      ASSERT_SUCCESS(element.raw_json().get(raw));
+      ASSERT_TRUE(i < 4);
+      ASSERT_EQUAL(raw, expected[i]);
+      i++;
+    }
+    ASSERT_EQUAL(i, 4);
     TEST_SUCCEED();
   }
 
@@ -681,9 +796,180 @@ namespace misc_tests {
       true;
   }
 
+  // Walks a value and counts its scalars.
+  simdjson::error_code count_scalars(ondemand::value value, size_t &count) {
+    ondemand::json_type type;
+    SIMDJSON_TRY(value.type().get(type));
+    if (type == ondemand::json_type::array) {
+      ondemand::array array;
+      SIMDJSON_TRY(value.get_array().get(array));
+      for (auto element : array) {
+        ondemand::value child;
+        SIMDJSON_TRY(element.get(child));
+        SIMDJSON_TRY(count_scalars(child, count));
+      }
+    } else if (type == ondemand::json_type::object) {
+      ondemand::object object;
+      SIMDJSON_TRY(value.get_object().get(object));
+      for (auto field : object) {
+        ondemand::value child;
+        SIMDJSON_TRY(field.value().get(child));
+        SIMDJSON_TRY(count_scalars(child, count));
+      }
+    } else {
+      count++;
+    }
+    return SUCCESS;
+  }
+
+  simdjson::error_code count_document(ondemand::parser &parser, const std::string &text, size_t &count) {
+    const padded_string json{text};
+    count = 0;
+    ondemand::document doc;
+    SIMDJSON_TRY(parser.iterate(json).get(doc));
+    ondemand::value value;
+    SIMDJSON_TRY(doc.get_value().get(value));
+    SIMDJSON_TRY(count_scalars(value, count));
+    return doc.at_end() ? SUCCESS : TRAILING_CONTENT;
+  }
+
+  bool trailing_commas() {
+    TEST_START();
+    ondemand::parser parser;
+    size_t count;
+    const struct {
+      const char *text;
+      size_t scalars;
+    } cases[] = {
+      {"[[1,2,],{\"a\":3}]", 3},
+      {"[[1,2],{\"a\":3,}]", 3},
+      {"[[1,2],{\"a\":3},]", 3},
+      {"[ [ 1 , 2 , ] , { \"a\" : 3 , } , ]", 3},
+      {"[\",]\",]", 1},
+      {"{\"a\":[1,{\"b\":[],},],}", 1},
+      {"[[],]", 0},
+    };
+    for (const auto &c : cases) {
+      std::cout << "  " << c.text << std::endl;
+#if SIMDJSON_ALLOW_TRAILING_COMMAS
+      ASSERT_SUCCESS(count_document(parser, c.text, count));
+      ASSERT_EQUAL(count, c.scalars);
+#else
+      ASSERT_TRUE(count_document(parser, c.text, count) != SUCCESS);
+#endif
+    }
+    ASSERT_SUCCESS(count_document(parser, "[[1,2],{\"a\":3}]", count));
+    ASSERT_EQUAL(count, 3);
+    for (const char *text : {"[,]", "{,}", "{\"a\":,}", "[1,,]", "[[1,,]]", "[{\"a\":1,,}]", "[1],"}) {
+      std::cout << "  " << text << std::endl;
+      ASSERT_TRUE(count_document(parser, text, count) != SUCCESS);
+    }
+    TEST_SUCCEED();
+  }
+
+#if SIMDJSON_ALLOW_TRAILING_COMMAS
+  bool trailing_commas_iterate_many() {
+    TEST_START();
+    std::string text;
+    for (size_t i = 0; i < 1000; i++) {
+      text += "[1,2,{\"a\":3,},] ";
+    }
+    const padded_string json{text};
+    ondemand::parser parser;
+    for (bool threaded : {false, true}) {
+#ifdef SIMDJSON_THREADS_ENABLED
+      parser.threaded = threaded;
+#else
+      (void)threaded;
+#endif
+      ondemand::document_stream stream;
+      ASSERT_SUCCESS(parser.iterate_many(json, 64).get(stream));
+      size_t documents = 0;
+      for (auto doc : stream) {
+        ondemand::value value;
+        ASSERT_SUCCESS(doc.get_value().get(value));
+        size_t count = 0;
+        ASSERT_SUCCESS(count_scalars(value, count));
+        ASSERT_EQUAL(count, 3);
+        documents++;
+      }
+      ASSERT_EQUAL(documents, 1000);
+    }
+    TEST_SUCCEED();
+  }
+#endif
+
+  bool nan_inf_type() {
+    TEST_START();
+    ondemand::parser parser;
+#if SIMDJSON_ENABLE_NAN_INF
+    const ondemand::json_type nan_inf = ondemand::json_type::number;
+    const ondemand::json_type lower_nan = ondemand::json_type::number;
+#else
+    const ondemand::json_type nan_inf = ondemand::json_type::unknown;
+    const ondemand::json_type lower_nan = ondemand::json_type::null;
+#endif
+    const struct {
+      const char *text;
+      ondemand::json_type type;
+    } cases[] = {
+      {"NaN", nan_inf},
+      {"nan", lower_nan},
+      {"NAN", nan_inf},
+      {"inf", nan_inf},
+      {"Infinity", nan_inf},
+      {"INFINITY", nan_inf},
+      {"-Infinity", ondemand::json_type::number},
+      {"null", ondemand::json_type::null},
+      {"na", ondemand::json_type::null},
+      {"nancy", ondemand::json_type::null},
+      {"N", ondemand::json_type::unknown},
+      {"Nope", ondemand::json_type::unknown},
+      {"I", ondemand::json_type::unknown},
+      {"infox", ondemand::json_type::unknown},
+      {"infinit", ondemand::json_type::unknown},
+      {"infinityx", ondemand::json_type::unknown},
+    };
+    for (const auto &c : cases) {
+      std::cout << "  " << c.text << std::endl;
+      std::string in_array("[");
+      in_array.append(c.text).append("]");
+      std::string in_array_with_space("[");
+      in_array_with_space.append(c.text).append(" ]");
+      for (const std::string &text : {std::string(c.text), in_array, in_array_with_space}) {
+        const padded_string json{text};
+        ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        ondemand::json_type type;
+        if (text[0] == '[') {
+          ondemand::value value;
+          ASSERT_SUCCESS(doc.at(0).get(value));
+          ASSERT_SUCCESS(value.type().get(type));
+        } else {
+          ASSERT_SUCCESS(doc.type().get(type));
+        }
+        ASSERT_EQUAL(type, c.type);
+      }
+    }
+    // The padding of a reused buffer may hold anything: it is not part of the atom.
+    std::string buffer(1 + SIMDJSON_PADDING, 'a');
+    buffer[0] = 'n';
+    ondemand::document doc;
+    ASSERT_SUCCESS(parser.iterate(buffer.data(), 1, buffer.size()).get(doc));
+    ondemand::json_type type;
+    ASSERT_SUCCESS(doc.type().get(type));
+    ASSERT_EQUAL(type, ondemand::json_type::null);
+    TEST_SUCCEED();
+  }
+
   bool run() {
     return
            issue2355() &&
+           trailing_commas() &&
+           nan_inf_type() &&
+#if SIMDJSON_ALLOW_TRAILING_COMMAS
+           trailing_commas_iterate_many() &&
+#endif
            issue2354() &&
            issue2322() &&
            issue2312() &&
@@ -691,8 +977,10 @@ namespace misc_tests {
            issue2199() &&
 #endif
            skipbom() &&
+           scalar_getters_on_root_container_value() &&
            issue1981_success() &&
            issue1981_failure() &&
+           root_bool_rejects_invalid_fifth_char() &&
            replacement_char() &&
            wobbly_tests() &&
            issue_uffff() &&
@@ -718,6 +1006,7 @@ namespace misc_tests {
            big_integer_in_string() &&
            big_integer() &&
            raw_json_token() &&
+           raw_json_ends_on_the_value() &&
            doc_ref() &&
            true;
   }

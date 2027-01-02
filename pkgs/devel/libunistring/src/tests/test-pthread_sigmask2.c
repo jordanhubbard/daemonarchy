@@ -1,4 +1,4 @@
-/* Test of pthread_sigmask in a multi-threaded program.
+/* Test of pthread_sigmask in a multi-threaded process.
    Copyright (C) 2011-2026 Free Software Foundation, Inc.
 
    This program is free software: you can redistribute it and/or modify
@@ -31,13 +31,22 @@
 #if USE_POSIX_THREADS || USE_ISOC_AND_POSIX_THREADS
 
 static pthread_t main_thread;
-static pthread_t killer_thread;
+static pthread_t killer_thread1;
+static pthread_t killer_thread2;
 
 static void *
-killer_thread_func (_GL_UNUSED void *arg)
+killer_thread1_func (_GL_UNUSED void *arg)
 {
   sleep (1);
   pthread_kill (main_thread, SIGINT);
+  return NULL;
+}
+
+static void *
+killer_thread2_func (_GL_UNUSED void *arg)
+{
+  sleep (1);
+  pthread_kill (pthread_self (), SIGINT);
   return NULL;
 }
 
@@ -53,7 +62,8 @@ int
 main ()
 {
   /* This test occasionally fails on Linux (glibc or musl libc), in a
-     VirtualBox VM with paravirtualization = Default or KVM, with ≥ 2 CPUs.
+     VirtualBox VM with paravirtualization = Default or KVM, with ≥ 2 CPUs,
+     when "Nested VT-x/AMD-V" and "PAE/NX" are not both enabled.
      Skip the test in this situation.  */
   if (is_running_under_virtualbox_kvm () && num_cpus () > 1)
     {
@@ -62,10 +72,9 @@ main ()
       return 77;
     }
 
-  sigset_t set;
-
   signal (SIGINT, sigint_handler);
 
+  sigset_t set;
   sigemptyset (&set);
   sigaddset (&set, SIGINT);
 
@@ -80,7 +89,8 @@ main ()
 
   /* Request a SIGINT signal from another thread.  */
   main_thread = pthread_self ();
-  ASSERT (pthread_create (&killer_thread, NULL, killer_thread_func, NULL) == 0);
+  ASSERT (pthread_create (&killer_thread1, NULL, killer_thread1_func, NULL)
+          == 0);
 
   /* Wait.  */
   sleep (2);
@@ -97,9 +107,34 @@ main ()
         before the call to pthread_sigmask() returns."  */
   ASSERT (sigint_occurred == 1);
 
-  /* Clean up the thread.  This avoid a "ThreadSanitizer: thread leak" warning
+  /* On SystemV derivatives, we need to reestablish the signal handler.  */
+#if defined __sun || defined _AIX /* Solaris, AIX */
+  signal (SIGINT, sigint_handler);
+#endif
+
+  /* Request a SIGINT signal from another thread.  */
+  ASSERT (pthread_create (&killer_thread2, NULL, killer_thread2_func, NULL)
+          == 0);
+
+  /* Block SIGINT.  */
+  ASSERT (pthread_sigmask (SIG_BLOCK, &set, NULL) == 0);
+
+  /* Wait.  */
+  sleep (2);
+
+  /* The signal should have arrived yet, because it is blocked only in the
+     main thread, not in killer_thread2.  */
+  ASSERT (sigint_occurred == 2);
+
+  /* Unblock SIGINT.  */
+  ASSERT (pthread_sigmask (SIG_UNBLOCK, &set, NULL) == 0);
+
+  ASSERT (sigint_occurred == 2);
+
+  /* Clean up the threads.  This avoids a "ThreadSanitizer: thread leak" warning
      from "gcc -fsanitize=thread".  */
-  ASSERT (pthread_join (killer_thread, NULL) == 0);
+  ASSERT (pthread_join (killer_thread1, NULL) == 0);
+  ASSERT (pthread_join (killer_thread2, NULL) == 0);
 
   return test_exit_status;
 }

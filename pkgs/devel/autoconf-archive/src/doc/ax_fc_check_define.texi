@@ -21,6 +21,13 @@ Consider a usage like:
                                     [FCFLAGS]))
 @end smallexample
 
+@majorheading Bugs
+
+The compile test is expanded inside an unquoted AC_CACHE_CHECK argument.
+If Fortran compiler initialization has not already run, its generated
+shell code is corrupted and configure has a syntax error. Initialize the
+Fortran compiler explicitly before invoking this macro. [Rating: major]
+
 @majorheading Source Code
 
 Download the

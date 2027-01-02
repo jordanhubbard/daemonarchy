@@ -5,6 +5,7 @@
 #include "simdjson/generic/ondemand/base.h"
 #include "simdjson/generic/implementation_simdjson_result_base.h"
 #include "simdjson/generic/ondemand/value_iterator.h"
+#include "simdjson/jsonpathutil.h"
 #include "simdjson/generic/ondemand/key_selector.h"
 #include <vector>
 #if SIMDJSON_STATIC_REFLECTION && SIMDJSON_SUPPORTS_CONCEPTS
@@ -112,7 +113,7 @@ struct object_position {
    * Default-constructed so a variable can be declared and assigned later,
    * matching e.g. document()/object(). Not a valid position to revert to.
    */
-  simdjson_inline object_position() noexcept = default;
+  simdjson_inline object_position() noexcept {}
 
 private:
   token_position position{};
@@ -134,7 +135,7 @@ public:
    *
    * Exists so you can declare a variable and later assign to it before use.
    */
-  simdjson_inline object() noexcept = default;
+  simdjson_inline object() noexcept {}
 
   /**
    * Get an iterator to the start of the object. We recommend using a range-based for loop.
@@ -533,7 +534,7 @@ public:
    */
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) & noexcept;
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) &;
 #endif // SIMDJSON_STATIC_REFLECTION
 #endif // SIMDJSON_SUPPORTS_CONCEPTS
 protected:
@@ -548,6 +549,13 @@ protected:
   simdjson_inline object(const value_iterator &iter) noexcept;
 
   simdjson_warn_unused simdjson_inline error_code find_field_raw(const std::string_view key) noexcept;
+
+  /**
+   * The recursive step of for_each_at_path_with_wildcard: matches
+   * path[index] at this level and what follows below it.
+   */
+  template <typename Func>
+  inline error_code for_each_at_path_segments(const std::vector<simdjson::internal::json_path_segment> &path, size_t index, Func &callback) noexcept;
 
   value_iterator iter{};
 #if SIMDJSON_DEVELOPMENT_CHECKS
@@ -575,7 +583,7 @@ struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object> : public SIMDJ
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::object &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object_iterator> begin() & noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object_iterator> begin() && noexcept;
@@ -660,7 +668,7 @@ public:
   // TODO: move this code into object-inl.h
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) noexcept {
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) {
     if (error()) { return error(); }
     return first.extract_into<FieldNames...>(out);
   }

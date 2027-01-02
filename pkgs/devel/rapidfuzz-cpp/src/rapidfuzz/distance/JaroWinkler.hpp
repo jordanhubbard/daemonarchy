@@ -3,16 +3,17 @@
 
 #pragma once
 
-#include <rapidfuzz/details/Range.hpp>
-#include <rapidfuzz/distance/JaroWinkler_impl.hpp>
+#include "rapidfuzz/details/Range.hpp"
+#include "rapidfuzz/distance/JaroWinkler_impl.hpp"
 
 namespace rapidfuzz {
 
-/**
- * @addtogroup Distance
- * @{
- */
+/** @defgroup JaroWinkler JaroWinkler */
 
+/**
+ * @brief Overload taking the sequences as iterator ranges `[first1, last1)` and `[first2, last2)`.
+ * @ingroup JaroWinkler
+ */
 template <typename InputIt1, typename InputIt2,
           typename = rapidfuzz::rf_enable_if_t<!std::is_same<InputIt2, double>::value>>
 double jaro_winkler_distance(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2,
@@ -22,6 +23,19 @@ double jaro_winkler_distance(InputIt1 first1, InputIt1 last1, InputIt2 first2, I
                                          score_cutoff);
 }
 
+/**
+ * @brief Calculates the Jaro-Winkler distance.
+ *
+ * @ingroup JaroWinkler
+ * @tparam Sentence1 sequence type with begin() and end()
+ * @tparam Sentence2 sequence type with begin() and end()
+ * @param s1 first sequence
+ * @param s2 second sequence
+ * @param prefix_weight Weight of the common prefix. Has to be between 0 and 1. Default is 0.1.
+ * @param score_cutoff Score threshold as a float between 0 and 1.0. For a distance > score_cutoff 1.0 is
+ * returned instead. Default is 1.0, which deactivates this behaviour.
+ * @return distance between s1 and s2
+ */
 template <typename Sentence1, typename Sentence2>
 double jaro_winkler_distance(const Sentence1& s1, const Sentence2& s2, double prefix_weight = 0.1,
                              double score_cutoff = 1.0)
@@ -29,6 +43,10 @@ double jaro_winkler_distance(const Sentence1& s1, const Sentence2& s2, double pr
     return detail::JaroWinkler::distance(s1, s2, prefix_weight, score_cutoff, score_cutoff);
 }
 
+/**
+ * @brief Overload taking the sequences as iterator ranges `[first1, last1)` and `[first2, last2)`.
+ * @ingroup JaroWinkler
+ */
 template <typename InputIt1, typename InputIt2,
           typename = rapidfuzz::rf_enable_if_t<!std::is_same<InputIt2, double>::value>>
 double jaro_winkler_similarity(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2,
@@ -38,6 +56,19 @@ double jaro_winkler_similarity(InputIt1 first1, InputIt1 last1, InputIt2 first2,
                                            score_cutoff);
 }
 
+/**
+ * @brief Calculates the Jaro-Winkler similarity.
+ *
+ * @ingroup JaroWinkler
+ * @tparam Sentence1 sequence type with begin() and end()
+ * @tparam Sentence2 sequence type with begin() and end()
+ * @param s1 first sequence
+ * @param s2 second sequence
+ * @param prefix_weight Weight of the common prefix. Has to be between 0 and 1. Default is 0.1.
+ * @param score_cutoff Score threshold as a float between 0 and 1.0. For a similarity < score_cutoff 0.0 is
+ * returned instead. Default is 0.0, which deactivates this behaviour.
+ * @return similarity between s1 and s2
+ */
 template <typename Sentence1, typename Sentence2>
 double jaro_winkler_similarity(const Sentence1& s1, const Sentence2& s2, double prefix_weight = 0.1,
                                double score_cutoff = 0.0)
@@ -45,6 +76,10 @@ double jaro_winkler_similarity(const Sentence1& s1, const Sentence2& s2, double 
     return detail::JaroWinkler::similarity(s1, s2, prefix_weight, score_cutoff, score_cutoff);
 }
 
+/**
+ * @brief Overload taking the sequences as iterator ranges `[first1, last1)` and `[first2, last2)`.
+ * @ingroup JaroWinkler
+ */
 template <typename InputIt1, typename InputIt2,
           typename = rapidfuzz::rf_enable_if_t<!std::is_same<InputIt2, double>::value>>
 double jaro_winkler_normalized_distance(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2,
@@ -54,6 +89,20 @@ double jaro_winkler_normalized_distance(InputIt1 first1, InputIt1 last1, InputIt
                                                     score_cutoff);
 }
 
+/**
+ * @brief Calculates the normalized Jaro-Winkler distance as a double between 0.0 (identical) and 1.0
+ * (completely different).
+ *
+ * @ingroup JaroWinkler
+ * @tparam Sentence1 sequence type with begin() and end()
+ * @tparam Sentence2 sequence type with begin() and end()
+ * @param s1 first sequence
+ * @param s2 second sequence
+ * @param prefix_weight Weight of the common prefix. Has to be between 0 and 1. Default is 0.1.
+ * @param score_cutoff Score threshold as a float between 0 and 1.0. For a distance > score_cutoff 1.0 is
+ * returned instead. Default is 1.0, which deactivates this behaviour.
+ * @return normalized distance between s1 and s2
+ */
 template <typename Sentence1, typename Sentence2>
 double jaro_winkler_normalized_distance(const Sentence1& s1, const Sentence2& s2, double prefix_weight = 0.1,
                                         double score_cutoff = 1.0)
@@ -61,6 +110,10 @@ double jaro_winkler_normalized_distance(const Sentence1& s1, const Sentence2& s2
     return detail::JaroWinkler::normalized_distance(s1, s2, prefix_weight, score_cutoff, score_cutoff);
 }
 
+/**
+ * @brief Overload taking the sequences as iterator ranges `[first1, last1)` and `[first2, last2)`.
+ * @ingroup JaroWinkler
+ */
 template <typename InputIt1, typename InputIt2,
           typename = rapidfuzz::rf_enable_if_t<!std::is_same<InputIt2, double>::value>>
 double jaro_winkler_normalized_similarity(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2,
@@ -70,6 +123,20 @@ double jaro_winkler_normalized_similarity(InputIt1 first1, InputIt1 last1, Input
                                                       score_cutoff, score_cutoff);
 }
 
+/**
+ * @brief Calculates the normalized Jaro-Winkler similarity as a double between 0.0 (completely different)
+ * and 1.0 (identical).
+ *
+ * @ingroup JaroWinkler
+ * @tparam Sentence1 sequence type with begin() and end()
+ * @tparam Sentence2 sequence type with begin() and end()
+ * @param s1 first sequence
+ * @param s2 second sequence
+ * @param prefix_weight Weight of the common prefix. Has to be between 0 and 1. Default is 0.1.
+ * @param score_cutoff Score threshold as a float between 0 and 1.0. For a similarity < score_cutoff 0.0 is
+ * returned instead. Default is 0.0, which deactivates this behaviour.
+ * @return normalized similarity between s1 and s2
+ */
 template <typename Sentence1, typename Sentence2>
 double jaro_winkler_normalized_similarity(const Sentence1& s1, const Sentence2& s2,
                                           double prefix_weight = 0.1, double score_cutoff = 0.0)
@@ -87,7 +154,8 @@ private:
     friend detail::MultiNormalizedMetricBase<MultiJaroWinkler<MaxLen>, double>;
 
 public:
-    MultiJaroWinkler(size_t count, double prefix_weight_ = 0.1) : scorer(count), prefix_weight(prefix_weight_)
+    explicit MultiJaroWinkler(size_t count, double prefix_weight_ = 0.1)
+        : scorer(count), prefix_weight(prefix_weight_)
     {}
 
     /**
@@ -121,6 +189,7 @@ public:
 
         str_lens.push_back(len);
         prefixes.push_back(prefix);
+        this->track_len(len);
     }
 
 private:
@@ -131,22 +200,33 @@ private:
         if (score_count < result_count())
             throw std::invalid_argument("scores has to have >= result_count() elements");
 
-        scorer.similarity(scores, score_count, s2, std::min(0.7, score_cutoff));
+        scorer._similarity(scores, score_count, s2, std::min(0.7, score_cutoff));
 
         for (size_t i = 0; i < get_input_count(); ++i) {
             if (scores[i] > 0.7) {
-                size_t min_len = std::min(s2.size(), str_lens[i]);
-                size_t max_prefix = std::min(min_len, size_t(4));
+                size_t min_length = std::min(s2.size(), str_lens[i]);
+                size_t max_prefix = std::min(min_length, size_t(4));
                 size_t prefix = 0;
                 for (; prefix < max_prefix; ++prefix)
                     if (static_cast<uint64_t>(s2[prefix]) != prefixes[i][prefix]) break;
 
-                scores[i] += static_cast<double>(prefix) * prefix_weight * (1.0 - scores[i]);
-                scores[i] = std::min(scores[i], 1.0);
+                scores[i] = detail::jaro_winkler_add_prefix(scores[i], prefix, prefix_weight);
             }
 
             if (scores[i] < score_cutoff) scores[i] = 0.0;
         }
+    }
+
+    double length_best_score(size_t len1, size_t len2) const
+    {
+        double sim = MultiJaro<MaxLen>::length_best_score(len1, len2);
+        size_t prefix = std::min(std::min(len1, len2), size_t(4));
+        return std::nextafter(detail::jaro_winkler_add_prefix(sim, prefix, prefix_weight), 2.0);
+    }
+
+    static double length_maximum(size_t, size_t)
+    {
+        return 1.0;
     }
 
     template <typename InputIt2>
@@ -170,16 +250,34 @@ private:
 } /* namespace experimental */
 #endif /* RAPIDFUZZ_SIMD */
 
+/**
+ * @brief Cached version of the Jaro-Winkler scorer: stores the preprocessed first sequence, so it can be
+ * compared with many sequences faster.
+ *
+ * Calling the member functions does not modify the object, so an instance can be shared between threads.
+ *
+ * @ingroup JaroWinkler
+ * @tparam CharT1 character type of the stored sequence
+ */
 template <typename CharT1>
 struct CachedJaroWinkler : public detail::CachedSimilarityBase<CachedJaroWinkler<CharT1>, double, 0, 1> {
-    template <typename Sentence1>
-    explicit CachedJaroWinkler(const Sentence1& s1_, double _prefix_weight = 0.1)
-        : CachedJaroWinkler(detail::to_begin(s1_), detail::to_end(s1_), _prefix_weight)
-    {}
-
+    /**
+     * @brief Overload taking the first sequence as iterator range `[first1, last1)`.
+     */
     template <typename InputIt1>
     CachedJaroWinkler(InputIt1 first1, InputIt1 last1, double _prefix_weight = 0.1)
         : prefix_weight(_prefix_weight), s1(first1, last1), PM(detail::make_range(first1, last1))
+    {}
+
+    /**
+     * @brief Preprocesses the first sequence.
+     * @tparam Sentence1 sequence type with begin() and end()
+     * @param s1_ sequence that is compared with the sequences passed to the member functions
+     * @param _prefix_weight Weight of the common prefix. Has to be between 0 and 1. Default is 0.1.
+     */
+    template <typename Sentence1>
+    explicit CachedJaroWinkler(const Sentence1& s1_, double _prefix_weight = 0.1)
+        : CachedJaroWinkler(detail::to_begin(s1_), detail::to_end(s1_), _prefix_weight)
     {}
 
 private:
@@ -205,14 +303,12 @@ private:
 
 #ifdef RAPIDFUZZ_DEDUCTION_GUIDES
 template <typename Sentence1>
-explicit CachedJaroWinkler(const Sentence1& s1_,
-                           double _prefix_weight = 0.1) -> CachedJaroWinkler<char_type<Sentence1>>;
+explicit CachedJaroWinkler(const Sentence1& s1_, double _prefix_weight = 0.1)
+    -> CachedJaroWinkler<char_type<Sentence1>>;
 
 template <typename InputIt1>
-CachedJaroWinkler(InputIt1 first1, InputIt1 last1,
-                  double _prefix_weight = 0.1) -> CachedJaroWinkler<iter_value_t<InputIt1>>;
+CachedJaroWinkler(InputIt1 first1, InputIt1 last1, double _prefix_weight = 0.1)
+    -> CachedJaroWinkler<iter_value_t<InputIt1>>;
 #endif
-
-/** @} */
 
 } // namespace rapidfuzz

@@ -19,12 +19,25 @@ extended mode (e.g. -std=gnu++11) or a strict conformance mode (e.g.
 -std=c++11).  If neither is specified, you get whatever works, with
 preference for no added switch, and then for an extended mode.
 
+If the user gives a -std=, -std: or /std: option in CXX or CXXFLAGS (for
+example, ./configure CXX='g++ -std=gnu++17'), then the macro does not
+add a switch, and it ignores the second argument.  It only checks
+whether the compiler supports the C++ standard in the selected mode.
+AC_PROG_CC in Autoconf versions after 2.73 does the same for C.
+
 The third argument, if specified 'mandatory' or if left unspecified,
 indicates that baseline support for the specified C++ standard is
 required and that the macro should error out if no mode with that
 support is found.  If specified 'optional', then configuration proceeds
 regardless, after defining HAVE_CXX$@{VERSION@} if and only if a
 supporting mode is found.
+
+@majorheading Bugs
+
+Private shell variables such as ac_save_CXX, ac_success, and alternative
+lack an ax_ prefix. They share configure's shell namespace with callers
+and other macros, so they may collide with variables of the same name.
+These variables should use macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 
@@ -36,7 +49,7 @@ macro's revision history}.
 
 @majorheading License
 
-@w{Copyright @copyright{} 2008 Benjamin Kosnik @email{bkoz@@redhat.com}} @* @w{Copyright @copyright{} 2012 Zack Weinberg @email{zackw@@panix.com}} @* @w{Copyright @copyright{} 2013 Roy Stogner @email{roystgnr@@ices.utexas.edu}} @* @w{Copyright @copyright{} 2014, 2015 Google Inc.; contributed by Alexey Sokolov @email{sokolov@@google.com}} @* @w{Copyright @copyright{} 2015 Paul Norman @email{penorman@@mac.com}} @* @w{Copyright @copyright{} 2015 Moritz Klammler @email{moritz@@klammler.eu}} @* @w{Copyright @copyright{} 2016, 2018 Krzesimir Nowak @email{qdlacz@@gmail.com}} @* @w{Copyright @copyright{} 2019 Enji Cooper @email{yaneurabeya@@gmail.com}} @* @w{Copyright @copyright{} 2020 Jason Merrill @email{jason@@redhat.com}} @* @w{Copyright @copyright{} 2021 Jörn Heusipp @email{osmanx@@problemloesungsmaschine.de}} @* @w{Copyright @copyright{} 2015, 2022, 2023, 2024 Olly Betts}
+@w{Copyright @copyright{} 2008 Benjamin Kosnik @email{bkoz@@redhat.com}} @* @w{Copyright @copyright{} 2012 Zack Weinberg @email{zackw@@panix.com}} @* @w{Copyright @copyright{} 2013 Roy Stogner @email{roystgnr@@ices.utexas.edu}} @* @w{Copyright @copyright{} 2014, 2015 Google Inc.; contributed by Alexey Sokolov @email{sokolov@@google.com}} @* @w{Copyright @copyright{} 2015 Paul Norman @email{penorman@@mac.com}} @* @w{Copyright @copyright{} 2015 Moritz Klammler @email{moritz@@klammler.eu}} @* @w{Copyright @copyright{} 2016, 2018 Krzesimir Nowak @email{qdlacz@@gmail.com}} @* @w{Copyright @copyright{} 2019 Enji Cooper @email{yaneurabeya@@gmail.com}} @* @w{Copyright @copyright{} 2020 Jason Merrill @email{jason@@redhat.com}} @* @w{Copyright @copyright{} 2021, 2024 Jörn Heusipp @email{osmanx@@problemloesungsmaschine.de}} @* @w{Copyright @copyright{} 2015, 2022, 2023, 2024 Olly Betts}
 
 Copying and distribution of this file, with or without modification, are
 permitted in any medium without royalty provided the copyright notice

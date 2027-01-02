@@ -53,9 +53,10 @@ malformed UTF-8. Note that we do not automatically call `validate_unicode()`.
 
 Once you are satisfied, you can recover the string as follows:
 
-- `operator std::string()`: Converts the JSON buffer to an std::string. (Might throw if an error occurred.)
+- `operator std::string()`: Converts the JSON buffer to an std::string. (Might throw if an error occurred.) Converting an rvalue, as in `std::string s = std::move(sb);` or `return sb;` from a function returning `std::string`, moves the buffer like `move_to()`.
 - `operator std::string_view()`: Converts the JSON buffer to an std::string_view.  (Might throw if an error occurred.)
 - `view()`: Returns a view of the written JSON buffer as a `simdjson_result<std::string_view>` (C++20).
+- `move_to(std::string &out)`: Moves the JSON buffer into `out`, and returns an `error_code`. When the result fills at most half of the buffer, it is copied instead, so that a small result does not keep the whole buffer allocated, and the `string_builder` keeps its buffer for reuse. The `string_builder` is left empty.
 
 The later method (`view()`) is recommended.  For performance reasons, we expect you to explicitly call `validate_unicode()` as needed (e.g., prior to calling `view()`).
 
@@ -129,6 +130,20 @@ The `string_builder` might throw an exception in case of error when you cast it 
 ```
 
 In all cases, the `std::string_view` instance depends the corresponding `string_builder` instance.
+
+If you need an `std::string` that outlives the `string_builder`, prefer `move_to()`: it hands
+the buffer over to your string instead of copying it, which saves time on large outputs. A
+small result, one that fills at most half of the buffer, is copied, so that it does not keep
+the whole buffer allocated.
+
+```cpp
+    std::string json;
+    if(sb.move_to(json)) {
+        return false; // there was an error
+    }
+    // sb is now empty: you can reuse it. It allocates a new buffer only if
+    // the result was moved rather than copied.
+```
 
 ### C++20
 
@@ -371,6 +386,18 @@ std::string json_result = simdjson::extract_from<"year", "price">(car);
 // if(error) { /* error handling */ }
 ```
 
+The field names given to `extract_from` are the JSON keys of the members, after
+applying `rename`, `rename_all` and `alias`, and the output uses those JSON keys.
+A requested name must match exactly one member that can be serialized: a name
+that matches no member, or only a member marked `skip` or `skip_serializing`,
+is a compile-time error.
+A requested member is written as `to_json` would write it: it is left out when
+its `skip_serializing_if` predicate is true, and its `with<Adapter>` serializer
+is used.
+Requesting a member annotated with `flatten` by its name writes all of its
+members in place, as `to_json` does; each of its members can also be requested
+by its JSON key.
+
 ### Without `string_buffer` instance but with explicit error handling
 
 If prefer a version without exceptions and explicit error handling, you can use the following
@@ -422,7 +449,7 @@ void tag_invoke(serialize_tag, builder_type &builder, const Car& car) {
 
 ### Pretty formatted (fractured JSON)
 
-In some instances, you may want your JSON to be more readable. For this pupose, we also
+In some instances, you may want your JSON to be more readable. For this purpose, we also
 support the Fractured JSON standard.
 
 ```Cpp

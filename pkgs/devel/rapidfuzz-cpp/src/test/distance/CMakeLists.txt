@@ -11,7 +11,7 @@ function(rapidfuzz_add_test test)
 
     target_link_libraries(test_${test} PRIVATE ${PROJECT_NAME})
     if (RAPIDFUZZ_ENABLE_LINTERS)
-        target_link_libraries(test_${test} PRIVATE project_warnings)
+        target_link_libraries(test_${test} PRIVATE project_warnings rapidfuzz_test_warnings)
     endif()
 
     #target_compile_options(test_${test} PRIVATE -g -fsanitize=address)
@@ -28,3 +28,4 @@ rapidfuzz_add_test(DamerauLevenshtein)
 rapidfuzz_add_test(OSA)
 rapidfuzz_add_test(Jaro)
 rapidfuzz_add_test(JaroWinkler)
+rapidfuzz_add_test(SmithWaterman)

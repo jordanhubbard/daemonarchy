@@ -11,7 +11,6 @@ AX_PROG_BISON_VERSION([VERSION],[ACTION-IF-TRUE],[ACTION-IF-FALSE])
 
 Makes sure that bison version is greater or equal to the version
 indicated. If true the shell commands in ACTION-IF-TRUE are executed. If
-not the shell commands in commands in ACTION-IF-TRUE are executed. If
 not the shell commands in ACTION-IF-FALSE are run. Note if $BISON is not
 set (for example by running AC_CHECK_PROG or AC_PATH_PROG) the macro
 will fail.
@@ -27,6 +26,13 @@ This will check to make sure that the bison you have is at least version
 3.0.2 or greater.
 
 NOTE: This macro uses the $BISON variable to perform the check.
+
+@majorheading Bugs
+
+Private shell variables such as bison_version lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

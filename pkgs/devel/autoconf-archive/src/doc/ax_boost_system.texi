@@ -13,6 +13,12 @@ Test for System library from the Boost C++ libraries. The macro requires
 a preceding call to AX_BOOST_BASE. Further documentation is available at
 <http://randspringer.de/boost/index.html>.
 
+Since Boost 1.69 System is header-only. Boost 1.69 through 1.88 still
+ship an empty stub libboost_system, which the macro uses when present.
+Since Boost 1.89 no library is shipped at all. If no libboost_system is
+found, the macro verifies that a program using Boost.System links
+successfully and leaves BOOST_SYSTEM_LIB empty in that case.
+
 This macro calls:
 
 @smallexample
@@ -24,6 +30,21 @@ And sets:
 @smallexample
   HAVE_BOOST_SYSTEM
 @end smallexample
+
+@majorheading Bugs
+
+(1) The library link test only checks that a library of that name links
+a trivial program (calling exit or main), not a symbol from the Boost
+component. Real Boost installations are found correctly, but an empty,
+wrong-architecture, or ABI-incompatible library would also be accepted,
+and the problem would only show up when the project is built. [Rating:
+minor]
+
+(2) Private shell variables such as CPPFLAGS_SAVED, CXXFLAGS_SAVE, and
+LDFLAGS_SAVED lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
 
 @majorheading Source Code
 

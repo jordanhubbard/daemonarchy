@@ -15,6 +15,12 @@ This macro checks if std::function, added in C++11, is defined in the
 If it is, define the ax_cv_cxx_have_function environment variable to
 "yes" and define HAVE_CXX_FUNCTION.
 
+@majorheading Bugs
+
+The probe checks std::bad_function_call as a proxy for std::function.
+The two are introduced together in practice, but the check does not
+directly verify std::function. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

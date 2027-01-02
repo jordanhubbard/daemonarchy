@@ -21,6 +21,13 @@ default. Value "auto" configures the library only if available.
 
 See also AX_LIB_CRYPTO and AX_LIB_GCRYPT.
 
+@majorheading Bugs
+
+Private shell variables such as ac_with_beecrypt lack an ax_ prefix.
+They share configure's shell namespace with callers and other macros, so
+they may collide with variables of the same name. These variables should
+use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

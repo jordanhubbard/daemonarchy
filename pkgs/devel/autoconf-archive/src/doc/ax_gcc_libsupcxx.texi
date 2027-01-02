@@ -1,6 +1,12 @@
 @node ax_gcc_libsupcxx
 @unnumberedsec ax_gcc_libsupcxx
 
+@majorheading Obsolete Macro
+
+This macro depends on AX_GCC_LIBRARIES_DIR, which was removed from the
+archive years ago, so the generated configure script fails with a syntax
+error.
+
 @majorheading Synopsis
 
 @smallexample
@@ -11,6 +17,18 @@ AX_GCC_LIBSUPCXX(VARIABLE)
 
 AX_GCC_LIBSUPCXX defines VARIABLE as the absolute path to libsupc++.a if
 it is available on the system, empty otherwise.
+
+@majorheading Bugs
+
+(1) The macro depends on AX_GCC_LIBRARIES_DIR, which is not supplied by
+Autoconf or this archive. Without an external implementation, it
+generates an unresolved macro call and a configure shell syntax error.
+[Rating: broken]
+
+(2) Private shell variables such as i lack an ax_ prefix. They share
+configure's shell namespace with callers and other macros, so they may
+collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
 
 @majorheading Source Code
 

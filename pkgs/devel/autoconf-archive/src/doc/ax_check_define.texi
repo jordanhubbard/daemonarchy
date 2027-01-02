@@ -17,6 +17,13 @@ define to exist. Consider a usage like:
  AC_CHECK_DEFINE(__STRICT_ANSI__, CFLAGS="$CFLAGS -D_XOPEN_SOURCE=500")
 @end smallexample
 
+@majorheading Bugs
+
+The compile test is expanded inside an unquoted AC_CACHE_CHECK argument.
+If compiler initialization has not already run, its generated shell code
+is corrupted and configure has a syntax error. Initialize the active
+language compiler explicitly before invoking this macro. [Rating: major]
+
 @majorheading Source Code
 
 Download the

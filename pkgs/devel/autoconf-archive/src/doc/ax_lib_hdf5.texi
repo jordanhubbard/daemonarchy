@@ -93,6 +93,51 @@ enforce compilation with the compiler that HDF5 uses:
 The HDF5_TYPE environment variable returns "parallel" or "serial",
 depending on which type of library is found.
 
+HDF5 2.0 and later can only be built with CMake, and CMake builds
+install pkg-config files such as hdf5.pc, hdf5_hl.pc, and, with Fortran
+support, hdf5_fortran.pc and hdf5_hl_fortran.pc. When these files are
+available, PKG_CHECK_MODULES is the preferred way to find HDF5, for
+example:
+
+@smallexample
+  PKG_CHECK_MODULES([HDF5], [hdf5])
+@end smallexample
+
+The module names can differ between distributions. This macro remains
+useful for installations that provide only the h5cc or h5pcc wrapper
+scripts.
+
+@majorheading Bugs
+
+(1) Failed header or library probes do not disable HDF5 support; even
+when both fail the macro merely warns and still defines HAVE_HDF5. An
+unusable wrapper configuration can be reported as available. [Rating:
+major]
+
+(2) The wrapper flags are filtered down to -I, -L, and -l arguments.
+Other options, such as -D, -pthread, -Wl,-rpath, and absolute library
+paths, are dropped, so installations that need them may fail to link.
+[Rating: minor]
+
+(3) Private shell variables such as HDF5_SHOW, HDF5_tmp_flags, and
+HDF5_tmp_inst lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
+
+(4) With --with-hdf5=no, with_hdf5_fortran is never set, although the
+documentation says it is set to "no" when HDF5 is disabled. Callers that
+test it see an empty value, or whatever value it had before the macro
+ran. [Rating: minor]
+
+(5) HDF5_CFLAGS is documented and substituted, but the macro never
+assigns it, so it is always empty. [Rating: minor]
+
+(6) The Fortran flag handling uses the $@{arg#-L@} parameter expansion,
+which traditional Bourne shells such as Solaris 10 /bin/sh do not
+support. The Autoconf manual recommends avoiding it in portable shell
+code. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

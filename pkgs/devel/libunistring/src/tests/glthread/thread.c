@@ -204,6 +204,13 @@ const gl_thread_t gl_null_thread /* = { .p = NULL } */;
 
 /* ========================================================================= */
 
+/* Avoid gcc warning "function might be candidate for attribute ‘noreturn’".
+   We don't want to mark gl_thread_create as _Noreturn in some configurations
+   and not in others, because that would cause warnings at the caller sites.  */
+#if _GL_GNUC_PREREQ (4, 6)
+# pragma GCC diagnostic ignored "-Wsuggest-attribute=noreturn"
+#endif
+
 gl_thread_t
 gl_thread_create (void *(*func) (void *arg), void *arg)
 {

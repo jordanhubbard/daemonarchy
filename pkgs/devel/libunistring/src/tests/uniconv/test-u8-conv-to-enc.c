@@ -21,6 +21,7 @@
 #include "uniconv.h"
 
 #include <errno.h>
+#include <stdcountof.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -49,7 +50,7 @@ main ()
      ISO-8859-2, and UTF-8.  */
 
   /* Test conversion from UTF-8 to ISO-8859-1 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const uint8_t input[] = "\303\204rger mit b\303\266sen B\303\274bchen ohne Augenma\303\237";
@@ -64,7 +65,7 @@ main ()
                                               NULL, &length);
           ASSERT (result != NULL);
           ASSERT (length == strlen (expected));
-          ASSERT (memcmp (result, expected, length) == 0);
+          ASSERT (memeq (result, expected, length));
           if (o)
             {
               for (size_t i = 0; i < 41; i++)
@@ -85,7 +86,7 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EILSEQ.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const uint8_t input[] = "Rafa\305\202 Maszkowski"; /* Rafał Maszkowski */
@@ -112,8 +113,8 @@ main ()
                 static const char expected_translit[] = "Rafal Maszkowski";
                 ASSERT (result != NULL);
                 ASSERT (length == strlen (expected));
-                ASSERT (memcmp (result, expected, length) == 0
-                        || memcmp (result, expected_translit, length) == 0);
+                ASSERT (memeq (result, expected, length)
+                        || memeq (result, expected_translit, length));
                 if (o)
                   {
                     for (size_t i = 0; i < 17; i++)
@@ -131,7 +132,7 @@ main ()
                 static const char expected[] = "Rafa\\u0142 Maszkowski";
                 ASSERT (result != NULL);
                 ASSERT (length == strlen (expected));
-                ASSERT (memcmp (result, expected, length) == 0);
+                ASSERT (memeq (result, expected, length));
                 if (o)
                   {
                     for (size_t i = 0; i < 17; i++)
@@ -149,7 +150,7 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EINVAL.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const uint8_t input[] = "\342";
@@ -165,7 +166,7 @@ main ()
           ASSERT (length == strlen (""));
           if (o)
             {
-              ASSERT (offsets[0] == 0);
+              ASSERT (offsets[0] == (size_t)(-1));
               ASSERT (offsets[1] == MAGIC);
               free (offsets);
             }

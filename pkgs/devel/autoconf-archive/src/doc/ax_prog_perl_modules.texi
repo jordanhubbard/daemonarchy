@@ -26,6 +26,12 @@ Example:
                         AC_MSG_WARN(Need some Perl modules)
 @end smallexample
 
+@majorheading Bugs
+
+When Perl itself is missing, the macro only warns and never executes
+ACTION-IF-FALSE. A caller relying on that action to reject missing
+required modules can continue without Perl. [Rating: major]
+
 @majorheading Source Code
 
 Download the

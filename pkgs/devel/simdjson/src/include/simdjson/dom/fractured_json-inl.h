@@ -104,6 +104,13 @@ inline element_metrics structure_analyzer::analyze_scalar(const dom::element& el
       }
       break;
     }
+    case dom::element_type::BIGINT: {
+      std::string_view digits;
+      if (elem.get_bigint().get(digits) == SUCCESS) {
+        metrics.estimated_inline_len = digits.size();
+      }
+      break;
+    }
     case dom::element_type::BOOL: {
       bool val;
       if (elem.get_bool().get(val) == SUCCESS) {
@@ -133,7 +140,7 @@ inline element_metrics structure_analyzer::analyze_array(const dom::array& arr,
 
   for (dom::element child : arr) {
     if (!first) {
-      metrics.estimated_inline_len += 2; // ", "
+      metrics.estimated_inline_len += current_opts_->comma_padding ? 2 : 1; // ", " or ","
     }
     first = false;
 
@@ -182,12 +189,13 @@ inline element_metrics structure_analyzer::analyze_object(const dom::object& obj
 
   for (dom::key_value_pair field : obj) {
     if (!first) {
-      metrics.estimated_inline_len += 2; // ", "
+      metrics.estimated_inline_len += current_opts_->comma_padding ? 2 : 1; // ", " or ","
     }
     first = false;
 
-    // Key length: quotes + key + colon + space
-    metrics.estimated_inline_len += estimate_string_length(field.key) + 2;
+    // Key length: quotes + key + colon (+ space)
+    metrics.estimated_inline_len += estimate_string_length(field.key) +
+                                    (current_opts_->colon_padding ? 2 : 1);
 
     element_metrics child_metrics = analyze_element(field.value, depth + 1);
     metrics.estimated_inline_len += child_metrics.estimated_inline_len;
@@ -246,10 +254,14 @@ inline size_t structure_analyzer::estimate_number_length(double d) const {
     return 4; // "null" for invalid numbers
 #endif
   }
-  // Rough estimate: up to 17 significant digits + sign + decimal point + exponent
-  char buf[32];
-  int len = snprintf(buf, sizeof(buf), "%.17g", d);
-  return len > 0 ? static_cast<size_t>(len) : 20;
+  // Must match base_formatter::number(double), which serializes finite values
+  // with internal::to_chars (shortest round-trip). snprintf("%.17g") over-counts
+  // (e.g. 0.1 becomes "0.10000000000000001", 19 chars, vs the emitted "0.1"),
+  // which misaligns double columns in table formatting the same way escaped
+  // control characters did before #2929.
+  simdjson_indeterminate char buf[simdjson::internal::to_chars_buffer_size];
+  char *end = simdjson::internal::to_chars(buf, buf + sizeof(buf), d);
+  return static_cast<size_t>(end - buf);
 }
 
 inline size_t structure_analyzer::estimate_number_length(int64_t i) const {
@@ -281,7 +293,8 @@ inline table_column_type structure_analyzer::classify_table_value(dom::element_t
     case dom::element_type::ARRAY: return table_column_type::array;
     case dom::element_type::INT64:
     case dom::element_type::UINT64:
-    case dom::element_type::DOUBLE: return table_column_type::number;
+    case dom::element_type::DOUBLE:
+    case dom::element_type::BIGINT: return table_column_type::number;
     case dom::element_type::NULL_VALUE: return table_column_type::unknown;
     default: return table_column_type::simple; // string, bool
   }
@@ -507,7 +520,8 @@ inline void structure_analyzer::recompute_column_widths(std::vector<table_column
 inline layout_mode structure_analyzer::decide_layout(const element_metrics& metrics,
                                                       size_t depth,
                                                       const fractured_json_options& opts,
-                                                      bool has_trailing_comma) {
+                                                      bool has_trailing_comma,
+                                                      size_t key_width) {
   if (metrics.child_count == 0) {
     return layout_mode::single_line;
   }
@@ -517,7 +531,8 @@ inline layout_mode structure_analyzer::decide_layout(const element_metrics& metr
   bool depth_allows_table = signed_depth >= opts.always_expand_depth;
 
   // Check inline feasibility
-  size_t reserved_width = depth * opts.indent_spaces + (has_trailing_comma ? 1 : 0);
+  size_t reserved_width = depth * opts.indent_spaces + key_width +
+                          (has_trailing_comma ? 1 : 0);
   if (depth_allows_inline_or_compact && metrics.can_inline &&
       metrics.estimated_inline_len + reserved_width <= opts.max_total_line_length) {
     return layout_mode::single_line;
@@ -574,6 +589,10 @@ simdjson_inline void fractured_formatter::print_newline() {
   if (current_layout_ == layout_mode::single_line) {
     return; // No newlines in inline mode
   }
+  // Like the reference FracturedJson implementation, do not end a line with
+  // white space: the padding that aligns a value in a column is only needed
+  // when something follows it on the same line.
+  buffer.trim_trailing_spaces();
   one_char('\n');
   current_line_length_ = 0;
 }
@@ -652,19 +671,20 @@ simdjson_inline std::string_view fractured_string_builder::str() const {
 inline void fractured_string_builder::format_element(const dom::element& elem,
                                                        const element_metrics& metrics,
                                                        size_t depth,
-                                                       bool has_trailing_comma) {
+                                                       bool has_trailing_comma,
+                                                       size_t key_width) {
   switch (elem.type()) {
     case dom::element_type::ARRAY: {
       dom::array arr;
       if (elem.get_array().get(arr) == SUCCESS) {
-        format_array(arr, metrics, depth, has_trailing_comma);
+        format_array(arr, metrics, depth, has_trailing_comma, key_width);
       }
       break;
     }
     case dom::element_type::OBJECT: {
       dom::object obj;
       if (elem.get_object().get(obj) == SUCCESS) {
-        format_object(obj, metrics, depth, has_trailing_comma);
+        format_object(obj, metrics, depth, has_trailing_comma, key_width);
       }
       break;
     }
@@ -677,8 +697,10 @@ inline void fractured_string_builder::format_element(const dom::element& elem,
 inline void fractured_string_builder::format_array(const dom::array& arr,
                                                     const element_metrics& metrics,
                                                     size_t depth,
-                                                    bool has_trailing_comma) {
-  layout_mode layout = structure_analyzer::decide_layout(metrics, depth, options_, has_trailing_comma);
+                                                    bool has_trailing_comma,
+                                                    size_t key_width) {
+  layout_mode layout = structure_analyzer::decide_layout(metrics, depth, options_,
+                                                         has_trailing_comma, key_width);
   switch (layout) {
     case layout_mode::single_line:
       format_array_inline(arr, metrics);
@@ -692,6 +714,33 @@ inline void fractured_string_builder::format_array(const dom::array& arr,
     case layout_mode::expanded:
     default:
       format_array_expanded(arr, metrics, depth);
+      break;
+  }
+}
+
+// The children of an inline value are written inline as well. Going through
+// format_element() would let decide_layout() pick another layout for them
+// (e.g. at a depth not past always_expand_depth), which a single line cannot
+// show: it would only add table padding and drop the comma padding.
+inline void fractured_string_builder::format_element_inline(const dom::element& elem,
+                                                              const element_metrics& metrics) {
+  switch (elem.type()) {
+    case dom::element_type::ARRAY: {
+      dom::array arr;
+      if (elem.get_array().get(arr) == SUCCESS) {
+        format_array_inline(arr, metrics);
+      }
+      break;
+    }
+    case dom::element_type::OBJECT: {
+      dom::object obj;
+      if (elem.get_object().get(obj) == SUCCESS) {
+        format_object_inline(obj, metrics);
+      }
+      break;
+    }
+    default:
+      format_scalar(elem);
       break;
   }
 }
@@ -717,7 +766,7 @@ inline void fractured_string_builder::format_array_inline(const dom::array& arr,
     }
     first = false;
     const element_metrics& child_metrics = child_metrics_at(metrics.children, child_idx);
-    format_element(elem, child_metrics, 0);
+    format_element_inline(elem, child_metrics);
     child_idx++;
   }
 
@@ -745,14 +794,19 @@ inline void fractured_string_builder::format_array_compact_multiline(const dom::
 
   for (dom::element elem : arr) {
     const element_metrics& child_metrics = child_metrics_at(metrics.children, child_idx);
+    bool is_last = (child_idx + 1 == metrics.child_count);
 
     if (!first) {
       format_.comma();
       format_.track_line_length(1);
 
-      // Check if we should break to new line
+      // Check if we should break to new line. Staying on this line also
+      // takes the padding space before the item and the comma after it.
+      size_t upcoming_length = child_metrics.estimated_inline_len +
+                               (options_.comma_padding ? 1 : 0) +
+                               (is_last ? 0 : 1);
       if (prev_item_was_expanded ||
-          format_.should_break_line(child_metrics.estimated_inline_len)) {
+          format_.should_break_line(upcoming_length)) {
         format_.print_newline();
         format_.print_indents(depth + 1);
       } else if (options_.comma_padding) {
@@ -761,7 +815,6 @@ inline void fractured_string_builder::format_array_compact_multiline(const dom::
     }
     first = false;
 
-    bool is_last = (child_idx + 1 == metrics.child_count);
     layout_mode item_layout = structure_analyzer::decide_layout(child_metrics, depth + 1, options_, !is_last);
     bool item_fits = item_layout == layout_mode::single_line;
     if (item_fits) {
@@ -817,7 +870,7 @@ inline void fractured_string_builder::format_array_compact_multiline_aligned(
 
     const element_metrics& row_metrics = child_metrics_at(metrics.children, child_idx);
     if (columns.empty()) {
-      format_table_scalar_row(elem, row_metrics, metrics.table_row_width_full, depth + 1,
+      format_table_scalar_row(elem, row_metrics, metrics.table_row_width_full,
                               metrics.scalar_column_type);
     } else {
       format_table_row(elem, row_metrics, columns, depth + 1);
@@ -890,7 +943,7 @@ inline void fractured_string_builder::format_table_row_columns(
       } else {
         const element_metrics& vm = child_metrics_at(value_metrics[col_idx]);
         format_table_leaf_value(values[col_idx], vm, column.width, column.type, needs_comma,
-                                 /*add_comma_space=*/true, depth);
+                                 /*add_comma_space=*/true);
       }
 
       if (!is_last_col && !needs_comma) {
@@ -1008,7 +1061,7 @@ inline bool fractured_string_builder::comma_goes_before_padding(table_column_typ
 
 inline void fractured_string_builder::format_table_leaf_value(
     const dom::element& elem, const element_metrics& vm, size_t width,
-    table_column_type column_type, bool needs_comma, bool add_comma_space, size_t depth) {
+    table_column_type column_type, bool needs_comma, bool add_comma_space) {
   bool comma_before_pad = needs_comma && comma_goes_before_padding(column_type);
   bool comma_after_pad = needs_comma && !comma_before_pad;
 
@@ -1030,10 +1083,8 @@ inline void fractured_string_builder::format_table_leaf_value(
     format_.one_char(' ');
   }
 
-  {
-    scoped_single_line_mode single_line(format_);
-    format_element(elem, vm, depth);
-  }
+  // The cell shares its line with the rest of the row.
+  format_element_inline(elem, vm);
 
   if (comma_before_pad) {
     format_.comma();
@@ -1050,10 +1101,10 @@ inline void fractured_string_builder::format_table_leaf_value(
 }
 
 inline void fractured_string_builder::format_table_scalar_row(
-    const dom::element& elem, const element_metrics& row_metrics, size_t width, size_t depth,
+    const dom::element& elem, const element_metrics& row_metrics, size_t width,
     table_column_type column_type) {
   format_table_leaf_value(elem, row_metrics, width, column_type,
-                          /*needs_comma=*/false, /*add_comma_space=*/false, depth);
+                          /*needs_comma=*/false, /*add_comma_space=*/false);
 }
 
 inline void fractured_string_builder::format_array_as_table(const dom::array& arr,
@@ -1081,7 +1132,7 @@ inline void fractured_string_builder::format_array_as_table(const dom::array& ar
 
     const element_metrics& row_metrics = child_metrics_at(metrics.children, child_idx);
     if (columns.empty()) {
-      format_table_scalar_row(elem, row_metrics, metrics.table_row_width, depth + 1,
+      format_table_scalar_row(elem, row_metrics, metrics.table_row_width,
                               metrics.scalar_column_type);
     } else {
       format_table_row(elem, row_metrics, columns, depth + 1);
@@ -1128,8 +1179,10 @@ inline void fractured_string_builder::format_array_expanded(const dom::array& ar
 inline void fractured_string_builder::format_object(const dom::object& obj,
                                                      const element_metrics& metrics,
                                                      size_t depth,
-                                                     bool has_trailing_comma) {
-  layout_mode layout = structure_analyzer::decide_layout(metrics, depth, options_, has_trailing_comma);
+                                                     bool has_trailing_comma,
+                                                     size_t key_width) {
+  layout_mode layout = structure_analyzer::decide_layout(metrics, depth, options_,
+                                                         has_trailing_comma, key_width);
   if (layout == layout_mode::single_line) {
     format_object_inline(obj, metrics);
   } else {
@@ -1164,7 +1217,7 @@ inline void fractured_string_builder::format_object_inline(const dom::object& ob
       format_.print_space();
     }
     const element_metrics& child_metrics = child_metrics_at(metrics.children, child_idx);
-    format_element(field.value, child_metrics, 0);
+    format_element_inline(field.value, child_metrics);
     child_idx++;
   }
 
@@ -1198,7 +1251,10 @@ inline void fractured_string_builder::format_object_expanded(const dom::object& 
     }
     const element_metrics& child_metrics = child_metrics_at(metrics.children, child_idx);
     bool is_last = (child_idx + 1 == metrics.child_count);
-    format_element(field.value, child_metrics, depth + 1, !is_last);
+    // An inline value shares its line with the key, the colon and its padding.
+    size_t key_width = analyzer_.estimate_string_length(field.key) + 1 +
+                       (options_.colon_padding ? 1 : 0);
+    format_element(field.value, child_metrics, depth + 1, !is_last, key_width);
     child_idx++;
   }
 
@@ -1236,6 +1292,14 @@ inline void fractured_string_builder::format_scalar(const dom::element& elem) {
       double val;
       if (elem.get_double().get(val) == SUCCESS) {
         format_.number(val);
+      }
+      break;
+    }
+    case dom::element_type::BIGINT: {
+      // Big integer stored as string: output the raw digits (no quotes)
+      std::string_view digits;
+      if (elem.get_bigint().get(digits) == SUCCESS) {
+        format_.chars(digits.data(), digits.data() + digits.size());
       }
       break;
     }

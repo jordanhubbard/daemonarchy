@@ -1,4 +1,4 @@
-This is libunistring.info, produced by makeinfo version 7.1 from
+This is libunistring.info, produced by makeinfo version 7.2 from
 libunistring.texi.
 
 INFO-DIR-SECTION Software development
@@ -143,7 +143,6 @@ Licenses
 * GNU GPL::                     GNU General Public License
 * GNU LGPL::                    GNU Lesser General Public License
 * GNU FDL::                     GNU Free Documentation License
-
 
 
 File: libunistring.info,  Node: Introduction,  Next: Conventions,  Prev: Top,  Up: Top
@@ -2516,6 +2515,16 @@ two contexts of right-joining characters.
  -- Constant: int UC_JOINING_GROUP_VERTICAL_TAIL
  -- Constant: int UC_JOINING_GROUP_KASHMIRI_YEH
  -- Constant: int UC_JOINING_GROUP_THIN_NOON
+ -- Constant: int UC_JOINING_GROUP_CROWN_BEH
+ -- Constant: int UC_JOINING_GROUP_CROWN_HAH
+ -- Constant: int UC_JOINING_GROUP_CROWN_SEEN
+ -- Constant: int UC_JOINING_GROUP_CROWN_SAD
+ -- Constant: int UC_JOINING_GROUP_CROWN_TAH
+ -- Constant: int UC_JOINING_GROUP_CROWN_AIN
+ -- Constant: int UC_JOINING_GROUP_CROWN_FEH
+ -- Constant: int UC_JOINING_GROUP_CROWN_KAF
+ -- Constant: int UC_JOINING_GROUP_CROWN_MEEM
+ -- Constant: int UC_JOINING_GROUP_CROWN_HEH
 
    The following functions implement the association between a joining
 group and its name.
@@ -6870,9 +6879,9 @@ Index
                                                               (line  59)
 * uc_java_ident_category:                ISO C and Java syntax.
                                                               (line  42)
-* uc_joining_group:                      Joining group.       (line 134)
-* uc_joining_group_byname:               Joining group.       (line 125)
-* uc_joining_group_name:                 Joining group.       (line 122)
+* uc_joining_group:                      Joining group.       (line 144)
+* uc_joining_group_byname:               Joining group.       (line 135)
+* uc_joining_group_name:                 Joining group.       (line 132)
 * uc_joining_type:                       Joining type.        (line  54)
 * uc_joining_type_byname:                Joining type.        (line  45)
 * uc_joining_type_long_name:             Joining type.        (line  42)
@@ -6992,100 +7001,99 @@ Index
 * word breaks:                           uniwbrk.h.           (line   6)
 * wrapping:                              unilbrk.h.           (line   6)
 
-
 
 Tag Table:
 Node: Top269
-Node: Introduction4025
-Node: Unicode6046
-Node: Unicode and i18n7933
-Node: Locale encodings9593
-Node: In-memory representation11844
-Node: char * strings13832
-Node: Unicode strings19316
-Node: Conventions20495
-Ref: Conventions-Footnote-123673
-Node: unitypes.h23877
-Node: unistr.h24974
-Node: Elementary string checks25539
-Node: Elementary string conversions26161
-Node: Elementary string functions28039
-Node: Iterating28444
-Node: Creating Unicode strings31274
-Node: Copying Unicode strings32210
-Node: Comparing Unicode strings34286
-Node: Searching for a character35841
-Node: Counting characters36640
-Node: Elementary string functions with memory allocation37323
-Node: Elementary string functions on NUL terminated strings37945
-Node: Iterating over a NUL terminated Unicode string38544
-Node: Length40808
-Node: Copying a NUL terminated Unicode string41866
-Node: Comparing NUL terminated Unicode strings44970
-Node: Duplicating a NUL terminated Unicode string47113
-Node: Searching for a character in a NUL terminated Unicode string47880
-Node: Searching for a substring50644
-Node: Tokenizing52167
-Node: uniconv.h53040
-Node: unistdio.h61318
-Node: uniname.h69647
-Node: unictype.h71053
-Node: General category71998
-Node: Object oriented API73053
-Node: Bit mask API82738
-Node: Canonical combining class85033
-Node: Bidi class89188
-Node: Decimal digit value92889
-Node: Digit value93446
-Node: Numeric value94007
-Node: Mirrored character94909
-Node: Arabic shaping96119
-Node: Joining type96588
-Node: Joining group98708
-Node: Properties104611
-Node: Properties as objects105311
-Node: Properties as functions113105
-Node: Other attributes119977
-Node: Indic conjunct break120232
-Node: Scripts121523
-Node: Blocks122934
-Node: ISO C and Java syntax124277
-Node: Classifications like in ISO C125995
-Node: uniwidth.h128807
-Node: unigbrk.h130853
-Node: Grapheme cluster breaks in a string132339
-Node: Grapheme cluster break property135598
-Node: uniwbrk.h137920
-Node: Word breaks in a string138450
-Node: Word break property139542
-Node: unilbrk.h140866
-Node: uninorm.h145418
-Node: Decomposition of characters146053
-Node: Composition of characters149822
-Node: Normalization of strings150535
-Node: Normalizing comparisons152708
-Node: Normalization of streams155206
-Node: unicase.h157323
-Node: Case mappings of characters158012
-Node: Case mappings of strings160160
-Node: Case mappings of substrings163798
-Node: Case insensitive comparison171060
-Node: Case detection176898
-Node: uniregex.h180212
-Node: Using the library180439
-Node: Installation180850
-Node: Compiler options181338
-Node: Include files182970
-Node: Autoconf macro184610
-Node: Reporting problems186251
-Node: More functionality187057
-Node: The wchar_t mess187509
-Node: The char32_t problem189914
-Node: Licenses192277
-Node: GNU GPL194750
-Node: GNU LGPL232296
-Node: GNU FDL240740
-Node: Index265850
+Node: Introduction4024
+Node: Unicode6045
+Node: Unicode and i18n7932
+Node: Locale encodings9592
+Node: In-memory representation11843
+Node: char * strings13831
+Node: Unicode strings19315
+Node: Conventions20494
+Ref: Conventions-Footnote-123672
+Node: unitypes.h23876
+Node: unistr.h24973
+Node: Elementary string checks25538
+Node: Elementary string conversions26160
+Node: Elementary string functions28038
+Node: Iterating28443
+Node: Creating Unicode strings31273
+Node: Copying Unicode strings32209
+Node: Comparing Unicode strings34285
+Node: Searching for a character35840
+Node: Counting characters36639
+Node: Elementary string functions with memory allocation37322
+Node: Elementary string functions on NUL terminated strings37944
+Node: Iterating over a NUL terminated Unicode string38543
+Node: Length40807
+Node: Copying a NUL terminated Unicode string41865
+Node: Comparing NUL terminated Unicode strings44969
+Node: Duplicating a NUL terminated Unicode string47112
+Node: Searching for a character in a NUL terminated Unicode string47879
+Node: Searching for a substring50643
+Node: Tokenizing52166
+Node: uniconv.h53039
+Node: unistdio.h61317
+Node: uniname.h69646
+Node: unictype.h71052
+Node: General category71997
+Node: Object oriented API73052
+Node: Bit mask API82737
+Node: Canonical combining class85032
+Node: Bidi class89187
+Node: Decimal digit value92888
+Node: Digit value93445
+Node: Numeric value94006
+Node: Mirrored character94908
+Node: Arabic shaping96118
+Node: Joining type96587
+Node: Joining group98707
+Node: Properties105062
+Node: Properties as objects105762
+Node: Properties as functions113556
+Node: Other attributes120428
+Node: Indic conjunct break120683
+Node: Scripts121974
+Node: Blocks123385
+Node: ISO C and Java syntax124728
+Node: Classifications like in ISO C126446
+Node: uniwidth.h129258
+Node: unigbrk.h131304
+Node: Grapheme cluster breaks in a string132790
+Node: Grapheme cluster break property136049
+Node: uniwbrk.h138371
+Node: Word breaks in a string138901
+Node: Word break property139993
+Node: unilbrk.h141317
+Node: uninorm.h145869
+Node: Decomposition of characters146504
+Node: Composition of characters150273
+Node: Normalization of strings150986
+Node: Normalizing comparisons153159
+Node: Normalization of streams155657
+Node: unicase.h157774
+Node: Case mappings of characters158463
+Node: Case mappings of strings160611
+Node: Case mappings of substrings164249
+Node: Case insensitive comparison171511
+Node: Case detection177349
+Node: uniregex.h180663
+Node: Using the library180890
+Node: Installation181301
+Node: Compiler options181789
+Node: Include files183421
+Node: Autoconf macro185061
+Node: Reporting problems186702
+Node: More functionality187508
+Node: The wchar_t mess187960
+Node: The char32_t problem190365
+Node: Licenses192728
+Node: GNU GPL195201
+Node: GNU LGPL232747
+Node: GNU FDL241191
+Node: Index266301
 
 End Tag Table
 

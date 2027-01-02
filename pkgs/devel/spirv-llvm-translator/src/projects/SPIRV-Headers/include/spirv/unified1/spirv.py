@@ -10,7 +10,7 @@
 # the Binary Section of the SPIR-V specification.
 
 # Enumeration tokens for SPIR-V, in various styles:
-#   C, C++, C++11, JSON, Lua, Python, C#, D, Beef
+#   C, C++, C++11, JSON, Lua, Python, C#, Java, D, Beef
 # 
 # - C will have tokens with a "Spv" prefix, e.g.: SpvSourceLanguageGLSL
 # - C++ will have tokens in the "spv" name space, e.g.: spv::SourceLanguageGLSL
@@ -19,6 +19,8 @@
 # - Python will use dictionaries, e.g.: spv['SourceLanguage']['GLSL']
 # - C# will use enum classes in the Specification class located in the "Spv" namespace,
 #     e.g.: Spv.Specification.SourceLanguage.GLSL
+# - Java will use enum classes in the Spv class in the org.khronos.spv package,
+#     e.g.: Spv.SourceLanguage.GLSL
 # - D will have tokens under the "spv" module, e.g: spv.SourceLanguage.GLSL
 # - Beef will use enum classes in the Specification class located in the "Spv" namespace,
 #     e.g.: Spv.Specification.SourceLanguage.GLSL
@@ -147,6 +149,8 @@ spv = {
         'RoundingModeRTZ' : 4463,
         'NonCoherentTileAttachmentReadQCOM' : 4489,
         'TileShadingRateQCOM' : 4490,
+        'SubgroupSizeHalfQCOM' : 4507,
+        'SubgroupSizeFullQCOM' : 4508,
         'EarlyAndLateFragmentTestsAMD' : 5017,
         'StencilRefReplacingEXT' : 5027,
         'CoalescingAMDX' : 5069,
@@ -562,6 +566,7 @@ spv = {
         'BindlessImageNV' : 5399,
         'BoundSamplerNV' : 5400,
         'BoundImageNV' : 5401,
+        'CooperativeMatrixTransposeEXT' : 5440,
         'SIMTCallINTEL' : 5599,
         'ReferencedIndirectlyINTEL' : 5602,
         'ClobberINTEL' : 5607,
@@ -671,6 +676,7 @@ spv = {
         'ConditionalINTEL' : 6247,
         'CacheControlLoadINTEL' : 6442,
         'CacheControlStoreINTEL' : 6443,
+        'IntrinsicSAMSUNG' : 7040,
     },
 
     'BuiltIn' : {
@@ -824,6 +830,7 @@ spv = {
         'HitLSSRadiiNV' : 5421,
         'ClusterIDNV' : 5436,
         'CullMaskKHR' : 6021,
+        'DeviceBarrierValidINTEL' : 6186,
     },
 
     'SelectionControlShift' : {
@@ -867,6 +874,7 @@ spv = {
         'LoopCountINTEL' : 24,
         'MaxReinvocationDelayALTERA' : 25,
         'MaxReinvocationDelayINTEL' : 25,
+        'MultipleWaitQueuesQCOM' : 28,
     },
 
     'LoopControlMask' : {
@@ -900,6 +908,7 @@ spv = {
         'LoopCountINTEL' : 0x01000000,
         'MaxReinvocationDelayALTERA' : 0x02000000,
         'MaxReinvocationDelayINTEL' : 0x02000000,
+        'MultipleWaitQueuesQCOM' : 0x10000000,
     },
 
     'FunctionControlShift' : {
@@ -1155,6 +1164,11 @@ spv = {
         'TileShadingQCOM' : 4495,
         'CooperativeMatrixConversionQCOM' : 4496,
         'TextureBlockMatch2QCOM' : 4498,
+        'BFloat16MulAddQCOM' : 4504,
+        'SubgroupSizeQCOM' : 4506,
+        'MultipleWaitQueuesQCOM' : 4539,
+        'ImageGatherLinearQCOM' : 4543,
+        'ImageGatherExtendedModesQCOM' : 4544,
         'Float16ImageAMD' : 5008,
         'ImageGatherBiasLodAMD' : 5009,
         'FragmentMaskAMD' : 5010,
@@ -1252,13 +1266,17 @@ spv = {
         'PushConstantBanksNV' : 5423,
         'LongVectorEXT' : 5425,
         'Shader64BitIndexingEXT' : 5426,
+        'CooperativeMatrixConversionsEXT' : 5429,
+        'CooperativeMatrixReductionsEXT' : 5430,
         'CooperativeMatrixReductionsNV' : 5430,
         'CooperativeMatrixConversionsNV' : 5431,
+        'CooperativeMatrixPerElementOperationsEXT' : 5432,
         'CooperativeMatrixPerElementOperationsNV' : 5432,
         'CooperativeMatrixTensorAddressingNV' : 5433,
         'CooperativeMatrixBlockLoadsNV' : 5434,
         'CooperativeVectorTrainingNV' : 5435,
         'RayTracingClusterAccelerationStructureNV' : 5437,
+        'CooperativeMatrixGetCoordinateEXT' : 5438,
         'TensorAddressingNV' : 5439,
         'CooperativeMatrixDecodeVectorNV' : 5447,
         'SubgroupShuffleINTEL' : 5568,
@@ -1356,10 +1374,13 @@ spv = {
         'FPGALatencyControlINTEL' : 6171,
         'FPGAArgumentInterfacesALTERA' : 6174,
         'FPGAArgumentInterfacesINTEL' : 6174,
+        'DeviceBarrierINTEL' : 6185,
         'GlobalVariableHostAccessINTEL' : 6187,
         'GlobalVariableFPGADecorationsALTERA' : 6189,
         'GlobalVariableFPGADecorationsINTEL' : 6189,
+        'SubgroupBitcastShuffleINTEL' : 6207,
         'SubgroupBufferPrefetchINTEL' : 6220,
+        'BFloat16ArithmeticEXT' : 6226,
         'Subgroup2DBlockIOINTEL' : 6228,
         'Subgroup2DBlockTransformINTEL' : 6229,
         'Subgroup2DBlockTransposeINTEL' : 6230,
@@ -1368,8 +1389,14 @@ spv = {
         'UntypedVariableLengthArrayINTEL' : 6243,
         'SpecConditionalINTEL' : 6245,
         'FunctionVariantsINTEL' : 6246,
+        'AtomicBFloat16AddINTEL' : 6255,
+        'AtomicBFloat16MinMaxINTEL' : 6256,
         'PredicatedIOINTEL' : 6257,
+        'AtomicInt16CompareExchangeINTEL' : 6260,
+        'Int16AtomicsINTEL' : 6261,
+        'AtomicBFloat16LoadStoreINTEL' : 6262,
         'RoundedDivideSqrtINTEL' : 6265,
+        'PauseINTEL' : 6266,
         'GroupUniformArithmeticKHR' : 6400,
         'TensorFloat32RoundingINTEL' : 6425,
         'MaskedGatherScatterINTEL' : 6427,
@@ -1380,6 +1407,7 @@ spv = {
         'DotProductFloat16AccFloat16VALVE' : 6913,
         'DotProductBFloat16AccVALVE' : 6914,
         'DotProductFloat8AccFloat32VALVE' : 6915,
+        'IntrinsicSAMSUNG' : 7041,
     },
 
     'RayFlagsShift' : {
@@ -1673,6 +1701,13 @@ spv = {
         'UnsignedInt8PackedNV' : 1000491001,
         'FloatE4M3NV' : 1000491002,
         'FloatE5M2NV' : 1000491003,
+    },
+
+    'GatherModes' : {
+        'Gather4x1QCOM' : 0,
+        'GatherDQCOM' : 1,
+        'GatherH2QCOM' : 2,
+        'GatherV2QCOM' : 3,
     },
 
     'Op' : {
@@ -2095,9 +2130,11 @@ spv = {
         'OpImageBlockMatchWindowSADQCOM' : 4501,
         'OpImageBlockMatchGatherSSDQCOM' : 4502,
         'OpImageBlockMatchGatherSADQCOM' : 4503,
+        'OpBFloat16MulAddQCOM' : 4505,
         'OpCompositeConstructCoopMatQCOM' : 4540,
         'OpCompositeExtractCoopMatQCOM' : 4541,
         'OpExtractSubArrayQCOM' : 4542,
+        'OpImageGatherQCOM' : 4545,
         'OpGroupIAddNonUniformAMD' : 5000,
         'OpGroupFAddNonUniformAMD' : 5001,
         'OpGroupFMinNonUniformAMD' : 5002,
@@ -2170,6 +2207,7 @@ spv = {
         'OpCooperativeVectorReduceSumAccumulateNV' : 5291,
         'OpCooperativeVectorMatrixMulAddNV' : 5292,
         'OpCooperativeMatrixConvertNV' : 5293,
+        'OpCooperativeMatrixConvertUseEXT' : 5293,
         'OpEmitMeshTasksEXT' : 5294,
         'OpSetMeshOutputsEXT' : 5295,
         'OpGroupNonUniformPartitionEXT' : 5296,
@@ -2234,11 +2272,14 @@ spv = {
         'OpCooperativeMatrixStoreNV' : 5360,
         'OpCooperativeMatrixMulAddNV' : 5361,
         'OpCooperativeMatrixLengthNV' : 5362,
+        'OpCooperativeMatrixGetCoordinateEXT' : 5363,
         'OpBeginInvocationInterlockEXT' : 5364,
         'OpEndInvocationInterlockEXT' : 5365,
+        'OpCooperativeMatrixReduceEXT' : 5366,
         'OpCooperativeMatrixReduceNV' : 5366,
         'OpCooperativeMatrixLoadTensorNV' : 5367,
         'OpCooperativeMatrixStoreTensorNV' : 5368,
+        'OpCooperativeMatrixPerElementOpEXT' : 5369,
         'OpCooperativeMatrixPerElementOpNV' : 5369,
         'OpTypeTensorLayoutNV' : 5370,
         'OpTypeTensorViewNV' : 5371,
@@ -2570,6 +2611,7 @@ spv = {
         'OpTaskSequenceReleaseINTEL' : 6166,
         'OpTypeTaskSequenceALTERA' : 6199,
         'OpTypeTaskSequenceINTEL' : 6199,
+        'OpSubgroupBitcastShuffleINTEL' : 6208,
         'OpSubgroupBlockPrefetchINTEL' : 6221,
         'OpSubgroup2DBlockLoadINTEL' : 6231,
         'OpSubgroup2DBlockLoadTransformINTEL' : 6232,
@@ -2588,6 +2630,7 @@ spv = {
         'OpConditionalCopyObjectINTEL' : 6254,
         'OpPredicatedLoadINTEL' : 6258,
         'OpPredicatedStoreINTEL' : 6259,
+        'OpPauseINTEL' : 6267,
         'OpGroupIMulKHR' : 6401,
         'OpGroupFMulKHR' : 6402,
         'OpGroupBitwiseAndKHR' : 6403,
