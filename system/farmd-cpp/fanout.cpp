@@ -223,190 +223,244 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
   return R;
 }
 
-RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
-                   int retries, const std::string& label, double poll, double deadline, const Hooks* hooks) {
+namespace {
+
+template <typename T>
+void erase_chunk(std::vector<T*>& v, T* x) {
+  v.erase(std::remove(v.begin(), v.end(), x), v.end());
+}
+
+template <typename T>
+void erase_chunk(std::deque<T*>& v, T* x) {
+  v.erase(std::remove(v.begin(), v.end(), x), v.end());
+}
+
+struct FanoutRunner {
+  Env& env;
+  const FarmConfig& c;
+  const Profile& p;
+  const std::string& commit;
+  const std::string c12;
+  const std::map<std::string, std::vector<std::string>>& targets;
+  size_t chunk_size;
+  int retries;
+  const std::string& label;
+  double poll;
+  double deadline;
+  const Hooks* hooks;
+
   RunResult R;
-  std::string c12 = commit.substr(0, 12);
   std::map<std::string, std::vector<const Worker*>> by_abi;
-  for (const Worker& w : c.workers) {
-    int have = has_tree(env, c, w, c12);
-    if (have == 1) by_abi[w.abi].push_back(&w);
-    else {   // a worker without the tree would fail every chunk it was given ("no such directory"): it is not used, and the run says so
-      R.excluded[w.name] = have == 0 ? "no tree for " + c12 : "cannot be asked";
-      env.log(w.name + " is not used: " + R.excluded[w.name]);
-    }
-  }
-  Feed* feed = hooks ? hooks->feed : nullptr;
-  // On-demand source: what each queued chunk needs, and what each worker holds (LazyTrees).
+  Feed* feed = nullptr;
+  pool::Authority* pl = nullptr;
   std::unique_ptr<LazyTrees> lazy;
   std::set<std::string> all_shards;
   std::map<const Chunk*, std::set<std::string>> want_cache;
   std::map<const Chunk*, int> stage_failures;
-  if (c.lazy_shards && c.shards && hooks && hooks->closure_shards) {
-    lazy.reset(new LazyTrees(env, c, commit));
-    for (const auto& e : c.manifest.get("shards").arr()) all_shards.insert(e.get("path").str());
-    env.log("source: on demand; each chunk is given the shards of its packages (" + std::to_string(LazyTrees::baseline_shards(c).size()) + " baseline shards of " + std::to_string(all_shards.size()) + ")");
-  }
-  auto want_of = [&](const Chunk* ck) -> const std::set<std::string>& {
-    auto it = want_cache.find(ck);
-    if (it != want_cache.end()) return it->second;
-    std::set<std::string> pk;
-    bool known = !ck->full_tree && hooks->closure_shards(ck->abi, ck->targets, &pk);
-    return want_cache[ck] = known ? lazy->shards_for(pk) : all_shards;
-  };
-  pool::Authority* pl = hooks ? hooks->pool : nullptr;   // pool mode: see Hooks::pool
-  std::deque<Chunk> store;   // chunks are added while the run goes on (a feed): pointers into a deque stay valid
+
+  std::deque<Chunk> store;
   std::map<std::string, int> next_idx;
-  std::map<std::string, Chunk*> by_item;   // pool mode: item id -> chunk
-  std::vector<Chunk*> unadded;             // pool mode: chunks not yet added to the pool (it was not reachable)
+  std::map<std::string, Chunk*> by_item;
+  std::vector<Chunk*> unadded;
   long long ev_seq = 0;
   bool pool_down = false;
-  auto register_chunk = [&](Chunk* ck) {
+
+  std::deque<Chunk*> queue;
+  std::vector<Chunk*> running;
+  bool full_sweep = true;
+  double last_steps = -1e18;
+  std::set<std::string> finished;
+  std::map<const Worker*, double> mem_util;
+  std::map<const Worker*, double> cpu_util;
+  std::set<std::string> low_disk;
+
+  FanoutRunner(Env& env_, const FarmConfig& c_, const Profile& p_, const std::string& commit_,
+               const std::map<std::string, std::vector<std::string>>& targets_, size_t chunk_,
+               int retries_, const std::string& label_, double poll_, double deadline_, const Hooks* hooks_)
+      : env(env_), c(c_), p(p_), commit(commit_), c12(commit_.substr(0, 12)), targets(targets_),
+        chunk_size(chunk_), retries(retries_), label(label_), poll(poll_), deadline(deadline_), hooks(hooks_),
+        feed(hooks_ ? hooks_->feed : nullptr), pl(hooks_ ? hooks_->pool : nullptr) {}
+
+  void init_workers() {
+    for (const Worker& w : c.workers) {
+      int have = has_tree(env, c, w, c12);
+      if (have == 1) by_abi[w.abi].push_back(&w);
+      else {   // a worker without the tree would fail every chunk it was given ("no such directory"): it is not used, and the run says so
+        R.excluded[w.name] = have == 0 ? "no tree for " + c12 : "cannot be asked";
+        env.log(w.name + " is not used: " + R.excluded[w.name]);
+      }
+    }
+  }
+
+  void register_chunk(Chunk* ck) {
     if (!pl) return;
     std::string id = label + "-" + c12 + "-" + ck->abi + "-" + std::to_string(ck->idx);
     for (char& ch : id) if (!(isalnum(static_cast<unsigned char>(ch)) || ch == '.' || ch == '_' || ch == '-')) ch = '_';
     ck->item = id;
     by_item[id] = ck;
     unadded.push_back(ck);
-  };
-  for (const auto& kv : targets) {
-    auto groups = cut(kv.second, chunk);
-    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = next_idx[kv.first]++; ck.abi = kv.first; ck.targets = groups[i]; store.push_back(ck); register_chunk(&store.back()); }
   }
-  std::deque<Chunk*> queue;
-  for (auto& ck : store) queue.push_back(&ck);
-  std::vector<Chunk*> running;
-  // Completion push: the workers' farmds tell us when a task ends (Env::wait), so a round asks only about those; after a full poll interval with no
-  // news every running chunk is asked once (a worker with no event stream, a lost event, a restarted farmd).
-  bool full_sweep = true;
-  double last_steps = -1e18;
-  std::set<std::string> finished;   // "worker/task id" (or "worker/*": ask about every task of that worker) reported finished since the last round
-  std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
-  std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
-  auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
-  auto pool_events = [&]() {
+
+  void init_lazy_and_chunks() {
+    if (c.lazy_shards && c.shards && hooks && hooks->closure_shards) {
+      lazy.reset(new LazyTrees(env, c, commit));
+      for (const auto& e : c.manifest.get("shards").arr()) all_shards.insert(e.get("path").str());
+      env.log("source: on demand; each chunk is given the shards of its packages (" + std::to_string(LazyTrees::baseline_shards(c).size()) + " baseline shards of " + std::to_string(all_shards.size()) + ")");
+    }
+    for (const auto& kv : targets) {
+      auto groups = cut(kv.second, chunk_size);
+      for (size_t i = 0; i < groups.size(); i++) {
+        Chunk ck;
+        ck.idx = next_idx[kv.first]++;
+        ck.abi = kv.first;
+        ck.targets = groups[i];
+        store.push_back(ck);
+        register_chunk(&store.back());
+      }
+    }
+    for (auto& ck : store) queue.push_back(&ck);
+  }
+
+  const std::set<std::string>& want_of(const Chunk* ck) {
+    auto it = want_cache.find(ck);
+    if (it != want_cache.end()) return it->second;
+    std::set<std::string> pk;
+    bool known = !ck->full_tree && hooks->closure_shards(ck->abi, ck->targets, &pk);
+    return want_cache[ck] = known ? lazy->shards_for(pk) : all_shards;
+  }
+
+  void emit_progress() {
+    if (!hooks || !hooks->progress) return;
+    size_t up = 0;
+    for (const auto& kv : by_abi) up += kv.second.size();
+    hooks->progress(store, up, R.excluded, low_disk);
+  }
+
+  void publish_shared() {
+    if (!hooks || !hooks->shared) return;
+    std::map<std::string, long long> r, q;
+    for (const Chunk* x : running) r[x->worker->name]++;
+    for (const Chunk* x : queue) q[x->abi]++;
+    hooks->shared->publish(hooks->tag, r, q);
+    std::map<std::string, std::set<int>> sl;
+    for (const Chunk* x : running) if (x->slot >= 0) sl[x->worker->name].insert(x->slot);
+    hooks->shared->publish_slots(hooks->tag, sl);
+  }
+
+  void read_steps(const std::vector<Chunk*>& live) {
+    if (!hooks || (!hooks->step_text && !hooks->progress) || live.empty()) return;
+    auto root_of = [&](Chunk* x) { return dirs(c, *x->worker, c12).second + "/" + x->base; };
+    std::vector<std::string> ev = par(live, [&](Chunk* x) { return env.read_from(*x->worker, root_of(x) + "/steps.events", x->steps_off); });
+    for (size_t i = 0; i < live.size(); i++) {
+      Chunk* x = live[i];
+      // Nothing is taken until the file starts with this chunk's own line: until its script has run, the file is an earlier chunk's.
+      if (x->steps_off == 0 && ev[i].rfind(steps_token(label, x->abi, x->idx) + "\n", 0) != 0) { ev[i].clear(); continue; }
+      const size_t end = ev[i].rfind('\n');
+      ev[i].resize(end == std::string::npos ? 0 : end + 1);
+      x->steps_off += static_cast<long long>(ev[i].size());
+    }
+    std::vector<std::string> out(live.size());
+    if (hooks->verbose) out = par(live, [&](Chunk* x) { return x->steps_off > 0 ? env.read_from(*x->worker, root_of(x) + "/steps.out", x->out_off) : std::string(); });
+    // Bazel's own events: the targets already built (progress moves per target, not per chunk) and the actions of native rules (their steps).
+    // Read once the chunk's own script has begun (steps_off > 0), so never an earlier chunk's file.
+    std::vector<std::string> bep = par(live, [&](Chunk* x) { return x->steps_off > 0 || !hooks->step_text ? env.read_from(*x->worker, root_of(x) + "/events.json", x->bep_off) : std::string(); });
+    const long long now = static_cast<long long>(env.now());
+    for (size_t i = 0; i < live.size(); i++) {
+      long long used = 0;
+      std::set<std::string> done = built_targets(bep[i], &used);
+      live[i]->bep_off += used;
+      for (const auto& t : live[i]->targets) if (done.count(t)) live[i]->done_labels.insert(t);   // only this chunk's own targets
+      const size_t end = out[i].rfind('\n');
+      out[i].resize(end == std::string::npos ? 0 : end + 1);
+      live[i]->out_off += static_cast<long long>(out[i].size());
+      ev[i] += steps::action_events(bep[i].substr(0, static_cast<size_t>(used)), now);
+      if (hooks->step_text && (!ev[i].empty() || !out[i].empty())) hooks->step_text(*live[i], ev[i], out[i]);
+    }
+  }
+
+  void poll_pool_events() {
     Json evs;
-    if (pl->events(ev_seq, &evs)) {
-      for (const Json& e : evs.get("events").arr()) {
-        ev_seq = std::max(ev_seq, e.get("seq").as_int());
-        if (hooks->pool_event) hooks->pool_event(e.get("ev").str(), e);
-        auto it = by_item.find(e.get("item").str());
-        if (it == by_item.end()) continue;
-        Chunk* ck = it->second;
-        const std::string ev = e.get("ev").str();
-        if (ck->state == "built" || ck->state == "failed" || ck->state == "cancelled") continue;
-        if (ev == "pool_done") {   // another worker (or its farmd, whose result arrived before ours) finished it: ours, if any, is the duplicate
-          if (ck->state == "running" && ck->worker && !ck->tid.empty()) env.cancel(*ck->worker, ck->tid);
-          erase(running, ck); erase(queue, ck);
-          ck->state = "built"; ck->note = "pool: done by " + e.get("by").str();
-          env.log(fmt("chunk %d/%s was finished by %s (pool); its run here is cancelled", ck->idx, ck->abi.c_str(), e.get("by").str().c_str()));
-          if (feed) feed->done(*ck);
-        } else if (ev == "pool_requeue" && ck->state == "running" && e.get("epoch").as_int() >= ck->epoch) {   // (an older epoch: it was claimed again since)   // its lease ran out (the worker was lost): back to the pool, to be claimed again
-          if (ck->worker && !ck->tid.empty()) {
-            env.cancel(*ck->worker, ck->tid);
-            reap::reap_base(env, c, *ck->worker, ck->base, ck->tid);   // it may have started: its Bazel server must not go on building
-            env.log(fmt("%s lost chunk %d/%s (lease expired); it is back in the pool", ck->worker->name.c_str(), ck->idx, ck->abi.c_str()));
-          }
-          erase(running, ck);
-          ck->state = "queued"; ck->tid.clear();
-          queue.push_back(ck);
-        } else if (ev == "pool_failed") {
-          if (ck->state == "running" && ck->worker && !ck->tid.empty()) env.cancel(*ck->worker, ck->tid);
-          erase(running, ck); erase(queue, ck);
-          ck->state = "failed"; ck->failed = {"(pool: " + e.get("failure").str() + ")"};
-          if (feed) feed->done(*ck);
+    if (!pl->events(ev_seq, &evs)) return;
+    for (const Json& e : evs.get("events").arr()) {
+      ev_seq = std::max(ev_seq, e.get("seq").as_int());
+      if (hooks->pool_event) hooks->pool_event(e.get("ev").str(), e);
+      auto it = by_item.find(e.get("item").str());
+      if (it == by_item.end()) continue;
+      Chunk* ck = it->second;
+      const std::string ev = e.get("ev").str();
+      if (ck->state == "built" || ck->state == "failed" || ck->state == "cancelled") continue;
+      if (ev == "pool_done") {   // another worker (or its farmd, whose result arrived before ours) finished it: ours, if any, is the duplicate
+        if (ck->state == "running" && ck->worker && !ck->tid.empty()) env.cancel(*ck->worker, ck->tid);
+        erase_chunk(running, ck); erase_chunk(queue, ck);
+        ck->state = "built"; ck->note = "pool: done by " + e.get("by").str();
+        env.log(fmt("chunk %d/%s was finished by %s (pool); its run here is cancelled", ck->idx, ck->abi.c_str(), e.get("by").str().c_str()));
+        if (feed) feed->done(*ck);
+      } else if (ev == "pool_requeue" && ck->state == "running" && e.get("epoch").as_int() >= ck->epoch) {   // its lease ran out (the worker was lost): back to the pool
+        if (ck->worker && !ck->tid.empty()) {
+          env.cancel(*ck->worker, ck->tid);
+          reap::reap_base(env, c, *ck->worker, ck->base, ck->tid);   // it may have started: its Bazel server must not go on building
+          env.log(fmt("%s lost chunk %d/%s (lease expired); it is back in the pool", ck->worker->name.c_str(), ck->idx, ck->abi.c_str()));
         }
+        erase_chunk(running, ck);
+        ck->state = "queued"; ck->tid.clear();
+        queue.push_back(ck);
+      } else if (ev == "pool_failed") {
+        if (ck->state == "running" && ck->worker && !ck->tid.empty()) env.cancel(*ck->worker, ck->tid);
+        erase_chunk(running, ck); erase_chunk(queue, ck);
+        ck->state = "failed"; ck->failed = {"(pool: " + e.get("failure").str() + ")"};
+        if (feed) feed->done(*ck);
       }
     }
-  };
-  // With no deadline given, the run gives up only after eight hours with nothing running anywhere: a long compile is progress, and each task has its own
-  // wall limit (and its worker ends it if it stalls).
-  const double idle_limit = 8 * 3600;
-  double stop_at = deadline > 0 ? deadline : env.now() + idle_limit;
-  std::map<const Worker*, double> cpu_util;
-  while (!queue.empty() || !running.empty() || (feed && !feed->finished())) {
-    const double t_now = env.now();
-    if (deadline <= 0 && !running.empty()) stop_at = t_now + idle_limit;
-    if (t_now >= stop_at) {
-      env.log(fmt("giving up: %s, with %zu chunks still running and %zu queued; --resume continues the run",
-                  deadline > 0 ? "the deadline passed" : "nothing has run for eight hours", running.size(), queue.size()));
-      break;
-    }
-    if (hooks && hooks->stop && hooks->stop()) {   // asked to stop (Ctrl-C): cancel what is running here and give up on the rest
-      for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
-      for (Chunk* ck : queue) ck->state = "cancelled";
-      env.log("stopped: running tasks cancelled");
-      // farmd kills a task's process group; the Bazel server and the compilers it started are not in it and would go on building (and loading the worker):
-      // each cancelled chunk is followed by a cleanup over the worker's ssh
-      std::vector<Chunk*> to_reap(running.begin(), running.end());
-      par(to_reap, [&](Chunk* ck) {
-        reap::Outcome o = reap::reap_base(env, c, *ck->worker, ck->base, ck->tid);
-        env.log(fmt("%s: cancelled chunk %d/%s: %s", ck->worker->name.c_str(), ck->idx, ck->abi.c_str(),
-                    o.skipped ? ("base " + ck->base + " left alone: " + o.note).c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
-        return 0;
-      });
-      break;
-    }
-    if (pl) {   // the pool: add what is new, then learn what happened to the items (done elsewhere, lease lost, given up) and tell the ledger
-      if (!unadded.empty()) {
-        std::vector<pool::NewItem> v;
-        for (Chunk* ck : unadded) {
-          pool::NewItem n;
-          n.id = ck->item; n.kind = "build"; n.abi = ck->abi; n.priority = ck->priority;
-          Json t = Json::array();
-          for (const auto& x : ck->targets) t.push(x);
-          Json hnt = Json::array();
-          for (const auto& x : ck->hint) hnt.push(x);
-          n.payload = Json(Json::Obj{{"targets", t}, {"abi", Json(ck->abi)}, {"idx", Json(ck->idx)}, {"commit", Json(commit)}, {"label", Json(label)}});
-          n.hint = hnt;
-          v.push_back(n);
-        }
-        long long added = 0;
-        if (pl->add(v, &added)) { unadded.clear(); pool_down = false; }
-        else if (!pool_down) { pool_down = true; env.log("the task pool cannot be reached; no chunk is claimed until it can"); }
+  }
+
+  void sync_pool() {
+    if (!pl) return;
+    if (!unadded.empty()) {
+      std::vector<pool::NewItem> v;
+      for (Chunk* ck : unadded) {
+        pool::NewItem n;
+        n.id = ck->item; n.kind = "build"; n.abi = ck->abi; n.priority = ck->priority;
+        Json t = Json::array();
+        for (const auto& x : ck->targets) t.push(x);
+        Json hnt = Json::array();
+        for (const auto& x : ck->hint) hnt.push(x);
+        n.payload = Json(Json::Obj{{"targets", t}, {"abi", Json(ck->abi)}, {"idx", Json(ck->idx)}, {"commit", Json(commit)}, {"label", Json(label)}});
+        n.hint = hnt;
+        v.push_back(n);
       }
-      pool_events();
-      if (hooks->pool_status) { Json st; if (pl->status(&st)) hooks->pool_status(st); }
+      long long added_n = 0;
+      if (pl->add(v, &added_n)) { unadded.clear(); pool_down = false; }
+      else if (!pool_down) { pool_down = true; env.log("the task pool cannot be reached; no chunk is claimed until it can"); }
     }
-    // collect
+    poll_pool_events();
+    if (hooks->pool_status) { Json st; if (pl->status(&st)) hooks->pool_status(st); }
+  }
+
+  void cancel_and_reap_all() {
+    for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
+    for (Chunk* ck : queue) ck->state = "cancelled";
+    env.log("stopped: running tasks cancelled");
+    // farmd kills a task's process group; the Bazel server and the compilers it started are not in it and would go on building (and loading the worker):
+    // each cancelled chunk is followed by a cleanup over the worker's ssh
+    std::vector<Chunk*> to_reap(running.begin(), running.end());
+    par(to_reap, [&](Chunk* ck) {
+      reap::Outcome o = reap::reap_base(env, c, *ck->worker, ck->base, ck->tid);
+      env.log(fmt("%s: cancelled chunk %d/%s: %s", ck->worker->name.c_str(), ck->idx, ck->abi.c_str(),
+                  o.skipped ? ("base " + ck->base + " left alone: " + o.note).c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
+      return 0;
+    });
+  }
+
+  void collect_finished() {
     std::vector<Chunk*> polled(running.begin(), running.end());
-    std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) {
-      const std::string& wn = c->worker->name;
-      if (full_sweep || !env.watching(*c->worker) || finished.count(wn + "/" + c->tid) || finished.count(wn + "/*")) return env.task(*c->worker, c->tid);
+    std::vector<TaskInfo> infos = par(polled, [&](Chunk* ck) {
+      const std::string& wn = ck->worker->name;
+      if (full_sweep || !env.watching(*ck->worker) || finished.count(wn + "/" + ck->tid) || finished.count(wn + "/*")) return env.task(*ck->worker, ck->tid);
       TaskInfo still; still.answered = true; still.state = "running";   // no news from its farmd: it is still where it was
       return still;
     });
     finished.clear();   // all at once: a slow worker costs one timeout, not one per chunk
-    auto read_steps = [&](const std::vector<Chunk*>& live) {
-      if (!hooks || (!hooks->step_text && !hooks->progress)) return;
-      auto root_of = [&](Chunk* x) { return dirs(c, *x->worker, c12).second + "/" + x->base; };
-      std::vector<std::string> ev = par(live, [&](Chunk* x) { return env.read_from(*x->worker, root_of(x) + "/steps.events", x->steps_off); });
-      for (size_t i = 0; i < live.size(); i++) {
-        Chunk* x = live[i];
-        // Nothing is taken until the file starts with this chunk's own line: until its script has run, the file is an earlier chunk's.
-        if (x->steps_off == 0 && ev[i].rfind(steps_token(label, x->abi, x->idx) + "\n", 0) != 0) { ev[i].clear(); continue; }
-        const size_t end = ev[i].rfind('\n');
-        ev[i].resize(end == std::string::npos ? 0 : end + 1);
-        x->steps_off += static_cast<long long>(ev[i].size());
-      }
-      std::vector<std::string> out(live.size());
-      if (hooks->verbose) out = par(live, [&](Chunk* x) { return x->steps_off > 0 ? env.read_from(*x->worker, root_of(x) + "/steps.out", x->out_off) : std::string(); });
-      // Bazel's own events: the targets already built (progress moves per target, not per chunk) and the actions of native rules (their steps).
-      // Read once the chunk's own script has begun (steps_off > 0), so never an earlier chunk's file.
-      std::vector<std::string> bep = par(live, [&](Chunk* x) { return x->steps_off > 0 || !hooks->step_text ? env.read_from(*x->worker, root_of(x) + "/events.json", x->bep_off) : std::string(); });
-      const long long now = static_cast<long long>(env.now());
-      for (size_t i = 0; i < live.size(); i++) {
-        long long used = 0;
-        std::set<std::string> done = built_targets(bep[i], &used);
-        live[i]->bep_off += used;
-        for (const auto& t : live[i]->targets) if (done.count(t)) live[i]->done_labels.insert(t);   // only this chunk's own targets
-        const size_t end = out[i].rfind('\n');
-        out[i].resize(end == std::string::npos ? 0 : end + 1);
-        live[i]->out_off += static_cast<long long>(out[i].size());
-        ev[i] += steps::action_events(bep[i].substr(0, static_cast<size_t>(used)), now);
-        if (hooks->step_text && (!ev[i].empty() || !out[i].empty())) hooks->step_text(*live[i], ev[i], out[i]);
-      }
-    };
+
     // the logs of the tasks that ended badly, all at once: each can be megabytes through a tunnel, and read one after the other they stalled the whole run
     // (and its progress) for many minutes. A log is read only to explain a failure.
     std::map<Chunk*, std::string> texts;
@@ -414,18 +468,19 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       std::vector<Chunk*> need;
       for (size_t pi = 0; pi < polled.size(); pi++)
         if (infos[pi].answered && infos[pi].state != "queued" && infos[pi].state != "running" && infos[pi].state != "succeeded") need.push_back(polled[pi]);
-      std::vector<std::string> got = par(need, [&](Chunk* c) { return env.task_log(*c->worker, c->tid); });
+      std::vector<std::string> got = par(need, [&](Chunk* ck) { return env.task_log(*ck->worker, ck->tid); });
       for (size_t i = 0; i < need.size(); i++) texts[need[i]] = got[i];
     }
+
     for (size_t pi = 0; pi < polled.size(); pi++) {
       Chunk* ck = polled[pi];
       const Worker* w = ck->worker;
-      TaskInfo t = infos[pi];
+      const TaskInfo& t = infos[pi];
       if (!t.answered && pl) { R.away[w->name] = env.now(); continue; }   // the pool's lease and claim deadlines decide what becomes of its items; they are not requeued here
       if (!t.answered) {
         R.away[w->name] = env.now();
         env.log(fmt("%s not answering; chunk %d/%s goes back to the queue", w->name.c_str(), ck->idx, ck->abi.c_str()));
-        erase(running, ck);
+        erase_chunk(running, ck);
         ck->state = "queued";
         queue.push_back(ck);
         continue;
@@ -440,9 +495,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         continue;
       }
       read_steps({ck});   // its last steps and output, before another chunk takes its output base
-      erase(running, ck);
+      erase_chunk(running, ck);
       ck->quiet_s = -1;
-      std::string text = texts[ck];
+      const std::string& text = texts[ck];
       if (t.state == "cancelled" && !ck->base.empty()) {   // somebody cancelled the task (farmctl task cancel): its Bazel server may still be building
         reap::Outcome o = reap::reap_base(env, c, *w, ck->base, ck->tid);
         env.log(fmt("%s: chunk %d/%s was cancelled outside this run; %s", w->name.c_str(), ck->idx, ck->abi.c_str(), o.skipped ? o.note.c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
@@ -452,7 +507,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       auto report = [&](bool ok, bool retry, const Json& res) { if (pl) pl->complete(w->name, ck->item, ck->epoch, ok, retry, res); };
       if (t.state == "cancelled" && pl && t.error.find("pool claim lost") != std::string::npos) {   // its farmd verified the claim and found it gone: not a failure
         env.log(fmt("%s dropped chunk %d/%s (the pool gave it to another worker)", w->name.c_str(), ck->idx, ck->abi.c_str()));
-        if (pl) pl->release(w->name, ck->item, ck->epoch);
+        pl->release(w->name, ck->item, ck->epoch);
         ck->state = "queued"; ck->tid.clear();
         queue.push_back(ck);
       } else if (t.state == "cancelled" && !pl && ck->cancels++ < retries) {   // not a build failure: the run still wants these targets
@@ -496,7 +551,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
           std::set<std::string> bad(ck->failed_labels.begin(), ck->failed_labels.end());
           Chunk rest;
           rest.idx = next_idx[ck->abi]++; rest.abi = ck->abi; rest.priority = ck->priority;
-          for (const auto& t : ck->targets) if (!bad.count(t)) rest.targets.push_back(t);
+          for (const auto& lt : ck->targets) if (!bad.count(lt)) rest.targets.push_back(lt);
           ck->targets = ck->failed_labels;
           store.push_back(rest);
           register_chunk(&store.back());
@@ -511,124 +566,118 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       last_steps = env.now();
       read_steps(std::vector<Chunk*>(running.begin(), running.end()));
     }
-    if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
-      size_t up = 0;
-      for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(store, up, R.excluded, low_disk);
+  }
+
+  void refresh_worker_rooms(std::map<const Worker*, long long>* rooms) {
+    if (queue.empty() && !feed && !pl) return;
+    std::vector<const Worker*> asked;
+    for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
+    const bool check_disk = hooks && hooks->disk_limit > 0;
+    std::vector<std::pair<long long, Env::Utilization>> got = par(asked, [&](const Worker* w) {
+      long long r = env.room(*w);
+      return std::make_pair(r, r >= 0 ? env.utilization(*w) : Env::Utilization());
+    });
+    for (size_t i = 0; i < asked.size(); i++) {
+      (*rooms)[asked[i]] = got[i].first;
+      mem_util[asked[i]] = got[i].second.mem;
+      cpu_util[asked[i]] = got[i].second.cpu;
+      if (check_disk && got[i].second.disk >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
+        (*rooms)[asked[i]] = 0;
+        if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second.disk * 100));
+        low_disk.insert(asked[i]->name);
+        if (hooks->low_disk) hooks->low_disk(*asked[i]);
+      } else low_disk.erase(asked[i]->name);
     }
-    // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
-    auto publish = [&]() {
-      if (!hooks || !hooks->shared) return;
-      std::map<std::string, long long> r, q;
-      for (const Chunk* x : running) r[x->worker->name]++;
-      for (const Chunk* x : queue) q[x->abi]++;
-      hooks->shared->publish(hooks->tag, r, q);
-      std::map<std::string, std::set<int>> sl;
-      for (const Chunk* x : running) if (x->slot >= 0) sl[x->worker->name].insert(x->slot);
-      hooks->shared->publish_slots(hooks->tag, sl);
-    };
-    publish();
-    std::map<const Worker*, long long> rooms, added;
-    if (!queue.empty() || feed || pl) {
-      std::vector<const Worker*> asked;
-      for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
-      bool check_disk = hooks && hooks->disk_limit > 0;
-      std::vector<std::pair<long long, Env::Utilization>> got = par(asked, [&](const Worker* w) {
-        long long r = env.room(*w);
-        return std::make_pair(r, r >= 0 ? env.utilization(*w) : Env::Utilization());
-      });
-      for (size_t i = 0; i < asked.size(); i++) {
-        rooms[asked[i]] = got[i].first;
-        mem_util[asked[i]] = got[i].second.mem;
-        cpu_util[asked[i]] = got[i].second.cpu;
-        if (check_disk && got[i].second.disk >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
-          rooms[asked[i]] = 0;
-          if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second.disk * 100));
-          low_disk.insert(asked[i]->name);
-          if (hooks->low_disk) hooks->low_disk(*asked[i]);
-        } else low_disk.erase(asked[i]->name);
+  }
+
+  long long effective_slots_for(const Worker* w, long long raw_room, long long mine, long long others) {
+    long long r = std::min(raw_room, slot_limit(*w, mem_util[w]) - mine - others);
+    if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)));
+    if (mine + others == 0 && raw_room > 0) r = std::max(r, 1LL);   // an accepting idle worker always takes one
+    return std::max(0LL, r);
+  }
+
+  void pull_from_feed(std::map<const Worker*, long long>& rooms) {
+    if (!feed) return;
+    for (const std::string& abi : feed->abis()) {
+      auto pool_it = by_abi.find(abi);
+      if (pool_it == by_abi.end() || pool_it->second.empty()) { feed->abandon(abi, "no worker has the tree"); continue; }
+      long long free_slots = 0;
+      double busy = 0, total = 0;
+      for (const Worker* w : pool_it->second) {
+        long long r = rooms[w];
+        total += static_cast<double>(w->cpus);
+        if (cpu_util[w] >= 0) busy += cpu_util[w] * static_cast<double>(w->cpus);
+        if (r <= 0) continue;
+        long long mine = 0;
+        for (const Chunk* x : running) if (x->worker == w) mine++;
+        for (const Chunk* x : queue) if (x->abi == abi && x->worker == w) mine++;
+        long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
+        free_slots += effective_slots_for(w, r, mine, others);
       }
-    }
-    if (feed) {   // chunks from the dependency graph: only as many as there are free slots, so the nodes that become ready later still go in rank order
-      for (const std::string& abi : feed->abis()) {
-        auto pool_it = by_abi.find(abi);
-        if (pool_it == by_abi.end() || pool_it->second.empty()) { feed->abandon(abi, "no worker has the tree"); continue; }
-        long long free_slots = 0;
-        double busy = 0, total = 0;
-        for (const Worker* w : pool_it->second) {
-          long long r = rooms[w];
-          total += static_cast<double>(w->cpus);
-          if (cpu_util[w] >= 0) busy += cpu_util[w] * static_cast<double>(w->cpus);
-          if (r <= 0) continue;
-          long long mine = 0;
-          for (const Chunk* x : running) if (x->worker == w) mine++;
-          for (const Chunk* x : queue) if (x->abi == abi && x->worker == w) mine++;
-          long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
-          r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);
-          if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)));
-          if (mine + others == 0 && rooms[w] > 0) r = std::max(r, 1LL);   // an idle accepting worker always takes one (as in the placement below)
-          free_slots += std::max(0LL, r);
+      size_t queued_abi = 0;
+      for (const Chunk* x : queue) if (x->abi == abi) queued_abi++;
+      if (pl) free_slots += hooks->pool_overcommit * static_cast<long long>(pool_it->second.size());   // a backlog in the pool: what an idle worker can take from a busy one
+      size_t want = free_slots > static_cast<long long>(queued_abi) ? static_cast<size_t>(free_slots) - queued_abi : 0;
+      if (want > 0)
+        for (const FedChunk& f : feed->pull(abi, want)) {
+          Chunk ck; ck.idx = next_idx[abi]++; ck.abi = abi; ck.targets = f.targets; ck.priority = f.priority; ck.hint = f.hint;
+          store.push_back(ck);
+          register_chunk(&store.back());
+          queue.push_back(&store.back());
         }
-        size_t queued_abi = 0;
-        for (const Chunk* x : queue) if (x->abi == abi) queued_abi++;
-        if (pl) free_slots += hooks->pool_overcommit * static_cast<long long>(pool_it->second.size());   // a backlog in the pool: what an idle worker can take from a busy one
-        size_t want = free_slots > static_cast<long long>(queued_abi) ? static_cast<size_t>(free_slots) - queued_abi : 0;
-        if (want > 0)
-          for (const FedChunk& f : feed->pull(abi, want)) {
-            Chunk ck; ck.idx = next_idx[abi]++; ck.abi = abi; ck.targets = f.targets; ck.priority = f.priority; ck.hint = f.hint;
-            store.push_back(ck);
-            register_chunk(&store.back());
-            queue.push_back(&store.back());
-          }
-        if (hooks->capacity) hooks->capacity(abi, static_cast<size_t>(std::max(0LL, free_slots)), feed->ready(abi), busy, total);
+      if (hooks->capacity) hooks->capacity(abi, static_cast<size_t>(std::max(0LL, free_slots)), feed->ready(abi), busy, total);
+    }
+  }
+
+  // Submits a chunk to a worker: 1 placed, 0 not now, -1 failed for good. `claim` is the pool claim (labels for the worker's farmd), if any.
+  int submit_chunk(Chunk* ck, const Worker* w, const std::map<std::string, std::string>& claim,
+                   std::map<const Worker*, long long>& rooms) {
+    if (lazy) {   // the shards of this chunk's packages are on the worker before the chunk is: only what is missing travels
+      std::string why = lazy->ensure(*w, want_of(ck));
+      if (!why.empty()) {
+        env.log(fmt("%s: cannot be given the shards of chunk %d/%s (%s)", w->name.c_str(), ck->idx, ck->abi.c_str(), head(why, 120).c_str()));
+        if (++stage_failures[ck] >= 3 && !ck->full_tree) { ck->full_tree = true; want_cache.erase(ck); }   // three failures: the old way, the whole tree
+        return 0;
       }
     }
-    // Submits a chunk to a worker: 1 placed, 0 not now, -1 failed for good. `claim` is the pool claim (labels for the worker's farmd), if any.
-    auto submit_chunk = [&](Chunk* ck, const Worker* w, const std::map<std::string, std::string>& claim) -> int {
-      if (lazy) {   // the shards of this chunk's packages are on the worker before the chunk is: only what is missing travels
-        std::string why = lazy->ensure(*w, want_of(ck));
-        if (!why.empty()) {
-          env.log(fmt("%s: cannot be given the shards of chunk %d/%s (%s)", w->name.c_str(), ck->idx, ck->abi.c_str(), head(why, 120).c_str()));
-          if (++stage_failures[ck] >= 3 && !ck->full_tree) { ck->full_tree = true; want_cache.erase(ck); }   // three failures: the old way, the whole tree
-          return 0;
-        }
-      }
-      ck->attempt++;
-      int slot = -1;
-      std::string base;
-      if (hooks && !hooks->base_prefix.empty()) {   // the lowest output base slot free on this worker, among this run's chunks and every other run's
-        std::set<int> used = hooks->shared ? hooks->shared->others_slots(hooks->tag, w->name) : std::set<int>();
-        for (const Chunk* x : running) if (x->worker == w && x->slot >= 0) used.insert(x->slot);
-        for (slot = 0; used.count(slot); slot++) {}
-        base = hooks->base_prefix + "-" + ck->abi + "-" + std::to_string(slot);
-      }
-      Submitted s = env.submit_labeled(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                                       build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), feed ? ck->priority : hooks ? hooks->priority : 0, claim);
-      if (s.kind == Sub::Error) {
-        ck->attempt--;
-        ck->state = "failed";
-        ck->failed = {"(farmd rejected the submission: " + head(s.error, 80) + ")"};
-        env.log(fmt("chunk %d/%s cannot be submitted: %s", ck->idx, ck->abi.c_str(), head(s.error, 120).c_str()));
-        erase(queue, ck);
-        if (feed) feed->done(*ck);
-        return -1;
-      }
-      if (s.kind != Sub::Ok) { ck->attempt--; return 0; }
-      ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot; ck->bep_off = 0; ck->steps_off = 0; ck->out_off = 0; ck->quiet_s = -1;
-      ck->base = base.empty() ? label + std::to_string(ck->idx) : base;
-      erase(queue, ck);
-      if (std::find(running.begin(), running.end(), ck) == running.end()) running.push_back(ck);
-      rooms[w]--;
-      added[w]++;
-      if (lazy && !low_disk.count(w->name)) {   // while this chunk builds, the next ones queued get their shards here (the network is idle now), in queue order
-        std::vector<const std::set<std::string>*> next;   // the nearest queued chunks of this ABI, in queue order
-        for (Chunk* q : queue) { if (q->abi != ck->abi) continue; next.push_back(&want_of(q)); if (next.size() >= 4) break; }
-        lazy->prefetch(*w, next);
-      }
-      publish();
-      return 1;
-    };
-    if (!pl) {
+    ck->attempt++;
+    int slot = -1;
+    std::string base;
+    if (hooks && !hooks->base_prefix.empty()) {   // the lowest output base slot free on this worker, among this run's chunks and every other run's
+      std::set<int> used = hooks->shared ? hooks->shared->others_slots(hooks->tag, w->name) : std::set<int>();
+      for (const Chunk* x : running) if (x->worker == w && x->slot >= 0) used.insert(x->slot);
+      for (slot = 0; used.count(slot); slot++) {}
+      base = hooks->base_prefix + "-" + ck->abi + "-" + std::to_string(slot);
+    }
+    Submitted s = env.submit_labeled(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
+                                     build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144),
+                                     feed ? ck->priority : hooks ? hooks->priority : 0, claim);
+    if (s.kind == Sub::Error) {
+      ck->attempt--;
+      ck->state = "failed";
+      ck->failed = {"(farmd rejected the submission: " + head(s.error, 80) + ")"};
+      env.log(fmt("chunk %d/%s cannot be submitted: %s", ck->idx, ck->abi.c_str(), head(s.error, 120).c_str()));
+      erase_chunk(queue, ck);
+      if (feed) feed->done(*ck);
+      return -1;
+    }
+    if (s.kind != Sub::Ok) { ck->attempt--; return 0; }
+    ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot; ck->bep_off = 0; ck->steps_off = 0; ck->out_off = 0; ck->quiet_s = -1;
+    ck->base = base.empty() ? label + std::to_string(ck->idx) : base;
+    erase_chunk(queue, ck);
+    if (std::find(running.begin(), running.end(), ck) == running.end()) running.push_back(ck);
+    rooms[w]--;
+    if (lazy && !low_disk.count(w->name)) {   // while this chunk builds, the next ones queued get their shards here (the network is idle now), in queue order
+      std::vector<const std::set<std::string>*> next;   // the nearest queued chunks of this ABI, in queue order
+      for (Chunk* q : queue) { if (q->abi != ck->abi) continue; next.push_back(&want_of(q)); if (next.size() >= 4) break; }
+      lazy->prefetch(*w, next);
+    }
+    publish_shared();
+    return 1;
+  }
+
+  void place_direct(std::map<const Worker*, long long>& rooms) {
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
       if (hooks && hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, ck->abi) > 0) continue;   // the blocking run goes first
       std::vector<std::pair<long long, const Worker*>> cands;
@@ -648,85 +697,113 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         std::stable_sort(cands.begin(), cands.end(), [&](const auto& a, const auto& b) { return cost[a.second] != cost[b.second] ? cost[a.second] < cost[b.second] : a.first > b.first; });
       } else
         std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-      const Worker* w = cands[0].second;
-      if (submit_chunk(ck, w, {}) != 0) continue;
+      (void)submit_chunk(ck, cands[0].second, {}, rooms);
     }
-    }
-    if (pl && !pool_down) {
-      // Pool mode: each worker claims up to its slots plus the over-commit (the pool enforces the cap), the claims it gets are submitted to its farmd labelled
-      // with the claim, which verifies it again before the task starts. A claim that was stolen from another worker cancels that worker's task.
-      std::map<std::string, std::vector<const Worker*>> order = by_abi;
-      for (auto& kv : order) {
-        for (const Worker* w : kv.second) {
-          long long r = rooms[w];
-          if (r < 0) { R.away[w->name] = env.now(); continue; }
-          if (hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, kv.first) > 0) continue;
-          long long mine = 0;
-          for (const Chunk* x : running) if (x->worker == w) mine++;
-          long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
-          r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);
-          if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)));
-          if (mine + others == 0 && rooms[w] > 0) r = std::max(r, 1LL);   // an accepting idle worker always takes one
-          r = std::max(0LL, r);
-          pool::ClaimReq rq;
-          rq.worker = w->name; rq.slots = mine + r; rq.running = mine; rq.abis = {kv.first};
-          rq.has_holding = true;
-          for (const Chunk* x : running) if (x->worker == w && !x->item.empty()) rq.holding.push_back(x->item);
-          rq.want = rq.slots + hooks->pool_overcommit - mine;
-          if (rq.want <= 0) continue;
-          pool::ClaimReply rep = pl->claim(rq);
-          if (!rep.reachable) { pool_down = true; env.log("the task pool cannot be reached; no chunk is claimed until it can"); break; }
-          for (const pool::Claim& cl : rep.claims) {
-            Chunk* ck = by_item.count(cl.id) ? by_item[cl.id] : nullptr;
-            if (!ck) {   // an item this run did not make (another driver's, or left by one that was restarted): it is run from its payload
-              Chunk n;
-              n.abi = cl.abi.empty() ? kv.first : cl.abi; n.idx = static_cast<int>(cl.payload.get("idx").as_int(next_idx[n.abi]++)); n.priority = cl.priority; n.item = cl.id;
-              for (const Json& t : cl.payload.get("targets").arr()) n.targets.push_back(t.str());
-              for (const Json& t : cl.hint.arr()) n.hint.push_back(t.str());
-              store.push_back(n);
-              ck = &store.back();
-              by_item[cl.id] = ck;
-              if (ck->targets.empty()) { pl->complete(w->name, cl.id, cl.epoch, false, false, Json(Json::Obj{{"error", Json("no targets")}})); ck->state = "failed"; continue; }
-            }
-            if (ck->state == "built" || ck->state == "failed") { pl->release(w->name, cl.id, cl.epoch); continue; }
-            if (ck->state == "running" && ck->worker && !ck->tid.empty()) {   // stolen from (or handed again after) a worker that still has a task for it
-              env.log(fmt("chunk %d/%s: stolen from %s for %s (claim epoch %lld); its task there is cancelled", ck->idx, ck->abi.c_str(), ck->worker->name.c_str(), w->name.c_str(), cl.epoch));
-              env.cancel(*ck->worker, ck->tid);
-            }
-            erase(queue, ck);
-            ck->epoch = cl.epoch;
-            std::map<std::string, std::string> lab{{"pool.home", hooks->pool_home}, {"pool.id", hooks->pool_id}, {"pool.item", ck->item}, {"pool.epoch", std::to_string(cl.epoch)}, {"pool.worker", w->name}};
-            int placed = submit_chunk(ck, w, lab);
-            if (placed == 1) { rooms[w]--; added[w]++; continue; }
-            if (placed == 0) {   // refused (backlog full) or not answering: the claim goes back unstarted, so another worker can take it
-              pl->release(w->name, ck->item, cl.epoch);
-              erase(running, ck);
-              ck->state = "queued"; ck->tid.clear();
-              if (std::find(queue.begin(), queue.end(), ck) == queue.end()) queue.push_back(ck);
-            } else {
-              pl->complete(w->name, ck->item, cl.epoch, false, false, Json(Json::Obj{{"error", Json("cannot be submitted")}}));
-              erase(running, ck);
-            }
+  }
+
+  void place_from_pool(std::map<const Worker*, long long>& rooms) {
+    if (pool_down) return;
+    // Pool mode: each worker claims up to its slots plus the over-commit (the pool enforces the cap), the claims it gets are submitted to its farmd labelled
+    // with the claim, which verifies it again before the task starts. A claim that was stolen from another worker cancels that worker's task.
+    std::map<std::string, std::vector<const Worker*>> order = by_abi;
+    for (auto& kv : order) {
+      for (const Worker* w : kv.second) {
+        long long raw = rooms[w];
+        if (raw < 0) { R.away[w->name] = env.now(); continue; }
+        if (hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, kv.first) > 0) continue;
+        long long mine = 0;
+        for (const Chunk* x : running) if (x->worker == w) mine++;
+        long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
+        long long r = effective_slots_for(w, raw, mine, others);
+        pool::ClaimReq rq;
+        rq.worker = w->name; rq.slots = mine + r; rq.running = mine; rq.abis = {kv.first};
+        rq.has_holding = true;
+        for (const Chunk* x : running) if (x->worker == w && !x->item.empty()) rq.holding.push_back(x->item);
+        rq.want = rq.slots + hooks->pool_overcommit - mine;
+        if (rq.want <= 0) continue;
+        pool::ClaimReply rep = pl->claim(rq);
+        if (!rep.reachable) { pool_down = true; env.log("the task pool cannot be reached; no chunk is claimed until it can"); break; }
+        for (const pool::Claim& cl : rep.claims) {
+          Chunk* ck = by_item.count(cl.id) ? by_item[cl.id] : nullptr;
+          if (!ck) {   // an item this run did not make (another driver's, or left by one that was restarted): it is run from its payload
+            Chunk n;
+            n.abi = cl.abi.empty() ? kv.first : cl.abi; n.idx = static_cast<int>(cl.payload.get("idx").as_int(next_idx[n.abi]++)); n.priority = cl.priority; n.item = cl.id;
+            for (const Json& t : cl.payload.get("targets").arr()) n.targets.push_back(t.str());
+            for (const Json& t : cl.hint.arr()) n.hint.push_back(t.str());
+            store.push_back(n);
+            ck = &store.back();
+            by_item[cl.id] = ck;
+            if (ck->targets.empty()) { pl->complete(w->name, cl.id, cl.epoch, false, false, Json(Json::Obj{{"error", Json("no targets")}})); ck->state = "failed"; continue; }
+          }
+          if (ck->state == "built" || ck->state == "failed") { pl->release(w->name, cl.id, cl.epoch); continue; }
+          if (ck->state == "running" && ck->worker && !ck->tid.empty()) {   // stolen from (or handed again after) a worker that still has a task for it
+            env.log(fmt("chunk %d/%s: stolen from %s for %s (claim epoch %lld); its task there is cancelled", ck->idx, ck->abi.c_str(), ck->worker->name.c_str(), w->name.c_str(), cl.epoch));
+            env.cancel(*ck->worker, ck->tid);
+          }
+          erase_chunk(queue, ck);
+          ck->epoch = cl.epoch;
+          std::map<std::string, std::string> lab{{"pool.home", hooks->pool_home}, {"pool.id", hooks->pool_id}, {"pool.item", ck->item}, {"pool.epoch", std::to_string(cl.epoch)}, {"pool.worker", w->name}};
+          int placed = submit_chunk(ck, w, lab, rooms);
+          if (placed == 1) continue;
+          if (placed == 0) {   // refused (backlog full) or not answering: the claim goes back unstarted, so another worker can take it
+            pl->release(w->name, ck->item, cl.epoch);
+            erase_chunk(running, ck);
+            ck->state = "queued"; ck->tid.clear();
+            if (std::find(queue.begin(), queue.end(), ck) == queue.end()) queue.push_back(ck);
+          } else {
+            pl->complete(w->name, ck->item, ck->epoch, false, false, Json(Json::Obj{{"error", Json("cannot be submitted")}}));
+            erase_chunk(running, ck);
           }
         }
       }
     }
-    if (hooks && hooks->progress) {
-      size_t up = 0;
-      for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(store, up, R.excluded, low_disk);
+  }
+
+  RunResult execute() {
+    init_workers();
+    init_lazy_and_chunks();
+    // With no deadline given, the run gives up only after eight hours with nothing running anywhere: a long compile is progress, and each task has its own
+    // wall limit (and its worker ends it if it stalls).
+    const double idle_limit = 8 * 3600;
+    double stop_at = deadline > 0 ? deadline : env.now() + idle_limit;
+    while (!queue.empty() || !running.empty() || (feed && !feed->finished())) {
+      const double t_now = env.now();
+      if (deadline <= 0 && !running.empty()) stop_at = t_now + idle_limit;
+      if (t_now >= stop_at) {
+        env.log(fmt("giving up: %s, with %zu chunks still running and %zu queued; --resume continues the run",
+                    deadline > 0 ? "the deadline passed" : "nothing has run for eight hours", running.size(), queue.size()));
+        break;
+      }
+      if (hooks && hooks->stop && hooks->stop()) { cancel_and_reap_all(); break; }
+      sync_pool();
+      collect_finished();
+      emit_progress();   // what was just collected is shown now, not after the placement round
+      publish_shared();
+      std::map<const Worker*, long long> rooms;
+      refresh_worker_rooms(&rooms);
+      pull_from_feed(rooms);
+      if (pl) place_from_pool(rooms);
+      else place_direct(rooms);
+      emit_progress();
+      full_sweep = !env.wait(poll, &finished);   // wakes at once when a worker reports an end, else after the poll interval
     }
-    full_sweep = !env.wait(poll, &finished);   // wakes at once when a worker reports an end, else after the poll interval
+    if (lazy)
+      env.log(fmt("source on demand: %.1f MiB fetched for chunks, %lld placements (%lld needed nothing new), %lld prefetches", static_cast<double>(lazy->fetched_bytes) / 1048576.0,
+                  lazy->ensure_calls, lazy->ensure_skipped, lazy->prefetch_calls));
+    if (pl) {   // the last events (the final completions) reach the ledger and the progress too
+      poll_pool_events();
+      if (hooks->pool_status) { Json st; if (pl->status(&st)) hooks->pool_status(st); }
+    }
+    R.chunks.assign(store.begin(), store.end());
+    return R;
   }
-  if (lazy)
-    env.log(fmt("source on demand: %.1f MiB fetched for chunks, %lld placements (%lld needed nothing new), %lld prefetches", static_cast<double>(lazy->fetched_bytes) / 1048576.0,
-                lazy->ensure_calls, lazy->ensure_skipped, lazy->prefetch_calls));
-  if (pl) {   // the last events (the final completions) reach the ledger and the progress too
-    pool_events();
-    if (hooks->pool_status) { Json st; if (pl->status(&st)) hooks->pool_status(st); }
-  }
-  R.chunks.assign(store.begin(), store.end());
-  return R;
+};
+
+}  // namespace
+
+RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
+                   int retries, const std::string& label, double poll, double deadline, const Hooks* hooks) {
+  return FanoutRunner(env, c, p, commit, targets, chunk, retries, label, poll, deadline, hooks).execute();
 }
 
 std::string steps_token(const std::string& label, const std::string& abi, int idx) { return "0\t@\t" + label + "-" + abi + "-" + std::to_string(idx); }

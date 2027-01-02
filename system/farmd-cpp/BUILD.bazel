@@ -259,7 +259,10 @@ cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
     copts = COPTS,
-    deps = [":farmd_core"],
+    deps = [
+        ":farmd_core",
+        "//system/common:posix",
+    ],
     linkopts = _TLS_LINKOPTS,
     additional_linker_inputs = _TLS_LINK_INPUTS,
 )
