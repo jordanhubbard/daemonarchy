@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "sparky",
+  "repository": "jordanhubbard/daemonarchy",
+  "bundle_sha256": "b709c8103ae425a225535d2dfe0833c09a89fe7d91b10431c15f322208bd31dd",
+  "contexts": [
+    {
+      "identity": "b31a92fb3773",
+      "head": "4cffb16797d17ae162071080a2f6a6d04e2e023c",
+      "index_sha256": "7c35727b12d81142cc1a24c6efac4ad57052ae8a45c8405aed2bdb34fd0b6a0b",
+      "index_tree": "c6ed78349bbc9370efbf33e8afa706c94723d7e6",
+      "working_tree": "c6ed78349bbc9370efbf33e8afa706c94723d7e6",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "052a25ffe0c87fca24382731f3417917770efab9",
+      "working_recovery_commit": "052a25ffe0c87fca24382731f3417917770efab9"
+    },
+    {
+      "identity": "fdd3974d4b2f",
+      "head": "9663a35aeda938b3b0735b1f8d046546e90e04db",
+      "index_sha256": "6cf8e1a397f1dd471cd7b67c9ba835c878f8dd9d45f23f28ab66db7b9dc89c9f",
+      "index_tree": "3509bc06ea130fe73b840407baf065ca3e75689d",
+      "working_tree": "3509bc06ea130fe73b840407baf065ca3e75689d",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "b26430ea2fd24de808af819459ad93f80ca0a8eb",
+      "working_recovery_commit": "b26430ea2fd24de808af819459ad93f80ca0a8eb"
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/sparky/b31a92fb3773/original-head",
+    "refs/recovery/sparky/b31a92fb3773/index",
+    "refs/recovery/sparky/fdd3974d4b2f/original-head",
+    "refs/recovery/sparky/fdd3974d4b2f/index"
+  ],
+  "reviewed_nonsecret_blobs": [
+    {
+      "oid": "5ffc1e48dd0c3ee666a44656b021e5e97c801944",
+      "path": "pkgs/sysutils/daemonarchy-install/cc/unit_test.cc",
+      "sha256": "9c756a71e6865415c82e8dccba5cce8b8e7815d6a7ee8170d78ebd30d38f9daa",
+      "reason": "Unit-test JSON input contains only the OPENSSH private-key BEGIN header; the quoted ssh_keys array element closes immediately, with no key body or secret material.",
+      "header_only_no_key_body": true,
+      "provenance": "Exact local immutable blob inspection; redacted marker review retained privately"
+    },
+    {
+      "oid": "b826f3a5275a5a62b05dce80aeb915e5e54728ba",
+      "path": "pkgs/sysutils/daemonarchy-install/cc/unit_test.cc",
+      "sha256": "d942f5afa643d7c2748c3903c80ae63b9cccdf1045b2a71187602428cf81c1ee",
+      "reason": "Unit-test JSON input contains only the OPENSSH private-key BEGIN header; the quoted ssh_keys array element closes immediately, with no key body or secret material.",
+      "header_only_no_key_body": true,
+      "provenance": "Exact local immutable blob inspection; redacted marker review retained privately"
+    }
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 43451946,
+      "sha256": "b709c8103ae425a225535d2dfe0833c09a89fe7d91b10431c15f322208bd31dd"
+    }
+  ]
+}
