@@ -1,0 +1,19 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libcmb/Makefile, read by hand: LIB=cmb, SHLIB_MAJOR=0, SRCS=cmb.c, INCS cmb.h and cmb_bn.h; with MK_OPENSSL
+# -DHAVE_LIBCRYPTO and LIBADD=crypto. No symbol map.
+freebsd_lib(
+    name = "cmb",
+    shlib_major = 0,
+    srcs = ["cmb.c", "cmb_private.h"],
+    hdrs = ["cmb.h", "cmb_bn.h"],
+    copts = ["-DHAVE_LIBCRYPTO"],
+    shared_deps = ["//pkgs/security/libcrypto:libcrypto.so.35"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "cmb.3",
+    "cmb.h",
+    "cmb_bn.h",
+])

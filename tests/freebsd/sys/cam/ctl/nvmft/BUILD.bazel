@@ -1,0 +1,20 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# tests/sys/cam/ctl/nvmft/Makefile, read by hand: ATF_TESTS_C nvmft nvmft_tcp (both with nvmft_subr.c), ATF_TESTS_SH shutdown,
+# PROGS nvmf_shutdown, LIBADD nvmf, -I lib/libnvmf (and -I sys/dev/nvmf for nvmft_tcp.c); testsFILES README ctl.conf.
+atf_tests(
+    testsdir = "/usr/tests/sys/cam/ctl/nvmft",
+    c = {
+        "nvmft": ["nvmft.c", "nvmft_subr.c"],
+        "nvmft_tcp": ["nvmft_tcp.c", "nvmft_subr.c"],
+    },
+    sh = {"shutdown": "shutdown.sh"},
+    progs = {"nvmf_shutdown": ["nvmf_shutdown.c"]},
+    files = ["README", "ctl.conf"],
+    defaults = {
+        "copts": ["-Ipkgs/devel/libnvmf", "-Ipkgs/kernel/core/dev/nvmf"],
+        "deps": ["//pkgs/devel/libnvmf:nvmf"],
+        "shared": ["//pkgs/libc/libnv:libnv.so.1"],
+    },
+    all_manual = True,
+)

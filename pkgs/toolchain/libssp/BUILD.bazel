@@ -24,10 +24,11 @@ freebsd_lib(
         "vsnprintf_chk",
         "vsprintf_chk",
         "libc_stack_protector",
-    ]] + ["//pkgs/libc/libc:include_hdrs"],
+    ]] + ["//pkgs/libc/libc:include_hdrs", "//pkgs/libc/libsys:headers"],
     copts = [
         "-fno-stack-protector",
         "-Ipkgs/libc/libc/include",
+        "-Ipkgs/libc/libsys",
         "-D_elf_aux_info=elf_aux_info",
         "-Wno-unused-parameter",
     ],

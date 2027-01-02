@@ -1,0 +1,14 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "rtwnrtl8192fu",
+    kmod = "rtwn-rtl8192fufw",
+    srcs = ["g:rtwn-rtl8192fufw.c"],
+    firmws = ["rtwn-rtl8192fufw.fw:rtwn-rtl8192fufw:111"],
+    firmw_paths = {
+        "rtwn-rtl8192fufw.fw": "$W/rtwn-rtl8192fufw.fw",
+    },
+    gen_rules = {
+        "rtwn-rtl8192fufw.fw": "uudecode -p $S/contrib/dev/rtwn/rtwn-rtl8192fufw.fw.uu > rtwn-rtl8192fufw.fw",
+    },
+)

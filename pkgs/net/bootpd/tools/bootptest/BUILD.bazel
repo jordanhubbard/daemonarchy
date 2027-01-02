@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 
-# libexec/bootpd/tools/bootptest/Makefile: SRCS=bootptest.c getether.c getif.c print-bootp.c report.c; sources
+# libexec/bootpd/tools/bootptest/Makefile: SRCS=bootptest.c print-bootp.c report.c; sources
 # from libexec/bootpd via .PATH, -I there. No CFLAGS of its own.
 cc_binary(
     name = "bootptest",
@@ -8,8 +8,6 @@ cc_binary(
         "bootptest.c",
         "bootptest.h",
         "print-bootp.c",
-        "//pkgs/net/bootpd:getether.c",
-        "//pkgs/net/bootpd:getif.c",
         "//pkgs/net/bootpd:report.c",
     ],
     deps = ["//pkgs/net/bootpd:bootp_headers"],

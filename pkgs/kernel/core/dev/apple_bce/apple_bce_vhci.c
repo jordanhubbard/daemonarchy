@@ -1076,7 +1076,7 @@ bce_vhci_port_chg_task(void *arg, int pending __unused)
 	}
 
 	/* Wake the USB hub poll */
-	usb_needs_explore(&vhci->sc_bus, 0);
+	usb_needs_explore(&vhci->sc_bus, 0, true);
 }
 
 static void bce_vhci_submit_pending_in(struct bce_vhci_softc *vhci,
@@ -4640,13 +4640,11 @@ bce_vhci_pipe_open(struct usb_xfer *xfer)
 	/* Nothing to do; endpoint resources managed elsewhere */
 }
 
-static void
-bce_vhci_pipe_close(struct usb_xfer *xfer)
+static int
+bce_vhci_xfer_forget(struct bce_vhci_softc *vhci, struct usb_xfer *xfer,
+    bool timedout)
 {
-	struct bce_vhci_softc *vhci;
-	int i, need_reset = 0;
-
-	vhci = (struct bce_vhci_softc *)xfer->xroot->bus;
+	int need_reset = 0;
 
 	/*
 	 * If this xfer is the active transfer on any endpoint, clear it.
@@ -4654,13 +4652,12 @@ bce_vhci_pipe_close(struct usb_xfer *xfer)
 	 * was in flight on this endpoint, schedule sc_reset_task to pause,
 	 * flush, and re-activate the firmware queue asynchronously.
 	 */
-	for (i = 0; i < BCE_VHCI_MAX_DEVICES; i++) {
+	for (int i = 0; i < BCE_VHCI_MAX_DEVICES; i++) {
 		struct bce_vhci_device *dev = &vhci->sc_devs[i];
-		int j;
 
 		if (dev->allocated == 0)
 			continue;
-		for (j = 0; j < BCE_VHCI_MAX_ENDPOINTS; j++) {
+		for (int j = 0; j < BCE_VHCI_MAX_ENDPOINTS; j++) {
 			struct bce_vhci_transfer_queue *tq = &dev->tq[j];
 
 			if (tq->active_xfer == xfer) {
@@ -4683,6 +4680,10 @@ bce_vhci_pipe_close(struct usb_xfer *xfer)
 					bce_vhci_evt_clear(tq);
 					need_reset = 1;
 				}
+				if (timedout) {
+					tq->stalled = 1;
+					need_reset = 1;
+				}
 			}
 			if (tq->pending_xfer == xfer)
 				tq->pending_xfer = NULL;
@@ -4693,7 +4694,33 @@ bce_vhci_pipe_close(struct usb_xfer *xfer)
 		}
 	}
 
-	if (need_reset && vhci->sc_detaching == 0)
+	return (need_reset);
+}
+
+static void
+bce_vhci_timeout(void *arg)
+{
+	struct usb_xfer *xfer = arg;
+	struct bce_vhci_softc *vhci;
+
+	vhci = (struct bce_vhci_softc *)xfer->xroot->bus;
+	USB_BUS_LOCK_ASSERT(xfer->xroot->bus, MA_OWNED);
+
+	device_printf(vhci->sc_dev, "xfer timeout: port=%d ep=0x%02x\n",
+	    xfer->xroot->udev->port_no, xfer->endpointno);
+	(void)bce_vhci_xfer_forget(vhci, xfer, true);
+	if (vhci->sc_detaching == 0)
+		taskqueue_enqueue(taskqueue_thread, &vhci->sc_reset_task);
+	usbd_transfer_done(xfer, USB_ERR_TIMEOUT);
+}
+
+static void
+bce_vhci_pipe_close(struct usb_xfer *xfer)
+{
+	struct bce_vhci_softc *vhci;
+
+	vhci = (struct bce_vhci_softc *)xfer->xroot->bus;
+	if (bce_vhci_xfer_forget(vhci, xfer, false) && vhci->sc_detaching == 0)
 		taskqueue_enqueue(taskqueue_thread, &vhci->sc_reset_task);
 
 	/* Cancel any pending transfer */
@@ -4731,6 +4758,9 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 	vhci = (struct bce_vhci_softc *)xfer->xroot->bus;
 	xfer_type = xfer->endpoint->edesc->bmAttributes & UE_XFERTYPE;
 	ep_addr = xfer->endpointno;
+
+	if (xfer->timeout != 0)
+		usbd_transfer_timeout_ms(xfer, bce_vhci_timeout, xfer->timeout);
 
 	if (xfer_type == UE_INTERRUPT || xfer_type == UE_BULK) {
 		struct usb_device *udev = xfer->xroot->udev;
@@ -5171,7 +5201,7 @@ bce_vhci_attach_dev(device_t dev)
 
 	/* Kick the USB explore thread to enumerate initially connected ports */
 	USB_BUS_LOCK(&vhci->sc_bus);
-	usb_needs_explore(&vhci->sc_bus, 0);
+	usb_needs_explore(&vhci->sc_bus, 0, true);
 	USB_BUS_UNLOCK(&vhci->sc_bus);
 
 	return (0);

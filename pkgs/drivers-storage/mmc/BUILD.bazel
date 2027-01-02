@@ -7,6 +7,7 @@ kmod(
         "g:device_if.h",
         "s:dev/mmc/mmc_subr.c",
         "s:dev/mmc/mmc.c",
+        "s:dev/mmc/mmc_decode.c",
         "g:mmcbr_if.h",
         "g:mmcbus_if.h",
     ],

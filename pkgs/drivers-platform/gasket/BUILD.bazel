@@ -1,0 +1,27 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "gasket",
+    srcs = [
+        "s:dev/gasket/gasket_core.c",
+        "s:dev/gasket/gasket_chardev.c",
+        "s:dev/gasket/gasket_mmap.c",
+        "s:dev/gasket/gasket_coherent.c",
+        "s:dev/gasket/gasket_page_table.c",
+        "s:dev/gasket/gasket_ptbl_alloc.c",
+        "s:dev/gasket/gasket_dma.c",
+        "g:gasket_if.c",
+        "g:gasket_if.h",
+        "g:device_if.h",
+        "g:bus_if.h",
+        "g:pci_if.h",
+        "g:vnode_if.h",
+    ],
+    m_files = {
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+        "gasket_if": "dev/gasket/gasket_if.m",
+        "pci_if": "dev/pci/pci_if.m",
+    },
+    archs = ["amd64"],
+)

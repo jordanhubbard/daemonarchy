@@ -134,7 +134,7 @@ _SYS_STUBS = [
 ]
 
 # The interposed ones are PSEUDO stubs, named _<name>: _close _fcntl _open _openat _read _sigprocmask _write ___realpathat.
-_SYS_PSEUDO = ["close", "fcntl", "open", "openat", "read", "sigprocmask", "write", "__realpathat"]
+_SYS_PSEUDO = ["close", "fcntl", "nanosleep", "open", "openat", "read", "sigprocmask", "write", "__realpathat"]
 
 _SYS_SRCS = {
     arch: [

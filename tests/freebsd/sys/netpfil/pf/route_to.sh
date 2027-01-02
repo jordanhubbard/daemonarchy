@@ -372,14 +372,14 @@ multiwanlocal_body()
 		"set skip on lo"
 
 	# This should work
-	result=$(jexec client nc -N -w 1 192.0.2.2 7 | wc -c)
+	result=$(jexec client nc -d -w 1 192.0.2.2 7 | wc -c)
 	if [ ${result} -ne 102400 ]; then
 		jexec client pfctl -ss
 		atf_fail "Redirect from client on one failed: ${result}"
 	fi
 
 	# This should trigger the issue
-	result=$(jexec client nc -N -w 1 -s 203.0.113.128 198.51.100.2 7 | wc -c)
+	result=$(jexec client nc -d -w 1 -s 203.0.113.128 198.51.100.2 7 | wc -c)
 	jexec client pfctl -ss
 	if [ ${result} -ne 102400 ]; then
 		atf_fail "Redirect from client on two failed: ${result}"
@@ -599,6 +599,14 @@ ifbound_body()
 
 	atf_check -s exit:0 -o ignore \
 	    jexec $j ping -c 3 203.0.113.1
+
+	atf_check -s exit:0 -e ignore \
+	    -o match:".*rule: pass out route-to \(${epair_two}a 198.51.100.2\) inet all flags S/SA keep state \(if-bound\).*" \
+	    jexec $j pfctl -ss -vvv
+
+	atf_check -s exit:0 -e ignore \
+	    -o match:".*pass out route-to \(${epair_two}a 198.51.100.2\) inet all flags S/SA keep state \(if-bound\).*" \
+	    jexec $j pfctl -sr
 }
 
 ifbound_cleanup()

@@ -4,7 +4,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 # for.c hash.c job.c lst.c main.c make.c make_malloc.c meta.c metachar.c parse.c str.c suff.c targ.c trace.c util.c var.c plus stresep.c (LIBOBJS) from
 # contrib/bmake (.PATH ${srcdir}) and, with USE_FILEMON=dev, filemon_dev.c from contrib/bmake/filemon. CFLAGS -DNO_PWD_OVERRIDE -DUSE_META
 # -D_PATH_DEFSYSPATH=".../share/mk:/usr/share/mk" -I. -I contrib/bmake -DMAKE_NATIVE -DHAVE_CONFIG_H -DBMAKE_PATH_MAX=1024; main.c adds
-# -DMAKE_VERSION="20260704" (contrib/bmake/VERSION) and -DMAKE_SAVE_DOLLARS_DEFAULT="no" (defined here for the whole program, no other file uses them);
+# -DMAKE_VERSION="20261221" (contrib/bmake/VERSION) and -DMAKE_SAVE_DOLLARS_DEFAULT="no" (defined here for the whole program, no other file uses them);
 # meta.c and job.c add -DUSE_FILEMON -DUSE_FILEMON_DEV; filemon_dev.c adds -DHAVE_FILEMON_H and -I of the host's dev/filemon (FILEMON_H exists on the
 # build host). No LIBADD. The bmake link is install-time.
 _COPTS = [
@@ -62,7 +62,7 @@ cc_binary(
         "//pkgs/toolchain/bmake:stresep.c",
     ],
     copts = _COPTS + [
-        "-DMAKE_VERSION=\\\"20260704\\\"",
+        "-DMAKE_VERSION=\\\"20261221\\\"",
         "-DMAKE_SAVE_DOLLARS_DEFAULT=\\\"no\\\"",
     ],
     deps = [

@@ -33,5 +33,6 @@ atf_tests(
             "shared": ["//pkgs/devel/libcam:libcam.so.7"],
         },
     },
+    subdirs = ["nvmft"],
     all_manual = True,
 )

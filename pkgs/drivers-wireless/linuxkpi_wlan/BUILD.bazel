@@ -3,9 +3,9 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 kmod(
     name = "linuxkpi_wlan",
     srcs = [
-        "s:compat/linuxkpi/common/src/linux_80211.c",
-        "s:compat/linuxkpi/common/src/linux_80211_macops.c",
-        "s:compat/linuxkpi/common/src/linuxkpi_80211_pm.c",
+        "s:compat/linuxkpi/common/src/80211/linuxkpi_80211.c",
+        "s:compat/linuxkpi/common/src/80211/linuxkpi_80211_macops.c",
+        "s:compat/linuxkpi/common/src/80211/linuxkpi_80211_pm.c",
         "s:compat/linuxkpi/common/src/linux_mhi.c",
         "g:opt_wlan.h",
         "g:backlight_if.h",

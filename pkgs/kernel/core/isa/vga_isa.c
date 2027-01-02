@@ -49,11 +49,8 @@
 #include <vm/pmap.h>
 
 #include <machine/md_var.h>
-#if defined(__amd64__) || defined(__i386__)
+#ifdef __amd64__
 #include <contrib/dev/acpica/include/acpi.h>
-#endif
-#ifdef __i386__
-#include <machine/pc/bios.h>
 #endif
 
 #include <dev/fb/fbreg.h>

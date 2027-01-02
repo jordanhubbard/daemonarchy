@@ -6520,6 +6520,21 @@
   },
   {
    "from_repo": "daemonarchy-src",
+   "from_prefix": "libexec/rc/tests/",
+   "to_prefix": "pkgs/sysutils/rc/tests/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "usr.sbin/bsdconfig/tests/",
+   "to_prefix": "pkgs/misc/bsdconfig/tests/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "usr.sbin/fwget/acpi/",
+   "to_prefix": "pkgs/sysutils/fwget/acpi/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
    "from_prefix": "usr.bin/",
    "to_prefix": "pkgs/core/"
   },

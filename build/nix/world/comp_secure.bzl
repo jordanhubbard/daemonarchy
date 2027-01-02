@@ -320,6 +320,12 @@ COMPONENTS = [
         ],
     },
     {
+        "dir": "secure/caroot/distrusted",
+        "files": {
+            "//pkgs/security/caroot/distrusted:certs": "usr/share/certs/untrusted:444",
+        },
+    },
+    {
         "dir": "secure/caroot/trusted",
         "files": {
             "//pkgs/security/caroot/trusted:certs": "usr/share/certs/trusted:444",

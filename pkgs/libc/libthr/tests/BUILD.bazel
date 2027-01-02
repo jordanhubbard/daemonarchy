@@ -17,7 +17,7 @@ T = atf_tests(
     netbsd_sh = ["atexit_test", "cancel_test", "exit_test", "resolv_test"],
     c = [
         "atfork_test", "umtx_op_test", "pthread_sigqueue_test", "pthread_tryjoin_test", "pthread_query_test",
-        "pthread_mutex_clocklock_test", "pthread_rwlock_clocklock_test",
+        "pthread_mutex_clocklock_test", "pthread_rwlock_clocklock_test", "pthread_mutex_prioceiling_test",
     ],
     progs = ["h_atexit", "h_cancel", "h_exit", "h_resolv"],
     progs_nb = True,

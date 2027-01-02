@@ -1,13 +1,14 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/kern/Makefile, read by hand (MACHINE_ARCH conditions for amd64 and aarch64, MK_OPENSSL on): ATF_TESTS_C (49), PLAIN_TESTS_C (execve_overflow, subr_unit_test),
+# tests/sys/kern/Makefile, read by hand (MACHINE_ARCH conditions for amd64 and aarch64, MK_OPENSSL on): ATF_TESTS_C (54), PLAIN_TESTS_C (execve_overflow),
 # NETBSD_ATF_TESTS_C (lockf_test mqueue_test sysv_test from contrib/netbsd-tests/kernel/t_*.c with libnetbsd), ATF_TESTS_SH (6), PROGS (2, in TESTSDIR), the data file
 # sonewconn_overflow.py (mode 0555, so it is listed with the scripts), TEST_METADATA, LIBADD.<test>, CFLAGS.<test> -I tests, and TESTS_SUBDIRS acct execve pipe tty.
-# sigreturn_fpregs is powerpc64 only. subr_physmem_test builds sys/kern/subr_physmem.c (-D_WANT_FREEBSD_BITSET) into itself and subr_unit_test is sys/kern/subr_unit.c
+# sigreturn_fpregs is powerpc64 only. subr_physmem_test builds sys/kern/subr_physmem.c (-D_WANT_FREEBSD_BITSET) into itself and subr_unit is sys/kern/subr_unit.c
 # itself (-Wno-missing-prototypes), both found on .PATH sys/kern. The kernel and zstd headers the tests include come with the sysroot.
 atf_tests(
     testsdir = "/usr/tests/sys/kern",
     sh = {
+        "binmisc_test": "binmisc_test.sh",
         "coredump_phnum_test": "coredump_phnum_test.sh",
         "logsigexit_test": "logsigexit_test.sh",
         "jailmeta": "jailmeta.sh",
@@ -16,6 +17,11 @@ atf_tests(
         "sysctl_security_jail_children": "sysctl_security_jail_children.sh",
     },
     c = {
+        "jail_jid_index": ["jail_jid_index.c"],
+        "kexec_test": ["kexec_test.c"],
+        "stop_sleep": ["stop_sleep.c"],
+        "subr_unit": ["//pkgs/kernel/core/kern:subr_unit.c"],
+        "umtx_suspend": ["umtx_suspend.c"],
         "aslr": ["aslr.c"],
         "basic_signal": ["basic_signal.c"],
         "copy_file_range": ["copy_file_range.c"],
@@ -72,9 +78,9 @@ atf_tests(
     },
     plain_c = {
         "execve_overflow": ["execve_overflow.c"],
-        "subr_unit_test": ["//pkgs/kernel/core/kern:subr_unit.c"],
     },
     progs = {
+        "binmisc_helper": ["binmisc_helper.c"],
         "coredump_phnum_helper": ["coredump_phnum_helper.c"],
         "pdeathsig_helper": ["pdeathsig_helper.c"],
     },
@@ -83,6 +89,10 @@ atf_tests(
     },
     subdirs = ["acct", "execve", "pipe", "tty"],
     metadata = {
+        "binmisc_test": ["is_exclusive=true"],
+        "jail_jid_index": ["is_exclusive=true"],
+        "kexec_test": ["is_exclusive=true"],
+        "umtx_suspend": ["is_exclusive=true"],
         "kern_descrip_test": ["is_exclusive=true"],
         "mqueue_test": ["required_kmods=mqueuefs"],
         "ptrace_test": ["timeout=15"],
@@ -118,7 +128,9 @@ atf_tests(
         "socket_splice": {"shared": ["//pkgs/libc/libthr:libthr.so.3"]},
         "ssl_sendfile": {"shared": ["//pkgs/libc/libthr:libthr.so.3", "//pkgs/security/libcrypto:libcrypto.so.35", "//pkgs/security/libssl:libssl.so.35"]},
         "subr_physmem_test": {"copts": ["-D_WANT_FREEBSD_BITSET"]},
-        "subr_unit_test": {"copts": ["-Wno-missing-prototypes"]},
+        "subr_unit": {"copts": ["-Wno-missing-prototypes", "-DATF_TESTS"]},
+        "jail_jid_index": {"shared": ["//pkgs/devel/libjail:libjail.so.1", "//pkgs/libc/libutil:libutil.so.10"]},
+        "umtx_suspend": {"shared": ["//pkgs/libc/libthr:libthr.so.3"]},
         "sys_getrandom": {"copts": ["-Ipkgs/kernel/core/contrib/zstd/lib"], "srcs": ["sys_getrandom.c", "//pkgs/kernel/core/contrib/zstd:lib_hdrs"], "shared": ["//pkgs/libc/libthr:libthr.so.3", "//pkgs/devel/libzstd:libprivatezstd.so.5"]},
         "sysv_test": {"copts": ["-Ipkgs/devel/netbsd-tests", "-Ipkgs/libc/libnetbsd"], "deps": ["//pkgs/libc/libnetbsd:netbsd"]},
         "timerfd": {"shared": ["//pkgs/libc/libthr:libthr.so.3"]},

@@ -11,6 +11,7 @@ kmod(
         "s:dev/ufshci/ufshci_ctrlr_cmd.c",
         "s:dev/ufshci/ufshci_uic_cmd.c",
         "s:dev/ufshci/ufshci_req_queue.c",
+        "s:dev/ufshci/ufshci_req_mcq.c",
         "s:dev/ufshci/ufshci_req_sdb.c",
         "s:dev/ufshci/ufshci_sim.c",
         "s:dev/ufshci/ufshci_ioctl.c",

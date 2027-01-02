@@ -1,0 +1,36 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "cs35l54",
+    kmod = "snd_cs35l54",
+    srcs = [
+        "s:dev/sound/i2c/cs35l54.c",
+        "g:acpi_if.h",
+        "g:bus_if.h",
+        "g:device_if.h",
+        "g:gpio_if.h",
+        "g:gpiobus_if.h",
+        "g:hdac_if.h",
+        "g:iicbus_if.h",
+        "g:opt_acpi.h",
+        "g:opt_platform.h",
+        "g:ac97_if.h",
+        "g:channel_if.h",
+        "g:feeder_if.h",
+        "g:mixer_if.h",
+    ],
+    m_files = {
+        "ac97_if": "dev/sound/pcm/ac97_if.m",
+        "acpi_if": "dev/acpica/acpi_if.m",
+        "bus_if": "kern/bus_if.m",
+        "channel_if": "dev/sound/pcm/channel_if.m",
+        "device_if": "kern/device_if.m",
+        "feeder_if": "dev/sound/pcm/feeder_if.m",
+        "gpio_if": "dev/gpio/gpio_if.m",
+        "gpiobus_if": "dev/gpio/gpiobus_if.m",
+        "hdac_if": "dev/sound/pci/hda/hdac_if.m",
+        "iicbus_if": "dev/iicbus/iicbus_if.m",
+        "mixer_if": "dev/sound/pcm/mixer_if.m",
+    },
+    archs = ["amd64"],
+)

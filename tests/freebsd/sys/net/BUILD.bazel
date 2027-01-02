@@ -1,6 +1,6 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/net/Makefile, read by hand: ATF_TESTS_SH (11), ATF_TESTS_C (1), PROGS (2), TESTS_SUBDIRS bpf if_ovpn wg routing; 3 data files (testsFILES) installed in /usr/tests/sys/net with the Kyuafile bsd.test.mk generates.
+# tests/sys/net/Makefile, read by hand: ATF_TESTS_SH (11), ATF_TESTS_C (2), PROGS (3), TESTS_SUBDIRS bpf if_ovpn wg routing; 3 data files (testsFILES) installed in /usr/tests/sys/net with the Kyuafile bsd.test.mk generates.
 atf_tests(
     testsdir = "/usr/tests/sys/net",
     sh = {
@@ -18,8 +18,10 @@ atf_tests(
     },
     c = {
         "if_epair": ["if_epair.c"],
+        "toeplitz_test": ["toeplitz_test.c", "//pkgs/kernel/core:net/toeplitz.c", "//pkgs/kernel/core:net/toeplitz.h"],
     },
     progs = {
+        "bpf_write": ["bpf_write.c"],
         "randsleep": ["randsleep.c"],
         "transient_tuntap": ["transient_tuntap.c"],
     },

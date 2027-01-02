@@ -36,7 +36,7 @@ _OPT_CONTENT = {
     "opt_printf.h": "#define PRINTF_BUFR_SIZE 128",
     "opt_scsi.h": "#define SCSI_DELAY 15000",
     "opt_sctp.h": "#define SCTP_SUPPORT 1",
-    "opt_wlan.h": "#define IEEE80211_DEBUG 1\n#define IEEE80211_SUPPORT_MESH 1",
+    "opt_wlan.h": "#define IEEE80211_DEBUG 1",
 }
 
 _ARCH = {

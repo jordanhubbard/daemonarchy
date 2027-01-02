@@ -601,7 +601,7 @@ freebsd_lib(
         ":aarch64": ["//pkgs/toolchain/arm-optimized-routines:math"],
     }),
     copts = [
-        "-Ipkgs/libc/msun/bsdsrc", "-Ipkgs/libc/msun/src", "-Ipkgs/libc/libc/include",
+        "-Ipkgs/libc/msun/bsdsrc", "-Ipkgs/libc/msun/src", "-Ipkgs/libc/libc/include", "-Ipkgs/libc/libsys",
         "-ffp-exception-behavior=maytrap", "-fno-math-errno",
         "-std=gnu17", "-Wno-unknown-pragmas",
     ] + select({

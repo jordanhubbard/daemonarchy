@@ -1,6 +1,6 @@
 load("//build:atf_test.bzl", "atf_tests")
 
-# tests/sys/netpfil/pf/Makefile, read by hand: ATF_TESTS_SH (58), ATF_TESTS_PYTEST (12), TESTS_SUBDIRS ioctl; 21 data files (testsFILES) installed in /usr/tests/sys/netpfil/pf with the Kyuafile bsd.test.mk generates.
+# tests/sys/netpfil/pf/Makefile, read by hand: ATF_TESTS_SH (58), ATF_TESTS_PYTEST (13), TESTS_SUBDIRS ioctl; 21 data files (testsFILES) installed in /usr/tests/sys/netpfil/pf with the Kyuafile bsd.test.mk generates.
 atf_tests(
     testsdir = "/usr/tests/sys/netpfil/pf",
     sh = {
@@ -73,6 +73,7 @@ atf_tests(
         "nat44.py": "nat44.py",
         "nat64.py": "nat64.py",
         "nat66.py": "nat66.py",
+        "pfsync.py": "pfsync.py",
         "return.py": "return.py",
         "sctp.py": "sctp.py",
         "tcp.py": "tcp.py",

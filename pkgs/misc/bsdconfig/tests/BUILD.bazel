@@ -1,0 +1,7 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# usr.sbin/bsdconfig/tests/Makefile, read by hand: ATF_TESTS_SH=geom_subr_test.
+atf_tests(
+    testsdir = "/usr/tests/usr.sbin/bsdconfig",
+    sh = {"geom_subr_test": "geom_subr_test.sh"},
+)

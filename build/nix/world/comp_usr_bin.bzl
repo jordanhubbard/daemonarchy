@@ -376,6 +376,15 @@ COMPONENTS = [
         },
     },
     {
+        "dir": "usr.bin/cmb",
+        "files": {
+            "//pkgs/core/cmb:cmb": "usr/bin:555",
+        },
+        "man": [
+            "//pkgs/core/cmb:cmb.1",
+        ],
+    },
+    {
         "dir": "usr.bin/cmp",
         "files": {
             "//pkgs/core/cmp:cmp": "usr/bin:555",
@@ -2162,6 +2171,15 @@ COMPONENTS = [
         },
         "man": [
             "//pkgs/devel/proccontrol:proccontrol.1",
+        ],
+    },
+    {
+        "dir": "usr.bin/procfdcat",
+        "files": {
+            "//pkgs/core/procfdcat:procfdcat": "usr/bin:555",
+        },
+        "man": [
+            "//pkgs/core/procfdcat:procfdcat.1",
         ],
     },
     {

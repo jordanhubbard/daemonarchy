@@ -1,0 +1,6 @@
+# usr.sbin/fwget/acpi/Makefile, read by hand: SCRIPTS=acpi acpi_cirrus, BINDIR=/usr/libexec/fwget. A script has no build step.
+
+exports_files(
+    ["acpi", "acpi_cirrus"],
+    visibility = ["//visibility:public"],
+)

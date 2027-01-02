@@ -1768,6 +1768,8 @@ F	casper/cap_netdb.h	pkgs/devel/libcasper/services/cap_netdb/cap_netdb.h
 F	casper/cap_pwd.h	pkgs/devel/libcasper/services/cap_pwd/cap_pwd.h
 F	casper/cap_sysctl.h	pkgs/devel/libcasper/services/cap_sysctl/cap_sysctl.h
 F	casper/cap_syslog.h	pkgs/devel/libcasper/services/cap_syslog/cap_syslog.h
+F	cmb.h	pkgs/core/libcmb/cmb.h
+F	cmb_bn.h	pkgs/core/libcmb/cmb_bn.h
 F	com_err.h	pkgs/security/krb5-src/src/util/et/com_err.h
 F	complex.h	pkgs/sysutils/include/complex.h
 F	cpio.h	pkgs/sysutils/include/cpio.h
@@ -1778,6 +1780,7 @@ F	db.h	pkgs/sysutils/include/db.h
 F	dev/acpica/acpi_hpet.h	pkgs/kernel/core/dev/acpica/acpi_hpet.h
 F	dev/acpica/acpiio.h	pkgs/kernel/core/dev/acpica/acpiio.h
 F	dev/agp/agpreg.h	pkgs/kernel/core/dev/agp/agpreg.h
+F	dev/apex/apex_ioctl.h	pkgs/kernel/core/dev/apex/apex_ioctl.h
 F	dev/ciss/cissio.h	pkgs/kernel/core/dev/ciss/cissio.h
 F	dev/ciss/cissreg.h	pkgs/kernel/core/dev/ciss/cissreg.h
 F	dev/ciss/cissvar.h	pkgs/kernel/core/dev/ciss/cissvar.h
@@ -1801,9 +1804,9 @@ F	dev/firewire/fwohcivar.h	pkgs/kernel/core/dev/firewire/fwohcivar.h
 F	dev/firewire/fwphyreg.h	pkgs/kernel/core/dev/firewire/fwphyreg.h
 F	dev/firewire/iec13213.h	pkgs/kernel/core/dev/firewire/iec13213.h
 F	dev/firewire/iec68113.h	pkgs/kernel/core/dev/firewire/iec68113.h
-F	dev/firewire/if_fwevar.h	pkgs/kernel/core/dev/firewire/if_fwevar.h
 F	dev/firewire/if_fwipvar.h	pkgs/kernel/core/dev/firewire/if_fwipvar.h
 F	dev/firewire/sbp.h	pkgs/kernel/core/dev/firewire/sbp.h
+F	dev/gasket/gasket_ioctl.h	pkgs/kernel/core/dev/gasket/gasket_ioctl.h
 F	dev/hid/hid.h	pkgs/kernel/core/dev/hid/hid.h
 F	dev/hid/hidraw.h	pkgs/kernel/core/dev/hid/hidraw.h
 F	dev/hwpmc/hwpmc_amd.h	pkgs/kernel/core/dev/hwpmc/hwpmc_amd.h
@@ -1845,6 +1848,7 @@ F	dev/mfi/mfireg.h	pkgs/kernel/core/dev/mfi/mfireg.h
 F	dev/mfi/mfivar.h	pkgs/kernel/core/dev/mfi/mfivar.h
 F	dev/mlx5/mlx5io.h	pkgs/kernel/core/dev/mlx5/mlx5io.h
 F	dev/mmc/bridge.h	pkgs/kernel/core/dev/mmc/bridge.h
+F	dev/mmc/mmc_decode.h	pkgs/kernel/core/dev/mmc/mmc_decode.h
 F	dev/mmc/mmc_fdt_helpers.h	pkgs/kernel/core/dev/mmc/mmc_fdt_helpers.h
 F	dev/mmc/mmc_helpers.h	pkgs/kernel/core/dev/mmc/mmc_helpers.h
 F	dev/mmc/mmc_ioctl.h	pkgs/kernel/core/dev/mmc/mmc_ioctl.h
@@ -1882,7 +1886,6 @@ F	dev/ofw/ofwpci.h	pkgs/kernel/core/dev/ofw/ofwpci.h
 F	dev/ofw/ofwvar.h	pkgs/kernel/core/dev/ofw/ofwvar.h
 F	dev/ofw/openfirm.h	pkgs/kernel/core/dev/ofw/openfirm.h
 F	dev/ofw/openfirmio.h	pkgs/kernel/core/dev/ofw/openfirmio.h
-F	dev/pbio/pbioio.h	pkgs/kernel/core/dev/pbio/pbioio.h
 F	dev/pci/pcireg.h	pkgs/kernel/core/dev/pci/pcireg.h
 F	dev/ppbus/lpt.h	pkgs/kernel/core/dev/ppbus/lpt.h
 F	dev/ppbus/lptio.h	pkgs/kernel/core/dev/ppbus/lptio.h
@@ -2557,7 +2560,6 @@ F	net/if_vxlan.h	pkgs/kernel/core/net/if_vxlan.h
 F	net/iflib.h	pkgs/kernel/core/net/iflib.h
 F	net/ifq.h	pkgs/kernel/core/net/ifq.h
 F	net/infiniband.h	pkgs/kernel/core/net/infiniband.h
-F	net/mp_ring.h	pkgs/kernel/core/net/mp_ring.h
 F	net/mppc.h	pkgs/kernel/core/net/mppc.h
 F	net/netisr.h	pkgs/kernel/core/net/netisr.h
 F	net/netisr_internal.h	pkgs/kernel/core/net/netisr_internal.h
@@ -3494,6 +3496,7 @@ F	sys/iov.h	pkgs/kernel/core/sys/iov.h
 F	sys/iov_schema.h	pkgs/kernel/core/sys/iov_schema.h
 F	sys/ipc.h	pkgs/kernel/core/sys/ipc.h
 F	sys/ipmi.h	pkgs/kernel/core/sys/ipmi.h
+F	sys/irio.h	pkgs/kernel/core/sys/irio.h
 F	sys/jail.h	pkgs/kernel/core/sys/jail.h
 F	sys/jaildesc.h	pkgs/kernel/core/sys/jaildesc.h
 F	sys/joystick.h	pkgs/kernel/core/sys/joystick.h
@@ -3573,6 +3576,7 @@ F	sys/priv.h	pkgs/kernel/core/sys/priv.h
 F	sys/prng.h	pkgs/kernel/core/sys/prng.h
 F	sys/proc.h	pkgs/kernel/core/sys/proc.h
 F	sys/procctl.h	pkgs/kernel/core/sys/procctl.h
+F	sys/procctlvar.h	pkgs/kernel/core/sys/procctlvar.h
 F	sys/procdesc.h	pkgs/kernel/core/sys/procdesc.h
 F	sys/procfs.h	pkgs/kernel/core/sys/procfs.h
 F	sys/protosw.h	pkgs/kernel/core/sys/protosw.h

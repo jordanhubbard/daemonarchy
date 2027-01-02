@@ -120,6 +120,7 @@ struct tftp_handle {
 	int		id;
 	ino_t		ino;
 	int		port;
+	uint16_t	server_port;
 	int		currblock;	/* contents of lastdata */
 	unsigned int	islastblock:1;	/* flag */
 	unsigned int	tries:4;	/* number of read attempts */
@@ -385,7 +386,8 @@ tftp_makereq(struct tftp_handle *h)
 	wtail += 2;
 
 	h->iodesc->myport = htons(h->port +  (getsecs() & 0x3ff));
-	h->iodesc->destport = htons(tftp_server_port());
+	h->iodesc->destport = htons(h->server_port != 0 ? h->server_port :
+	    tftp_server_port());
 	h->iodesc->xid = 1;	/* expected block */
 
 	h->currblock = 0;
@@ -503,6 +505,7 @@ tftp_open(const char *path, struct open_file *f)
 	struct devdesc *dev;
 	struct tftp_handle *tftpfile;
 	struct iodesc	*io;
+	uint32_t	server;
 	static int	lx = 0;
 	int		i, x;
 	int		res;
@@ -545,7 +548,10 @@ tftp_open(const char *path, struct open_file *f)
 
 	memcpy(&tftpfile->io, io, sizeof(tftpfile->io));
 	io = tftpfile->iodesc = &tftpfile->io;
-	io->destip = rootip;
+	if (net_get_endpoint(dev, &server, &tftpfile->server_port))
+		io->destip.s_addr = server;
+	else
+		io->destip = rootip;
 	tftpfile->off = 0;
 	pathsize = (strlen(rootpath) + 1 + strlen(path) + 1) * sizeof(char);
 	tftpfile->path = malloc(pathsize);
@@ -771,6 +777,8 @@ tftp_preload(struct open_file *f)
 #endif
 
 	tftpfile = f->f_fsdata;
+	if (tftpfile->tftp_cache != NULL)
+		return (0);
 	/* Without a server-reported size the cache cannot be bounded. */
 	if (tftpfile->tftp_tsize == 0)
 		return (-1);

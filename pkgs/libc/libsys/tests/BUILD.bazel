@@ -1,0 +1,14 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# lib/libsys/tests/Makefile, read by hand: ATF_TESTS_SH=hermetic_test and PROGS=hermetic, a freestanding program that links
+# only libsys (CFLAGS -ffreestanding, LDFLAGS -nostdlib -Wl,-e,begin -lsys).
+atf_tests(
+    testsdir = "/usr/tests/lib/libsys",
+    sh = {"hermetic_test": "hermetic_test.sh"},
+    progs = {"hermetic": ["hermetic.c"]},
+    per = {"hermetic": {
+        "copts": ["-ffreestanding", "-fno-stack-protector"],
+        "linkopts": ["-nostdlib", "-Wl,-e,begin"],
+        "shared": ["//pkgs/libc/libsys:libsys.so.7"],
+    }},
+)

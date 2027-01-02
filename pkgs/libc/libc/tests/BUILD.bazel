@@ -129,7 +129,7 @@ T += atf_tests("inet", netbsd_c = ["inet_addr_test", "inet_network_test"], netbs
 T += atf_tests(
     "locale",
     c = [
-        "btowc_test", "c16rtomb_test", "iswctype_test", "mblen_test", "mbrlen_test", "mbrtoc16_test", "mbrtowc_2_test",
+        "btowc_test", "c16rtomb_test", "iswctype_test", "mblen_test", "mbrlen_test", "mbrtoc16_test", "mbrtoc32_test", "mbrtowc_2_test",
         "mbsnrtowcs_2_test", "mbsrtowcs_test", "mbstowcs_2_test", "mbtowc_2_test", "newlocale_test", "towctrans_test", "wcrtomb_test",
         "wcsnrtombs_test", "wcsrtombs_test", "wcstombs_test", "wctomb_2_test",
     ],

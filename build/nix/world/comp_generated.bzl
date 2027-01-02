@@ -158,39 +158,15 @@ COMPONENTS = [
         "tests_dir": "boot/kernel",
     },
     {
-        "dir": "pkgs/drivers-gpu/3dfx",
-        "files": {
-            "//pkgs/drivers-gpu/3dfx:3dfx": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers-gpu/3dfx_linux",
-        "files": {
-            "//pkgs/drivers-gpu/3dfx_linux:3dfx_linux": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-storage/aac",
         "files": {
             "//pkgs/drivers-storage/aac:aac": "boot/modules:555",
         },
     },
     {
-        "dir": "pkgs/drivers-storage/aac/aac_linux",
-        "files": {
-            "//pkgs/drivers-storage/aac/aac_linux:aac_linux": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-storage/aacraid",
         "files": {
             "//pkgs/drivers-storage/aacraid:aacraid": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers-storage/aacraid/aacraid_linux",
-        "files": {
-            "//pkgs/drivers-storage/aacraid/aacraid_linux:aacraid_linux": "boot/modules:555",
         },
     },
     {
@@ -878,12 +854,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/drivers-platform/bios/vpd",
-        "files": {
-            "//pkgs/drivers-platform/bios/vpd:vpd": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-net/bnxt/bnxt_en",
         "files": {
             "//pkgs/drivers-net/bnxt/bnxt_en:bnxt_en": "boot/modules:555",
@@ -1472,12 +1442,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/drivers-bus/firewire/fwe",
-        "files": {
-            "//pkgs/drivers-bus/firewire/fwe:fwe": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-bus/firewire/fwip",
         "files": {
             "//pkgs/drivers-bus/firewire/fwip:fwip": "boot/modules:555",
@@ -1721,18 +1685,6 @@ COMPONENTS = [
         "dir": "pkgs/drivers-storage/geom/geom_zoned",
         "files": {
             "//pkgs/drivers-storage/geom/geom_zoned:geom_zoned": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers-bus/glxiic",
-        "files": {
-            "//pkgs/drivers-bus/glxiic:glxiic": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers-crypto/glxsb",
-        "files": {
-            "//pkgs/drivers-crypto/glxsb:glxsb": "boot/modules:555",
         },
     },
     {
@@ -2057,12 +2009,6 @@ COMPONENTS = [
         "dir": "pkgs/drivers-bus/i2c/controllers/nfsmb",
         "files": {
             "//pkgs/drivers-bus/i2c/controllers/nfsmb:nfsmb": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers-bus/i2c/controllers/pcf",
-        "files": {
-            "//pkgs/drivers-bus/i2c/controllers/pcf:pcf": "boot/modules:555",
         },
     },
     {
@@ -4418,12 +4364,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/drivers-net/sbni",
-        "files": {
-            "//pkgs/drivers-net/sbni:sbni": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-serial/scc",
         "files": {
             "//pkgs/drivers-serial/scc:scc": "boot/modules:555",
@@ -5702,12 +5642,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/drivers-net/vte",
-        "files": {
-            "//pkgs/drivers-net/vte:vte": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers-platform/wbwd",
         "files": {
             "//pkgs/drivers-platform/wbwd:wbwd": "boot/modules:555",
@@ -6196,6 +6130,72 @@ COMPONENTS = [
         "dir": "tests/freebsd-tools/diag/prtblknos",
         "files": {
             "//tests/freebsd-tools/diag/prtblknos:prtblknos": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-platform/apex",
+        "files": {
+            "//pkgs/drivers-platform/apex:apex": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/sysutils/filemon_linux32-kmod",
+        "files": {
+            "//pkgs/sysutils/filemon_linux32-kmod:filemon_linux32": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/sysutils/filemon_linux-kmod",
+        "files": {
+            "//pkgs/sysutils/filemon_linux-kmod:filemon_linux": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-platform/ftcam",
+        "files": {
+            "//pkgs/drivers-platform/ftcam:ftcam": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-platform/gasket",
+        "files": {
+            "//pkgs/drivers-platform/gasket:gasket": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-platform/intel_cpu_cstate",
+        "files": {
+            "//pkgs/drivers-platform/intel_cpu_cstate:intel_cpu_cstate": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-input/ir",
+        "files": {
+            "//pkgs/drivers-input/ir:ir": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-wireless/rtwnfw/rtwnrtl8192fu",
+        "files": {
+            "//pkgs/drivers-wireless/rtwnfw/rtwnrtl8192fu:rtwnrtl8192fu": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-wireless/rtwnfw/rtwnrtl8723be",
+        "files": {
+            "//pkgs/drivers-wireless/rtwnfw/rtwnrtl8723be:rtwnrtl8723be": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-sound/sound/driver/acp",
+        "files": {
+            "//pkgs/drivers-sound/sound/driver/acp:acp": "boot/modules:555",
+        },
+    },
+    {
+        "dir": "pkgs/drivers-sound/sound/driver/cs35l54",
+        "files": {
+            "//pkgs/drivers-sound/sound/driver/cs35l54:cs35l54": "boot/modules:555",
         },
     },
 ]

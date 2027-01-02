@@ -1,0 +1,8 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "filemon_linux32",
+    srcs = ["s:dev/filemon/filemon_linux.c"],
+    copts_pre = ["-DFILEMON_LINUX32"],
+    archs = ["amd64"],
+)
