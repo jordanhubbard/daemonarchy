@@ -1,7 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 
-# libexec/bootpd/Makefile: PROG=bootpd, SRCS=bootpd.c dovend.c readfile.c hash.c dumptab.c lookup.c getif.c
-# hwaddr.c report.c tzone.c rtmsg.c; CFLAGS+=-DETC_ETHERS -DSYSLOG -DDEBUG -DVEND_CMU; no LIBADD. The sources
+# libexec/bootpd/Makefile: PROG=bootpd, SRCS=bootpd.c dovend.c readfile.c hash.c dumptab.c lookup.c hwaddr.c
+# report.c tzone.c rtmsg.c; CFLAGS+=-DETC_ETHERS -DSYSLOG -DDEBUG -DVEND_CMU; no LIBADD. The sources
 # the sub-programs (bootpgw, tools/bootpef, tools/bootptest) take from this directory through .PATH are
 # exported, and the headers form :bootp_headers (their -I${SRCDIR}).
 exports_files(glob(["*.c"]))
@@ -19,7 +19,6 @@ cc_binary(
         "bootpd.c",
         "dovend.c",
         "dumptab.c",
-        "getif.c",
         "hash.c",
         "hwaddr.c",
         "lookup.c",

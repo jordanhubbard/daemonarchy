@@ -42,7 +42,6 @@ data_install(
         "//pkgs/core/share/man:man",
         "//pkgs/core/share/man:man4_aarch64",
         "//pkgs/core/share/man:man4_arm",
-        "//pkgs/core/share/man:man4_i386",
         "//pkgs/core/share/man:man4_powerpc",
     ],
     man_select = MAN_COMMON + select({

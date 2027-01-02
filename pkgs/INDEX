@@ -128,6 +128,7 @@ core/cat	//pkgs/core/cat	freebsd-src:bin/cat	src:bin/cat		POSIX 2024 utilities a
 core/chmod	//pkgs/core/chmod	freebsd-src:bin/chmod	src:bin/chmod		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/chown	//pkgs/core/chown	freebsd-src:usr.sbin/chown	src:usr.sbin/chown		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/cksum	//pkgs/core/cksum	freebsd-src:usr.bin/cksum	src:usr.bin/cksum		POSIX 2024 utilities and their BSD siblings: no ports equivalent
+core/cmb	//pkgs/core/cmb	daemonarchy:pkgs/core/cmb			
 core/cmp	//pkgs/core/cmp	freebsd-src:usr.bin/cmp	src:usr.bin/cmp		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/col	//pkgs/core/col	freebsd-src:usr.bin/col	src:usr.bin/col		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/colrm	//pkgs/core/colrm	freebsd-src:usr.bin/colrm	src:usr.bin/colrm		POSIX 2024 utilities and their BSD siblings: no ports equivalent
@@ -160,10 +161,13 @@ core/head	//pkgs/core/head	freebsd-src:usr.bin/head	src:usr.bin/head		POSIX 2024
 core/hexdump	//pkgs/core/hexdump	freebsd-src:usr.bin/hexdump	src:usr.bin/hexdump		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/hostname	//pkgs/core/hostname	freebsd-src:bin/hostname	src:bin/hostname		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/id	//pkgs/core/id	freebsd-src:usr.bin/id	src:usr.bin/id		POSIX 2024 utilities and their BSD siblings: no ports equivalent
+core/jib	//pkgs/core/jib	daemonarchy:pkgs/core/jib			usr.sbin/jib/Makefile, read by hand: SCRIPTS=jib, MAN=jib.8. A script has no build step.
+core/jng	//pkgs/core/jng	daemonarchy:pkgs/core/jng			usr.sbin/jng/Makefile, read by hand: SCRIPTS=jng, MAN=jng.8. A script has no build step.
 core/join	//pkgs/core/join	freebsd-src:usr.bin/join	src:usr.bin/join		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/jot	//pkgs/core/jot	freebsd-src:usr.bin/jot	src:usr.bin/jot		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/kill	//pkgs/core/kill	freebsd-src:bin/kill	src:bin/kill		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/lam	//pkgs/core/lam	freebsd-src:usr.bin/lam	src:usr.bin/lam		POSIX 2024 utilities and their BSD siblings: no ports equivalent
+core/libcmb	//pkgs/core/libcmb	daemonarchy:pkgs/core/libcmb			
 core/limits	//pkgs/core/limits	freebsd-src:usr.bin/limits	src:usr.bin/limits		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/ln	//pkgs/core/ln	freebsd-src:bin/ln	src:bin/ln		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/locale-maps	//pkgs/core/locale-maps	freebsd-src:tools/tools/locale/etc	src:tools/tools/locale/etc		charmaps and widths that localedef reads for share/colldef and ctypedef; build inputs, imported although tools/ waits
@@ -185,6 +189,7 @@ core/pathchk	//pkgs/core/pathchk	freebsd-src:usr.bin/pathchk	src:usr.bin/pathchk
 core/pr	//pkgs/core/pr	freebsd-src:usr.bin/pr	src:usr.bin/pr		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/printenv	//pkgs/core/printenv	freebsd-src:usr.bin/printenv	src:usr.bin/printenv		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/printf	//pkgs/core/printf	freebsd-src:usr.bin/printf	src:usr.bin/printf		POSIX 2024 utilities and their BSD siblings: no ports equivalent
+core/procfdcat	//pkgs/core/procfdcat	daemonarchy:pkgs/core/procfdcat			
 core/pwd	//pkgs/core/pwd	freebsd-src:bin/pwd	src:bin/pwd		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/realpath	//pkgs/core/realpath	freebsd-src:bin/realpath	src:bin/realpath		POSIX 2024 utilities and their BSD siblings: no ports equivalent
 core/renice	//pkgs/core/renice	freebsd-src:usr.bin/renice	src:usr.bin/renice		POSIX 2024 utilities and their BSD siblings: no ports equivalent
@@ -597,7 +602,6 @@ drivers-bus/dcons	//pkgs/drivers-bus/dcons	daemonarchy:pkgs/drivers-bus/dcons			
 drivers-bus/dcons_crom	//pkgs/drivers-bus/dcons_crom	daemonarchy:pkgs/drivers-bus/dcons_crom			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/dcons_crom, 2026-12-23)
 drivers-bus/exca	//pkgs/drivers-bus/exca	daemonarchy:pkgs/drivers-bus/exca			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/exca, 2026-12-23)
 drivers-bus/firewire	//pkgs/drivers-bus/firewire	daemonarchy:pkgs/drivers-bus/firewire			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/firewire, 2026-12-23)
-drivers-bus/glxiic	//pkgs/drivers-bus/glxiic	daemonarchy:pkgs/drivers-bus/glxiic			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/glxiic, 2026-12-23)
 drivers-bus/gpio	//pkgs/drivers-bus/gpio	daemonarchy:pkgs/drivers-bus/gpio			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/gpio, 2026-12-23)
 drivers-bus/i2c	//pkgs/drivers-bus/i2c	daemonarchy:pkgs/drivers-bus/i2c			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/i2c, 2026-12-23)
 drivers-bus/intelspi	//pkgs/drivers-bus/intelspi	daemonarchy:pkgs/drivers-bus/intelspi			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/intelspi, 2026-12-23)
@@ -612,7 +616,6 @@ drivers-bus/usb	//pkgs/drivers-bus/usb	daemonarchy:pkgs/drivers-bus/usb			Buses 
 drivers-bus/vf_i2c	//pkgs/drivers-bus/vf_i2c	daemonarchy:pkgs/drivers-bus/vf_i2c			Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire (regrouped from pkgs/drivers/vf_i2c, 2026-12-23)
 drivers-crypto/armv8_rng	//pkgs/drivers-crypto/armv8_rng	daemonarchy:pkgs/drivers-crypto/armv8_rng			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/armv8_rng, 2026-12-23)
 drivers-crypto/ccp	//pkgs/drivers-crypto/ccp	daemonarchy:pkgs/drivers-crypto/ccp			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/ccp, 2026-12-23)
-drivers-crypto/glxsb	//pkgs/drivers-crypto/glxsb	daemonarchy:pkgs/drivers-crypto/glxsb			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/glxsb, 2026-12-23)
 drivers-crypto/padlock	//pkgs/drivers-crypto/padlock	daemonarchy:pkgs/drivers-crypto/padlock			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/padlock, 2026-12-23)
 drivers-crypto/padlock_rng	//pkgs/drivers-crypto/padlock_rng	daemonarchy:pkgs/drivers-crypto/padlock_rng			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/padlock_rng, 2026-12-23)
 drivers-crypto/qat	//pkgs/drivers-crypto/qat	daemonarchy:pkgs/drivers-crypto/qat			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/qat, 2026-12-23)
@@ -626,8 +629,6 @@ drivers-crypto/safexcel	//pkgs/drivers-crypto/safexcel	daemonarchy:pkgs/drivers-
 drivers-crypto/sgx	//pkgs/drivers-crypto/sgx	daemonarchy:pkgs/drivers-crypto/sgx			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/sgx, 2026-12-23)
 drivers-crypto/sgx_linux	//pkgs/drivers-crypto/sgx_linux	daemonarchy:pkgs/drivers-crypto/sgx_linux			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/sgx_linux, 2026-12-23)
 drivers-crypto/tpm	//pkgs/drivers-crypto/tpm	daemonarchy:pkgs/drivers-crypto/tpm			Hardware crypto, RNG, TPM and enclaves (regrouped from pkgs/drivers/tpm, 2026-12-23)
-drivers-gpu/3dfx	//pkgs/drivers-gpu/3dfx	daemonarchy:pkgs/drivers-gpu/3dfx			Display, graphics and console video (regrouped from pkgs/drivers/3dfx, 2026-12-23)
-drivers-gpu/3dfx_linux	//pkgs/drivers-gpu/3dfx_linux	daemonarchy:pkgs/drivers-gpu/3dfx_linux			Display, graphics and console video (regrouped from pkgs/drivers/3dfx_linux, 2026-12-23)
 drivers-gpu/agp	//pkgs/drivers-gpu/agp	daemonarchy:pkgs/drivers-gpu/agp			Display, graphics and console video (regrouped from pkgs/drivers/agp, 2026-12-23)
 drivers-gpu/backlight	//pkgs/drivers-gpu/backlight	daemonarchy:pkgs/drivers-gpu/backlight			Display, graphics and console video (regrouped from pkgs/drivers/backlight, 2026-12-23)
 drivers-gpu/dpms	//pkgs/drivers-gpu/dpms	daemonarchy:pkgs/drivers-gpu/dpms			Display, graphics and console video (regrouped from pkgs/drivers/dpms, 2026-12-23)
@@ -646,6 +647,7 @@ drivers-gpu/videomode	//pkgs/drivers-gpu/videomode	daemonarchy:pkgs/drivers-gpu/
 drivers-gpu/x86bios	//pkgs/drivers-gpu/x86bios	daemonarchy:pkgs/drivers-gpu/x86bios			Display, graphics and console video (regrouped from pkgs/drivers/x86bios, 2026-12-23)
 drivers-input/evdev	//pkgs/drivers-input/evdev	daemonarchy:pkgs/drivers-input/evdev			Keyboards, mice and HID (regrouped from pkgs/drivers/evdev, 2026-12-23)
 drivers-input/hid	//pkgs/drivers-input/hid	daemonarchy:pkgs/drivers-input/hid			Keyboards, mice and HID (regrouped from pkgs/drivers/hid, 2026-12-23)
+drivers-input/ir	//pkgs/drivers-input/ir	daemonarchy:pkgs/drivers-input/ir			
 drivers-input/kbdmux	//pkgs/drivers-input/kbdmux	daemonarchy:pkgs/drivers-input/kbdmux			Keyboards, mice and HID (regrouped from pkgs/drivers/kbdmux, 2026-12-23)
 drivers-input/pms	//pkgs/drivers-input/pms	daemonarchy:pkgs/drivers-input/pms			Keyboards, mice and HID (regrouped from pkgs/drivers/pms, 2026-12-23)
 drivers-input/uinput	//pkgs/drivers-input/uinput	daemonarchy:pkgs/drivers-input/uinput			Keyboards, mice and HID (regrouped from pkgs/drivers/uinput, 2026-12-23)
@@ -712,7 +714,6 @@ drivers-net/qlxge	//pkgs/drivers-net/qlxge	daemonarchy:pkgs/drivers-net/qlxge			
 drivers-net/re	//pkgs/drivers-net/re	daemonarchy:pkgs/drivers-net/re			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/re, 2026-12-23)
 drivers-net/rge	//pkgs/drivers-net/rge	daemonarchy:pkgs/drivers-net/rge			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/rge, 2026-12-23)
 drivers-net/rl	//pkgs/drivers-net/rl	daemonarchy:pkgs/drivers-net/rl			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/rl, 2026-12-23)
-drivers-net/sbni	//pkgs/drivers-net/sbni	daemonarchy:pkgs/drivers-net/sbni			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/sbni, 2026-12-23)
 drivers-net/sff	//pkgs/drivers-net/sff	daemonarchy:pkgs/drivers-net/sff			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/sff, 2026-12-23)
 drivers-net/sfxge	//pkgs/drivers-net/sfxge	daemonarchy:pkgs/drivers-net/sfxge			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/sfxge, 2026-12-23)
 drivers-net/sge	//pkgs/drivers-net/sge	daemonarchy:pkgs/drivers-net/sge			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/sge, 2026-12-23)
@@ -726,7 +727,6 @@ drivers-net/toecore	//pkgs/drivers-net/toecore	daemonarchy:pkgs/drivers-net/toec
 drivers-net/vge	//pkgs/drivers-net/vge	daemonarchy:pkgs/drivers-net/vge			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/vge, 2026-12-23)
 drivers-net/vnic	//pkgs/drivers-net/vnic	daemonarchy:pkgs/drivers-net/vnic			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/vnic, 2026-12-23)
 drivers-net/vr	//pkgs/drivers-net/vr	daemonarchy:pkgs/drivers-net/vr			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/vr, 2026-12-23)
-drivers-net/vte	//pkgs/drivers-net/vte	daemonarchy:pkgs/drivers-net/vte			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/vte, 2026-12-23)
 drivers-net/xl	//pkgs/drivers-net/xl	daemonarchy:pkgs/drivers-net/xl			Ethernet, switch and PHY drivers (regrouped from pkgs/drivers/xl, 2026-12-23)
 drivers-platform/acpi	//pkgs/drivers-platform/acpi	daemonarchy:pkgs/drivers-platform/acpi			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/acpi, 2026-12-23)
 drivers-platform/adlink	//pkgs/drivers-platform/adlink	daemonarchy:pkgs/drivers-platform/adlink			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/adlink, 2026-12-23)
@@ -738,6 +738,7 @@ drivers-platform/amdsbwd	//pkgs/drivers-platform/amdsbwd	daemonarchy:pkgs/driver
 drivers-platform/amdsmn	//pkgs/drivers-platform/amdsmn	daemonarchy:pkgs/drivers-platform/amdsmn			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/amdsmn, 2026-12-23)
 drivers-platform/amdsmu	//pkgs/drivers-platform/amdsmu	daemonarchy:pkgs/drivers-platform/amdsmu			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/amdsmu, 2026-12-23)
 drivers-platform/amdtemp	//pkgs/drivers-platform/amdtemp	daemonarchy:pkgs/drivers-platform/amdtemp			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/amdtemp, 2026-12-23)
+drivers-platform/apex	//pkgs/drivers-platform/apex	daemonarchy:pkgs/drivers-platform/apex			
 drivers-platform/apple_bce	//pkgs/drivers-platform/apple_bce	daemonarchy:pkgs/drivers-platform/apple_bce			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/apple_bce, 2026-12-23)
 drivers-platform/asmc	//pkgs/drivers-platform/asmc	daemonarchy:pkgs/drivers-platform/asmc			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/asmc, 2026-12-23)
 drivers-platform/bcm2711_dma_probe	//pkgs/drivers-platform/bcm2711_dma_probe	daemonarchy:pkgs/drivers-platform/bcm2711_dma_probe			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/bcm2711_dma_probe, 2026-12-23)
@@ -754,12 +755,15 @@ drivers-platform/cpufreq	//pkgs/drivers-platform/cpufreq	daemonarchy:pkgs/driver
 drivers-platform/dwwdt	//pkgs/drivers-platform/dwwdt	daemonarchy:pkgs/drivers-platform/dwwdt			watchdog, pulse-per-second and signal-processing hardware (regrouped from pkgs/drivers/dwwdt, 2026-12-23)
 drivers-platform/efirt	//pkgs/drivers-platform/efirt	daemonarchy:pkgs/drivers-platform/efirt			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/efirt, 2026-12-23)
 drivers-platform/fdt	//pkgs/drivers-platform/fdt	daemonarchy:pkgs/drivers-platform/fdt			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/fdt, 2026-12-23)
+drivers-platform/ftcam	//pkgs/drivers-platform/ftcam	daemonarchy:pkgs/drivers-platform/ftcam			
 drivers-platform/ftgpio	//pkgs/drivers-platform/ftgpio	daemonarchy:pkgs/drivers-platform/ftgpio			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/ftgpio, 2026-12-23)
 drivers-platform/ftwd	//pkgs/drivers-platform/ftwd	daemonarchy:pkgs/drivers-platform/ftwd			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/ftwd, 2026-12-23)
+drivers-platform/gasket	//pkgs/drivers-platform/gasket	daemonarchy:pkgs/drivers-platform/gasket			
 drivers-platform/hfsts	//pkgs/drivers-platform/hfsts	daemonarchy:pkgs/drivers-platform/hfsts			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/hfsts, 2026-12-23)
 drivers-platform/hwpmc	//pkgs/drivers-platform/hwpmc	daemonarchy:pkgs/drivers-platform/hwpmc			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/hwpmc, 2026-12-23)
 drivers-platform/hwt	//pkgs/drivers-platform/hwt	daemonarchy:pkgs/drivers-platform/hwt			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/hwt, 2026-12-23)
 drivers-platform/ichwd	//pkgs/drivers-platform/ichwd	daemonarchy:pkgs/drivers-platform/ichwd			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/ichwd, 2026-12-23)
+drivers-platform/intel_cpu_cstate	//pkgs/drivers-platform/intel_cpu_cstate	daemonarchy:pkgs/drivers-platform/intel_cpu_cstate			
 drivers-platform/intel_pmc	//pkgs/drivers-platform/intel_pmc	daemonarchy:pkgs/drivers-platform/intel_pmc			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/intel_pmc, 2026-12-23)
 drivers-platform/io	//pkgs/drivers-platform/io	daemonarchy:pkgs/drivers-platform/io			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/io, 2026-12-23)
 drivers-platform/ioat	//pkgs/drivers-platform/ioat	daemonarchy:pkgs/drivers-platform/ioat			SoC, board, firmware, sensors, watchdogs, power and CPU features (regrouped from pkgs/drivers/ioat, 2026-12-23)
@@ -1784,6 +1788,8 @@ sysutils/fifolog	//pkgs/sysutils/fifolog	daemonarchy:pkgs/sysutils/fifolog			bas
 sysutils/file	//pkgs/sysutils/file	freebsd-src:usr.bin/file	src:usr.bin/file		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
 sysutils/filemon	//pkgs/sysutils/filemon	freebsd-ports:sysutils/filemon	sysutils/filemon		Generated by Tools/bazel/mk2bazel.py from the Makefile, distinfo and pkg-plist. Imported from daemonarchy-ports.
 sysutils/filemon-kmod	//pkgs/sysutils/filemon-kmod	daemonarchy:pkgs/sysutils/filemon-kmod			kernel service, no hardware (regrouped from pkgs/drivers/filemon, 2026-12-23)
+sysutils/filemon_linux-kmod	//pkgs/sysutils/filemon_linux-kmod	daemonarchy:pkgs/sysutils/filemon_linux-kmod			
+sysutils/filemon_linux32-kmod	//pkgs/sysutils/filemon_linux32-kmod	daemonarchy:pkgs/sysutils/filemon_linux32-kmod			
 sysutils/firmware	//pkgs/sysutils/firmware	daemonarchy:pkgs/sysutils/firmware			kernel service, no hardware (regrouped from pkgs/drivers/firmware, 2026-12-23)
 sysutils/flog	//pkgs/sysutils/flog	freebsd-ports:sysutils/flog	sysutils/flog		Generated by Tools/bazel/mk2bazel.py from the Makefile, distinfo and pkg-plist. Imported from daemonarchy-ports.
 sysutils/flowctl	//pkgs/sysutils/flowctl	freebsd-src:usr.sbin/flowctl	src:usr.sbin/flowctl		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category

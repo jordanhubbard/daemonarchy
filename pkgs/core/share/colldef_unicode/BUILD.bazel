@@ -1,10 +1,10 @@
 load("//pkgs/core/share:locale_data.bzl", "localedef_collate")
 
-# share/colldef_unicode/Makefile: each LOCALES entry is `localedef -l -D -U -i L.src -V 48.2 -f map.<charset of L> L` (the .src.LC_COLLATE suffix
+# share/colldef_unicode/Makefile: each LOCALES entry is `localedef -l -D -U -i L.src -V 49 -f map.<charset of L> L` (the .src.LC_COLLATE suffix
 # rule; -l because both CPUs are little-endian, LOCALEDEF_ENDIAN of bsd.endian.mk), which writes L.LC_COLLATE; each
 # LOCALES_MAPPED pair `from to` writes to.LC_COLLATE from from.src the same way. SAME pairs only make symlinks and are not outputs.
 localedef_collate(
-    "48.2",
+    "49",
     [
         "af_ZA.UTF-8",
         "am_ET.UTF-8",

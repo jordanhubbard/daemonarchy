@@ -1,7 +1,7 @@
 load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
 
 # lib/liblzma/Makefile, read by hand: LIB=lzma (SHLIB_MAJOR defaults to 5 through the library's Versions.def
-# and the installed soname liblzma.so.5), 78 sources from the .PATH directories of contrib/xz/src, found in
+# and the installed soname liblzma.so.5), 79 sources from the .PATH directories of contrib/xz/src, found in
 # the order of the Makefile; CFLAGS -DHAVE_CONFIG_H -DTUKLIB_SYMBOL_PREFIX=lzma_ and -I of the contrib
 # directories; LIBADD md pthread (md linked shared by path, pthread as -lpthread). crc32_x86.S is only for i386.
 # Symbol.map with Versions.def. liblzma.pc is not built here.
@@ -11,6 +11,7 @@ freebsd_lib_ex(
     srcs = [
         "//pkgs/archivers/xz-src:src/common/tuklib_physmem.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_cpucores.c",
+        "//pkgs/archivers/xz-src:src/common/tuklib_cgroup.c",
         "//pkgs/archivers/xz-src:src/liblzma/common/common.c",
         "//pkgs/archivers/xz-src:src/liblzma/common/block_util.c",
         "//pkgs/archivers/xz-src:src/liblzma/common/easy_preset.c",

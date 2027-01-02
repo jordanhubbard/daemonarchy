@@ -1,7 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
-# usr.bin/xz/Makefile, read by hand: PROG=xz, SRCS= 12 files of contrib/xz/src/xz and 8 tuklib files of contrib/xz/src/common (.PATH),
+# usr.bin/xz/Makefile, read by hand: PROG=xz, SRCS= 12 files of contrib/xz/src/xz and 9 tuklib files of contrib/xz/src/common (.PATH),
 # CFLAGS -DHAVE_CONFIG_H -I lib/liblzma -I contrib/xz/src/common, LIBADD=lzma (shared by path). The LINKS (unxz, lzma, unlzma, xzcat,
 # lzcat) are install-time.
 _LIBS = ["//pkgs/devel/liblzma:liblzma.so.5"]
@@ -40,6 +40,7 @@ cc_binary(
         "//pkgs/archivers/xz-src:src/common/tuklib_progname.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_exit.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_cpucores.c",
+        "//pkgs/archivers/xz-src:src/common/tuklib_cgroup.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_mbstr_width.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_mbstr_fw.c",
         "//pkgs/archivers/xz-src:src/common/tuklib_mbstr_nonprint.c",

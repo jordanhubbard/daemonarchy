@@ -108,7 +108,7 @@ cc_binary(
 pkg_root(
     name = "root",
     pname = "openssl-root",
-    version = "3.5.9",
+    version = "3.5.10",
     owner = "openssl",
     hdrs = ["//pkgs/security/openssl-src:public_hdrs"],
     hdr_strip = "include/",

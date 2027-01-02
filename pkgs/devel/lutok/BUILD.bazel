@@ -8,7 +8,7 @@ filegroup(
     srcs = glob([
         "*.hpp",
         "*.ipp",
-        "include/lutok/*.hpp",
-        "include/lutok/*.ipp",
+        "lutok/*.hpp",
+        "lutok/*.ipp",
     ]) + ["config.h"],
 )

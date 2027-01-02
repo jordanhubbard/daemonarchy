@@ -3,7 +3,6 @@
 _ARCHS = [
     "aarch64",
     "arm",
-    "i386",
     "powerpc",
 ]
 

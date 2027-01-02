@@ -4,7 +4,7 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 # usr.bin/kyua/Makefile, read by hand: PROG_CXX=kyua, SRCS main.cpp and the utils, model, engine, os/freebsd, store, drivers and cli files of
 # contrib/kyua (.PATH; with MK_JAIL the jail execenv, os/freebsd/execenv_jail.cpp and os/freebsd/utils/jail.cpp, LIBADD+=jail), CXXSTD=gnu++20,
 # LIBADD=lutok sqlite3 util (lutok is an INTERNALLIB, with liblua, linked in; sqlite3, util and jail shared, by path). CXXFLAGS: -I contrib/kyua
-# -I usr.bin/kyua (config.h, utils/defs.hpp) -I contrib/lua/src -I lib/liblua -I contrib/lutok/include -I the private sqlite3 header directory
+# -I usr.bin/kyua (config.h, utils/defs.hpp) -I contrib/lua/src -I lib/liblua -I contrib/lutok -I the private sqlite3 header directory
 # -DHAVE_CONFIG_H and -DGDB, KYUA_ARCHITECTURE (MACHINE_ARCH), KYUA_CONFDIR, KYUA_DOCDIR, KYUA_MISCDIR, KYUA_PLATFORM (MACHINE), KYUA_STOREDIR.
 # On amd64 the program imports __tls_get_addr, which the installed one does not: liblua (shared with flua) is compiled -fPIC.
 # The man pages, docs, examples, misc files and kyua.conf-default are data and are not built here. Linked with the C++ driver as installed.
@@ -152,7 +152,7 @@ cc_binary(
         "-Ipkgs/devel/kyua",
         "-Ipkgs/lang/lua/src",
         "-Ipkgs/toolchain/liblua",
-        "-Ipkgs/devel/lutok/include",
+        "-Ipkgs/devel/lutok",
         "-Ipkgs/misc/sqlite3",
         "-DHAVE_CONFIG_H",
         "-DGDB=\\\"/usr/local/bin/gdb\\\"",

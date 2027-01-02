@@ -1,0 +1,12 @@
+# usr.sbin/jib/Makefile, read by hand: SCRIPTS=jib, MAN=jib.8. A script has no build step.
+
+filegroup(
+    name = "jib",
+    srcs = ["jib"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "jib.8",
+])

@@ -1,0 +1,12 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# lib/libcmb/tests/Makefile, read by hand: PLAIN_TESTS_C test1..test6, LIBADD=cmb crypto.
+atf_tests(
+    testsdir = "/usr/tests/lib/libcmb",
+    plain_c = {"test%d" % i: ["test%d.c" % i] for i in range(1, 7)},
+    defaults = {
+        "copts": ["-DHAVE_LIBCRYPTO"],
+        "deps": ["//pkgs/core/libcmb:cmb_headers"],
+        "shared": ["//pkgs/core/libcmb:libcmb.so.0", "//pkgs/security/libcrypto:libcrypto.so.35"],
+    },
+)
