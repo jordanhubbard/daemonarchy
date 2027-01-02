@@ -59,5 +59,5 @@ recipe_normalise() {
     fi
     while IFS= read -r f; do _norm_gzip "$f"; done < <(find "$stage" -type f -name '*.gz')
     left=$(LC_ALL=C grep -rlF -e "$RECIPE_TMP" -e "$RECIPE_EXECROOT" "$stage" 2>/dev/null) || true
-    [ -z "$left" ] || printf 'recipe-paths: not reproducible, the build path is still in:\n%s\n' "$left" | sed "s#^$stage/#  #" >&2
+    [ -z "$left" ] || printf 'recipe-paths: the build directory (the same in every build, unless two of one output ran at once) is still named in:\n%s\n' "$left" | sed "s#^$stage/#  #" >&2
 }

@@ -20,6 +20,10 @@ sed -e 's|^from mesonbuild import mesonmain|sys.path.insert(0, str(Path(__file__
 chmod 755 "$OUT/usr/bin/meson"
 cp pkgs/devel/meson/src/man/meson.1 "$OUT/usr/share/man/man1/meson.1"
 chmod 755 "$D/meson.py"
+# Meson locks subprojects/ with a file it creates there. A recipe may not write into its sources (build/rules/isolate.sh, which sets RECIPE_TMP):
+# in a recipe the lock goes to that directory. The grep keeps a new Meson release from dropping the change unnoticed.
+sed "s|DirectoryLock(self.subdir_root, '.wraplock',|DirectoryLock(os.environ.get('RECIPE_TMP', self.subdir_root), '.wraplock',|" pkgs/devel/meson/src/mesonbuild/wrap/wrap.py >"$D/mesonbuild/wrap/wrap.py"
+grep -q RECIPE_TMP "$D/mesonbuild/wrap/wrap.py"
 find "$D" -name __pycache__ -type d -prune -exec rm -rf {} +
 """,
     origin = "devel/meson",

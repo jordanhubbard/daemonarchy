@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 mkdir -p "$work"
 work=$(cd "$work" && pwd)
 case $(uname -s) in FreeBSD) config=--config=freebsd-$(uname -p) ;; *) config= ;; esac
-if command -v sha256sum >/dev/null 2>&1; then sum=sha256sum; else sum="sha256 -r"; fi
+if command -v sha256 >/dev/null 2>&1; then sum="sha256 -r"; else sum=sha256sum; fi
 # what a build changes in the source tree is newer than this (a `touch` too, which git status does not show)
 : >"$work/started"
 
@@ -31,7 +31,8 @@ manifest() {   # manifest OUTPUT_PATH: "hash  path" of every file (and link targ
     (
         cd "$1"
         find . -type d \( -name '*.stage' -o -name '*.root' \) -prune | while IFS= read -r t; do
-            find "$t" -type f -exec $sum {} + | awk '{ print $1 "  " $2 }'
+            # one file a run: FreeBSD's sha256 fails with EINVAL part way through a long argument list and leaves the rest out
+            find "$t" -type f -exec $sum {} \; | awk '{ print $1 "  " $2 }'
             find "$t" -type l | while IFS= read -r l; do printf 'link:%s  %s\n' "$(readlink "$l")" "$l"; done
         done | LC_ALL=C sort -k 2
     )
